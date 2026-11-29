@@ -38,6 +38,6 @@ pkgs.testers.runNixOSTest {
         output = node1.succeed("${../tests/logout.sh}")
         output = node1.succeed("${../tests/stale-token.sh}")
 
-        output = node1.succeed("${../tests/user-addition.sh}")
+        output = node1.succeed("${../tests/user-operations.sh}")
     '';
 }
