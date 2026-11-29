@@ -54,9 +54,7 @@ impl Server {
             .or(self.clone().get_apartments())
             .or(self.clone().get_apartment_fees())
             .or(self.clone().user_handles())
-            .or(self.clone().current_session())
             .or(self.clone().process_authentication())
-            .or(self.clone().logout())
             .or(self.request_authentication())
     }
 
@@ -146,16 +144,6 @@ impl Server {
             .recover(handle_rejection)
     }
 
-    fn current_session(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
-        method::get()
-            .and(path(API_ROOT_URL))
-            .and(path!("session"))
-            .and(self.clone().inject())
-            .and(cookie("Session-Token"))
-            .and_then(|server: Server, token: String| server.users.current_session_handle(token))
-            .recover(handle_rejection)
-    }
-
     fn process_authentication(
         self,
     ) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
@@ -197,16 +185,6 @@ impl Server {
             .authenticated_as(&AuthenticationToken::new(token))
             .await
             .ok_or_else(|| Rejection::from(AuthenticationError::NoSessionToken))
-    }
-
-    fn logout(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
-        method::post()
-            .and(path(API_ROOT_URL))
-            .and(path!("logout"))
-            .and(self.clone().inject())
-            .and(cookie("Session-Token").map(AuthenticationToken::new))
-            .and_then(|server: Server, token| server.users.logout_handle(token))
-            .recover(handle_rejection)
     }
 }
 

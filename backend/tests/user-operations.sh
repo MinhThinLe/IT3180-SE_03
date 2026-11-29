@@ -45,10 +45,10 @@ fi
 
 cookie=$(echo $session_token | sed "s/set-cookie: //" | tr -d '[:space:]')
 
-role=$(curl -f localhost:3030/api/session \
+role=$(curl -f localhost:3030/api/role \
     --cookie $cookie 2> /dev/null)
 
-if [ "$role" != "accountant" ]; then
+if [ "$role" != '{"role":"accountant"}' ]; then
     echo Not an accountant
     exit 1
 fi
@@ -64,7 +64,7 @@ if [ $? != 0 ]; then
     exit 1
 fi
 
-curl -f localhost:3030/api/session \
+curl -f localhost:3030/api/role \
     --cookie $cookie 2> /dev/null
 
 if [ $? == 0 ]; then 

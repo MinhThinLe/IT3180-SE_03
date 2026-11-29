@@ -13,32 +13,53 @@ Máy chủ định nghĩa các vai trò sau:
 
 Trong đó, `Admin` truy cập được các API liên quan đến quản lý và thống kê, `Accountant` có thể sử dụng API thống kê và `Resident` truy cập được các API thống kê nhưng chỉ với căn hộ của mình.
 
-# API
+**Cheat sheet**
 
-## Lấy vai trò hiện tại
+| Đã cài đặt | Base URL                               | Loại yêu cầu | Mô tả                 |
+| ---------- | -------------------------------------- | ------------ | --------------------- |
+| ✅         | [`/api/role`](#Lấy-vai-trò-hiện-tại)   | `GET`        | Lấy vai trò hiện tại  |
+| ✅         | [`/api/roles`](#Lấy-danh-sách-vai-trò) | `GET`        | Lấy danh sách vai trò |
+| ✅         | [`/api/logout`](#Đăng-xuất)            | `POST`       | Đăng xuất             |
 
-### Yêu cầu
+# Lấy vai trò hiện tại
+
+## Yêu cầu
 
 | Trường       | Thông tin                 |
 | ------------ | ------------------------- |
 | Phương thức  | `GET`                     |
 | Endpoint     | `/api/role`               |
 
-### Thân phản hồi
+## Thân phản hồi
 
 | Tên trường   | Kiểu dữ liệu |
-| ----------   | ------------ |
+| ------------ | ------------ |
 | `role`       | `string`     |
 
-## Đăng xuất
+# Lấy danh sách vai trò
 
-### Yêu cầu
+## Yêu cầu 
+
+| Trường      | Thông tin    |
+| ----------- | ------------ |
+| Phương thức | `GET`        |
+| Endpoint    | `/api/roles` |
+
+## Thân phản hồi
+
+| Tên trường | Kiểu dữ liệu |
+| ---------- | ------------ |
+| `roles`    | \[`string`\] |
+
+# Đăng xuất
+
+## Yêu cầu
 
 | Trường       | Thông tin     |
 | ------------ | ------------- |
 | Phương thức  | `POST`        |
 | Endpoint     | `/api/logout` |
 
-### Thân phản hồi
+## Thân phản hồi
 
 Không sử dụng
