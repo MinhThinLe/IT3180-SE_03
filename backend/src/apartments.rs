@@ -51,7 +51,7 @@ impl Server {
         privilege: PrivilegeLevel,
         floor: i32,
     ) -> Result<impl Reply, Rejection> {
-        if privilege != PrivilegeLevel::Admin {
+        if privilege != PrivilegeLevel::Admin && privilege != PrivilegeLevel::Accountant {
             Err(AuthenticationError::UnderAuthenticated)?;
         }
 
