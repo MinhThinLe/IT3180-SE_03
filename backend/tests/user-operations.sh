@@ -18,7 +18,7 @@ curl -f localhost:3030/api/new/user \
         "username": "John",
         "display-name": "John Bluemoon",
         "password": "password123",
-        "role": 2
+        "role": "accountant"
            }' \
     2> /dev/null
 

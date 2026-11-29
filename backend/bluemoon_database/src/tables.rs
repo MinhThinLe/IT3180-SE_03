@@ -76,16 +76,13 @@ impl DatabaseConfig {
     }
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub struct UserAdditionRequest {
     pub username: String,
-    #[serde(skip_serializing)]
     pub password: String,
-    #[serde(skip)]
-    pub salt: String,
     pub display_name: String,
-    pub role: RoleId,
+    pub role: String,
     pub belongs_to: Option<UserId>,
 }
 
