@@ -29,14 +29,13 @@ pub struct User {
 }
 
 #[derive(Deserialize, Debug)]
+#[serde(rename_all = "kebab-case")]
 pub struct FeeAdditionRequest {
     pub amount: i64,
     #[serde(rename = "for")]
     pub for_apartments: Option<Vec<ApartmentId>>,
-    #[serde(rename = "type")]
-    pub type_id: FeeTypeId,
+    pub name: String,
     pub optional: bool,
-    #[serde(rename = "due-on")]
     pub due_on: UnixTime,
 }
 

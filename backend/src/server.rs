@@ -4,11 +4,11 @@ use std::future::ready;
 use http::StatusCode;
 
 use log::{error, warn};
+use warp::Filter;
 use warp::filters::cookie::cookie;
 use warp::filters::header::header;
 use warp::reject::Rejection;
 use warp::reply::{Html, Reply, WithStatus, html, with_header, with_status};
-use warp::Filter;
 
 use bluemoon_authentication::{
     AuthenticatedUsers, AuthenticationError, AuthenticationToken, PrivilegeLevel,

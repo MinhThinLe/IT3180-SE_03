@@ -1,15 +1,25 @@
 use bluemoon_authentication::{AuthenticationError, PrivilegeLevel};
 use bluemoon_database::ApartmentId;
 use http::StatusCode;
-use warp::{Filter, filters::method, path, reject::Rejection, reply::{Reply, json, with_status}};
+use warp::{
+    Filter,
+    filters::method,
+    path,
+    reject::Rejection,
+    reply::{Reply, json, with_status},
+};
 
 use serde_json::json;
 
 use crate::server::{API_ROOT_URL, Server, handle_rejection};
 
 impl Server {
-    pub fn apartment_handles(self) -> impl Filter<Extract = (impl Reply, ), Error = Rejection> + Clone {
-        self.clone().get_apartments().or(self.clone().get_apartment_fees())
+    pub fn apartment_handles(
+        self,
+    ) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
+        self.clone()
+            .get_apartments()
+            .or(self.clone().get_apartment_fees())
     }
 
     fn get_apartments(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
@@ -35,7 +45,6 @@ impl Server {
             })
             .recover(handle_rejection)
     }
-
 
     async fn get_apartments_handle(
         self,

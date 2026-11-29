@@ -18,7 +18,7 @@ Với mọi yêu cầu, nếu như mức xác thực không thỏa mãn (ví d�
 
 | Đã cài đặt | Base URL                                                                       | Loại yêu cầu | Mô tả                             | Yêu cầu quyền      |
 | ---------- | ------------------------------------------------------------------------------ | ------------ | --------------------------------- | ------------------ |
-| ❌         | [`/api/new/fee`](#Tạo-khoản-thu)                                               | POST         | Tạo khoản thu mới                 | `Admin`            |
+| ✅         | [`/api/new/fee`](#Tạo-khoản-thu)                                               | POST         | Tạo khoản thu mới                 | `Admin`            |
 | ❌         | [`/api/delete/fee/{fee-type-id}`](#Xóa-khoản-thu)                              | DELETE       | Xóa một khoản thu                 | `Admin`            |
 | ❌         | [`/api/edit/fee/`](#Sửa-khoản-thu)                                             | POST         | Sửa một khoản thu                 | `Admin`            |
 | ❌         | [`/api/apartments/{floor}`](#Liệt-kê-căn-hộ)                                   | GET          | Liệt kê các căn hộ ở một tầng     | `Accountant`       |

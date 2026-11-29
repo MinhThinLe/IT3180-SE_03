@@ -23,11 +23,10 @@ impl Server {
         method::post()
             .and(path(API_ROOT_URL))
             .and(path!("new" / "fee"))
-            .and(warp::body::content_length_limit(1024))
-            .and(warp::body::json::<FeeAdditionRequest>())
             .and(self.clone().inject())
             .and(self.clone().auth_token())
-            .and_then(|fee, server: Server, token| server.new_fee_handle(token, fee))
+            .and(warp::body::json::<FeeAdditionRequest>())
+            .and_then(Self::new_fee_handle)
             .recover(handle_rejection)
     }
 
@@ -70,6 +69,9 @@ impl Server {
             Ok(()) => with_status("Success", StatusCode::OK),
             Err(DatabaseError::NoRowsAltered) => {
                 with_status("Invalid apartment id list supplied", StatusCode::NOT_FOUND)
+            }
+            Err(DatabaseError::ConstraintViolation) => {
+                with_status("Invalid request body", StatusCode::BAD_REQUEST)
             }
             Err(other) => Err(other)?,
         })

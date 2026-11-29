@@ -62,24 +62,6 @@ impl Database {
         })
     }
 
-    /// Add a fee type record into the database
-    ///
-    /// # Errors
-    ///
-    /// Will return an error if any of the underlying SQLite calls fail
-    #[allow(
-        clippy::missing_panics_doc,
-        reason = "Should only panic with invalid SQL"
-    )]
-    pub async fn add_fee_type(&self, fee_type: FeeType) -> Result<(), DatabaseError> {
-        const QUERY: &str = "insert into FeeTypes (name) values (?)";
-
-        let database = self.connection.lock().await;
-        Ok(database
-            .execute(QUERY, params![fee_type.name])
-            .map(|_| ())?)
-    }
-
     /// Get every fee types id stored in the database
     ///
     /// # Errors
@@ -115,7 +97,7 @@ impl Database {
     ///
     /// Will cause a panic if all writes succeed but committing them fail
     pub async fn add_fee(&self, request: FeeAdditionRequest) -> Result<(), DatabaseError> {
-        const INSERT_RECORDS: &str = "insert into Fees
+        const QUERY: &str = "insert into Fees
             (amount, paid, optional, due_on, type_id, apartment_id) values
             (?     , ?   , ?       , ?     , ?      , ?           );";
         let mut database = self.connection.lock().await;
@@ -131,24 +113,21 @@ impl Database {
             Err(DatabaseError::NoRowsAltered)?;
         }
 
-        let transaction = database.transaction().map_err(DatabaseError::from)?;
-        let mut statement = transaction.prepare(INSERT_RECORDS).expect("Invalid SQL");
+        let type_id = add_fee_type(&database, &request.name)?;
 
-        apartment_ids
-            .iter()
-            .map(|apartment_id| {
-                statement
-                    .execute(params![
-                        request.amount,
-                        false,
-                        request.optional,
-                        request.due_on,
-                        request.type_id,
-                        apartment_id,
-                    ])
-                    .map_err(DatabaseError::from)
-            })
-            .collect::<Result<Vec<usize>, DatabaseError>>()?;
+        let transaction = database.transaction().map_err(DatabaseError::from)?;
+        let mut statement = transaction.prepare(QUERY).expect("Invalid SQL");
+
+        for apartment in &apartment_ids {
+            statement.execute(params![
+                request.amount,
+                false,
+                request.optional,
+                request.due_on,
+                type_id,
+                apartment
+            ])?;
+        }
 
         drop(statement);
 
@@ -292,6 +271,14 @@ fn get_all_apartment_ids(connection: &Connection) -> Result<Vec<ApartmentId>, Da
         .query_map((), |row| row.get(0))?
         .map(|item| item.map_err(DatabaseError::from))
         .collect()
+}
+
+fn add_fee_type(connection: &Connection, fee_name: &str) -> Result<FeeTypeId, DatabaseError> {
+    const INSERT_QUERY: &str = "insert into FeeTypes (name) values (?)";
+    const GET_ID_QUERY: &str = "select id from FeeTypes where name = ?";
+
+    connection.execute(INSERT_QUERY, [fee_name])?;
+    Ok(connection.query_one(GET_ID_QUERY, [fee_name], |row| row.get(0))?)
 }
 
 fn create_tables(connection: &Connection) {
