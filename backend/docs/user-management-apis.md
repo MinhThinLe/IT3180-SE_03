@@ -13,7 +13,7 @@ Toàn bộ các API sắp được mô tả sau đây chỉ có thể được s
 | Đã cài đặt | Base URL                                  | Loại yêu cầu | Mô tả                    |
 | ---------- | ----------------------------------------- | ------------ | ------------------------ |
 | ✅         | [`/api/new/user`](#Tạo-người-dùng-mới)    | `POST`       | Tạo một người dùng mới   |
-| ❌         | [`/api/delete/user`](#Xóa-một-người-dùng) | `DELETE`     | Xóa một người dùng       |
+| ✅         | [`/api/delete/user`](#Xóa-một-người-dùng) | `DELETE`     | Xóa một người dùng       |
 | ❌         | [`/api/users`](#Lấy-danh-sách-người-dùng) | `GET`        | Lấy danh sách người dùng |
 
 
