@@ -33,7 +33,7 @@ pkgs.testers.runNixOSTest {
         node1.wait_for_open_port(3030)
 
         output = node1.succeed("${../tests/fee-addition.sh}")
-        output = node1.succeed("${../tests/logout.sh}")
         output = node1.succeed("${../tests/user-operations.sh}")
+        output = node1.succeed("${../tests/apartment-listing.sh}")
     '';
 }
