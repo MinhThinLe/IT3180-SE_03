@@ -1,7 +1,7 @@
 use bluemoon_credential::{random_base64_string, salt_and_hash};
 use rusqlite::{Connection, params};
 
-use crate::{Database, DatabaseError, RoleId, User, UserAdditionRequest};
+use crate::{Database, DatabaseError, RoleId, User, UserAdditionRequest, UserDeletetionRequest};
 
 impl Database {
     /// Fetch a user, given their username from the database
@@ -104,6 +104,18 @@ impl Database {
                 admin_role_id
             ]);
         }
+    }
+
+    pub async fn delete_user(&self, request: UserDeletetionRequest) -> Result<(), DatabaseError> {
+        const QUERY: &str = "
+            delete from Users where username = ?;
+        ";
+        let database = self.connection.lock().await;
+        let modified = database.execute(QUERY, params![request.username])?;
+        if modified == 0 {
+            Err(DatabaseError::NoRowsAltered)?;
+        }
+        Ok(())
     }
 }
 

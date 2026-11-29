@@ -1,5 +1,5 @@
 use bluemoon_authentication::{AuthenticationError, PrivilegeLevel};
-use bluemoon_database::UserAdditionRequest;
+use bluemoon_database::{UserAdditionRequest, UserDeletetionRequest};
 
 use http::StatusCode;
 
@@ -12,7 +12,7 @@ use crate::server::{API_ROOT_URL, Server, handle_rejection};
 
 impl Server {
     pub fn user_handles(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
-        self.create_user()
+        self.clone().create_user().or(self.clone().delete_user())
     }
 
     fn create_user(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
@@ -23,6 +23,17 @@ impl Server {
             .and(self.clone().auth_token())
             .and(warp::body::json::<UserAdditionRequest>())
             .and_then(Self::create_user_handle)
+            .recover(handle_rejection)
+    }
+
+    fn delete_user(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
+        method::delete()
+            .and(path(API_ROOT_URL))
+            .and(path!("delete" / "user"))
+            .and(self.clone().inject())
+            .and(self.clone().auth_token())
+            .and(warp::body::json::<UserDeletetionRequest>())
+            .and_then(Self::delete_user_handle)
             .recover(handle_rejection)
     }
 
@@ -38,5 +49,19 @@ impl Server {
         self.database.add_user(request).await?;
 
         Ok(with_status("Created", StatusCode::CREATED))
+    }
+
+    async fn delete_user_handle(
+        self,
+        privilege: PrivilegeLevel,
+        request: UserDeletetionRequest,
+    ) -> Result<impl Reply, Rejection> {
+        if privilege != PrivilegeLevel::Admin {
+            Err(AuthenticationError::UnderAuthenticated)?;
+        }
+
+        self.database.delete_user(request).await?;
+
+        Ok(with_status("Deleted", StatusCode::OK))
     }
 }
