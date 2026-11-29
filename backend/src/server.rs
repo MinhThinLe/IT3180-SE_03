@@ -6,17 +6,14 @@ use http::StatusCode;
 use log::{error, warn};
 use warp::filters::cookie::cookie;
 use warp::filters::header::header;
-use warp::filters::method;
 use warp::reject::Rejection;
 use warp::reply::{Html, Reply, WithStatus, html, with_header, with_status};
-use warp::{Filter, path};
+use warp::Filter;
 
 use bluemoon_authentication::{
     AuthenticatedUsers, AuthenticationError, AuthenticationToken, PrivilegeLevel,
 };
-use bluemoon_database::{
-    Database, DatabaseError, FeeAdditionRequest, FeeModificationRequest, FeeType, FeeTypeId,
-};
+use bluemoon_database::{Database, DatabaseError};
 
 use crate::config::ServerConfig;
 
@@ -46,102 +43,11 @@ impl Server {
 
     fn end_points(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
         self.clone()
-            .new_fee_type()
-            .or(self.clone().get_fee_types())
-            .or(self.clone().new_fee())
-            .or(self.clone().delete_fee())
-            .or(self.clone().edit_fee())
-            .or(self.clone().get_apartments())
-            .or(self.clone().get_apartment_fees())
+            .fee_handles()
             .or(self.clone().user_handles())
+            .or(self.clone().apartment_handles())
             .or(self.clone().process_authentication())
             .or(self.request_authentication())
-    }
-
-    fn get_apartments(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
-        method::get()
-            .and(path(API_ROOT_URL))
-            .and(path!("apartments" / i32))
-            .and(self.clone().inject())
-            .and(self.clone().auth_token())
-            .and_then(|floor, server: Server, privilege_level| {
-                server.get_apartments_handle(privilege_level, floor)
-            })
-            .recover(handle_rejection)
-    }
-
-    fn get_apartment_fees(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
-        method::get()
-            .and(path(API_ROOT_URL))
-            .and(path!("fee" / "apartment" / i32))
-            .and(self.clone().inject())
-            .and(self.clone().auth_token())
-            .and_then(|id, server: Server, privilege_level| {
-                server.get_apartment_fees_handle(privilege_level, id)
-            })
-            .recover(handle_rejection)
-    }
-
-    fn delete_fee(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
-        method::delete()
-            .and(path(API_ROOT_URL))
-            .and(path!("delete" / "fee" / FeeTypeId))
-            .and(self.clone().inject())
-            .and(self.clone().auth_token())
-            .and_then(|fee_type_id, server: Server, privilege_level| {
-                server.delete_fee_handle(privilege_level, fee_type_id)
-            })
-            .recover(handle_rejection)
-    }
-
-    fn new_fee_type(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
-        method::post()
-            .and(path(API_ROOT_URL))
-            .and(path!("new" / "fee-type"))
-            .and(warp::body::content_length_limit(1024))
-            .and(warp::body::json::<FeeType>())
-            .and(self.clone().inject())
-            .and(self.clone().auth_token())
-            .and_then(|fee_type, server: Server, privilege_level| {
-                server.new_fee_type_handle(privilege_level, fee_type)
-            })
-            .recover(handle_rejection)
-    }
-
-    fn get_fee_types(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
-        method::get()
-            .and(path(API_ROOT_URL))
-            .and(path!("fee-types"))
-            .and(self.clone().inject())
-            .and(self.clone().auth_token())
-            .and_then(Self::get_fee_types_handle)
-            .recover(handle_rejection)
-    }
-
-    fn new_fee(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
-        method::post()
-            .and(path(API_ROOT_URL))
-            .and(path!("new" / "fee"))
-            .and(warp::body::content_length_limit(1024))
-            .and(warp::body::json::<FeeAdditionRequest>())
-            .and(self.clone().inject())
-            .and(self.clone().auth_token())
-            .and_then(|fee, server: Server, token| server.new_fee_handle(token, fee))
-            .recover(handle_rejection)
-    }
-
-    fn edit_fee(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
-        method::post()
-            .and(path(API_ROOT_URL))
-            .and(path!("edit" / "fee"))
-            .and(warp::body::content_length_limit(1024))
-            .and(warp::body::json::<FeeModificationRequest>())
-            .and(self.clone().inject())
-            .and(self.clone().auth_token())
-            .and_then(|request, server: Server, privilege_level| {
-                server.edit_fee_handle(privilege_level, request)
-            })
-            .recover(handle_rejection)
     }
 
     fn process_authentication(

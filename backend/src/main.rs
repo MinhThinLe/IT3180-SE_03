@@ -1,8 +1,9 @@
 #![deny(clippy::pedantic, clippy::complexity, clippy::perf)]
 #![allow(clippy::cast_possible_truncation)]
 
+mod apartments;
 mod config;
-mod handles;
+mod fees;
 mod logger;
 mod server;
 mod users;
