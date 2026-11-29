@@ -156,7 +156,7 @@ impl AuthenticatedUsers {
     /// # Errors
     ///
     /// Will return `NoSessionToken` when the token is unknown or has been revoked.
-    pub async fn current_session_handle(
+    pub async fn current_role_handle(
         self,
         token: AuthenticationToken,
     ) -> Result<impl Reply, Rejection> {
