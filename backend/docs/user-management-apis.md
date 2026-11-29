@@ -59,15 +59,15 @@ Không sử dụng
 
 ## Thân yêu cầu
 
-| Tên trường | Kiểu dữ liệu | Ghi chú                  |
-| ---------- | ------------ | ------------------------ |
-| `id`       | `integer`    | Một id người dùng hợp lệ |
+| Tên trường | Kiểu dữ liệu | Ghi chú               |
+| ---------- | ------------ | --------------------- |
+| `username` | `string`     | Tên người dùng hợp lệ |
 
 ## Thất bại
 
-| Lý do thất bại     | Phản hồi |
-| ------------------ | -------- |
-| `id` không tồn tại | HTTP 404 |
+| Lý do thất bại           | Phản hồi |
+| ------------------------ | -------- |
+| `username` không tồn tại | HTTP 404 |
 
 ## Thân phản hồi
 
