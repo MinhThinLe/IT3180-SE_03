@@ -33,7 +33,7 @@ Toàn bộ các API sắp được mô tả sau đây chỉ có thể được s
 | `username`     | `string`     | Phải chưa tồn tại              |
 | `password`     | `string`     | Chưa được băm                  |
 | `display-name` | `string`     |                                |
-| `role`         | `integer`    | Một id vai trò hợp lệ          |
+| `role`         | `string`     | Một vai trò hợp lệ             |
 | `belongs-to`   | `integer`    | Một id dân cư hợp lệ, tùy chọn |
 
 ## Thất bại

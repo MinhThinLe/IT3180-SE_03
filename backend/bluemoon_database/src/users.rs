@@ -62,15 +62,18 @@ impl Database {
         let hashed_password = salt_and_hash(&salt, &request.password);
 
         let database = self.connection.lock().await;
-        let mut statement = database.prepare(QUERY).expect("Invalid SQL");
+        let role_id = get_role_id(&database, &request.role).ok_or(DatabaseError::NoRowsAltered)?;
 
-        statement.execute(params![
-            request.username,
-            request.display_name,
-            hashed_password,
-            salt,
-            request.role
-        ])?;
+        database.execute(
+            QUERY,
+            params![
+                request.username,
+                request.display_name,
+                hashed_password,
+                salt,
+                role_id,
+            ],
+        )?;
 
         Ok(())
     }
@@ -93,7 +96,7 @@ impl Database {
                 (?       , ?           , ?              , ?   , ?      );
             ";
         let database = self.connection.lock().await;
-        let admin_role_id = get_admin_role_id(&database);
+        let admin_role_id = get_role_id(&database, "admin").expect("No admin role id");
         let mut statement = database.prepare(QUERY).expect("Invalid SQL");
         for user in users {
             let _err = statement.execute(params![
@@ -144,10 +147,10 @@ impl Database {
     }
 }
 
-fn get_admin_role_id(database: &Connection) -> RoleId {
+fn get_role_id(database: &Connection, role_name: &str) -> Option<RoleId> {
     database
-        .query_one("select id from Roles where name = 'admin'", (), |row| {
+        .query_one("select id from Roles where name = ?", [role_name], |row| {
             row.get(0)
         })
-        .expect("No admin id")
+        .ok()
 }
