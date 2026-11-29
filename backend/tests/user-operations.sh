@@ -9,10 +9,10 @@ if [[ $session_token == "" ]]; then
     exit 1
 fi
 
-cookie=$(echo $session_token | sed "s/set-cookie: //" | tr -d '[:space:]')
+admin_cookie=$(echo $session_token | sed "s/set-cookie: //" | tr -d '[:space:]')
 
 curl -f localhost:3030/api/new/user \
-    --cookie "$cookie" \
+    --cookie "$admin_cookie" \
     --header "Content-Type: application/json" \
     --data '{
         "username": "John",
@@ -50,4 +50,24 @@ role=$(curl -f localhost:3030/api/session \
 
 if [ "$role" != "accountant" ]; then
     echo Not an accountant
+    exit 1
+fi
+
+curl -f localhost:3030/api/delete/user \
+    --cookie "$admin_cookie" \
+    --header "Content-Type: application/json" \
+    --data '{ "username": "John" }' \
+    -X DELETE
+
+if [ $? != 0 ]; then
+    echo Deleting a user failed
+    exit 1
+fi
+
+curl -f localhost:3030/api/session \
+    --cookie $cookie 2> /dev/null
+
+if [ $? == 0 ]; then 
+    echo User was deleted, cookie should be invalidated
+    exit 1
 fi

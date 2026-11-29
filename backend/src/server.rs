@@ -194,7 +194,7 @@ impl Server {
 
     async fn extract_token(self, token: String) -> Result<PrivilegeLevel, Rejection> {
         self.users
-            .authenticated_as(AuthenticationToken::new(token))
+            .authenticated_as(&AuthenticationToken::new(token))
             .await
             .ok_or_else(|| Rejection::from(AuthenticationError::NoSessionToken))
     }
@@ -204,7 +204,7 @@ impl Server {
             .and(path(API_ROOT_URL))
             .and(path!("logout"))
             .and(self.clone().inject())
-            .and(cookie("Session-Token"))
+            .and(cookie("Session-Token").map(AuthenticationToken::new))
             .and_then(|server: Server, token| server.users.logout_handle(token))
             .recover(handle_rejection)
     }

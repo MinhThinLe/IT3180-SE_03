@@ -13,7 +13,7 @@ Toàn bộ các API sắp được mô tả sau đây chỉ có thể được s
 | Đã cài đặt | Base URL                                  | Loại yêu cầu | Mô tả                    |
 | ---------- | ----------------------------------------- | ------------ | ------------------------ |
 | ✅         | [`/api/new/user`](#Tạo-người-dùng-mới)    | `POST`       | Tạo một người dùng mới   |
-| ❌         | [`/api/delete/user`](#Xóa-một-người-dùng) | `DELETE`     | Xóa một người dùng       |
+| ✅         | [`/api/delete/user`](#Xóa-một-người-dùng) | `DELETE`     | Xóa một người dùng       |
 | ❌         | [`/api/users`](#Lấy-danh-sách-người-dùng) | `GET`        | Lấy danh sách người dùng |
 
 
@@ -59,15 +59,15 @@ Không sử dụng
 
 ## Thân yêu cầu
 
-| Tên trường | Kiểu dữ liệu | Ghi chú                  |
-| ---------- | ------------ | ------------------------ |
-| `id`       | `integer`    | Một id người dùng hợp lệ |
+| Tên trường | Kiểu dữ liệu | Ghi chú               |
+| ---------- | ------------ | --------------------- |
+| `username` | `string`     | Tên người dùng hợp lệ |
 
 ## Thất bại
 
-| Lý do thất bại     | Phản hồi |
-| ------------------ | -------- |
-| `id` không tồn tại | HTTP 404 |
+| Lý do thất bại           | Phản hồi |
+| ------------------------ | -------- |
+| `username` không tồn tại | HTTP 404 |
 
 ## Thân phản hồi
 

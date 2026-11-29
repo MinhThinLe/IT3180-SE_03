@@ -73,8 +73,12 @@ impl AuthenticatedUsers {
         }
     }
 
-    pub async fn authenticated_as(&self, token: AuthenticationToken) -> Option<PrivilegeLevel> {
-        self.tokens.read().await.get(&token).copied()
+    pub async fn authenticated_as(&self, token: &AuthenticationToken) -> Option<PrivilegeLevel> {
+        self.tokens.read().await.get(token).copied()
+    }
+
+    pub async fn get_token_of(&self, username: &str) -> Option<AuthenticationToken> {
+        self.users.read().await.get(username).cloned()
     }
 
     async fn revoke_token(&mut self, token: &AuthenticationToken) -> Result<(), ()> {
@@ -153,7 +157,7 @@ impl AuthenticatedUsers {
     /// Will return `NoSessionToken` when the token is unknown or has been revoked.
     pub async fn current_session_handle(self, token: String) -> Result<impl Reply, Rejection> {
         let role = self
-            .authenticated_as(AuthenticationToken::new(token))
+            .authenticated_as(&AuthenticationToken::new(token))
             .await
             .ok_or(AuthenticationError::NoSessionToken)?;
 
@@ -165,9 +169,10 @@ impl AuthenticatedUsers {
     /// # Errors
     ///
     /// Will return an error in case a non-existant token was supplied
-    pub async fn logout_handle(mut self, token: String) -> Result<impl Reply, Rejection> {
-        let token = AuthenticationToken::new(token);
-
+    pub async fn logout_handle(
+        mut self,
+        token: AuthenticationToken,
+    ) -> Result<impl Reply, Rejection> {
         if self.revoke_token(&token).await.is_err() {
             Err(AuthenticationError::NoSessionToken)?;
         }
