@@ -11,20 +11,43 @@ fi
 
 cookie=$(echo $session_token | sed "s/set-cookie: //" | tr -d '[:space:]')
 
-if [ "$message" != "Invalid apartment id list supplied" ]; then
-    echo How did this succeed when there isnt valid data?
+curl -f localhost:3030/api/new/fee \
+    --cookie "$cookie" \
+    --header "Content-Type: application/json" \
+    --data '{
+        "amount": 1234,
+        "optional": true,
+        "name": "Test fee",
+        "due-on": 12315415
+    }'
+
+if [ $? != 0 ]; then
+    echo Adding fee failed
+    exit 1
 fi
 
-message=$(
-    curl localhost:3030/api/new/fee \
-        --cookie "$cookie" \
-        --header "Content-Type: application/json" \
-        --data '{ "amount": 1234, "type": 1, "optional": true, "due-on": 12315415 }' \
-        2> /dev/null
-)
+curl -f localhost:3030/api/edit/fee \
+    --cookie "$cookie" \
+    --header "Content-Type: application/json" \
+    --data '{
+        "name": "Test fee",
+        "apartment-id": 101,
+        "paid": true
+    }'
 
-if [ "$message" != "Invalid apartment id list supplied" ]; then
-    echo How did this succeed when there isnt valid data?
+if [ $? == 0 ]; then
+    echo Editing fee as Admin should not be possible
+    exit 1
+fi
+
+curl -f localhost:3030/api/delete/fee \
+    --cookie "$cookie" \
+    --header "Content-Type: application/json" \
+    --data '{ "name": "Test fee" }' \
+    -X DELETE
+
+if [ $? != 0 ]; then
+    echo Delete fee failed
     exit 1
 fi
 

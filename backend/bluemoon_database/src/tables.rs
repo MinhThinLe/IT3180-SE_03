@@ -29,21 +29,25 @@ pub struct User {
 }
 
 #[derive(Deserialize, Debug)]
+#[serde(rename_all = "kebab-case")]
 pub struct FeeAdditionRequest {
     pub amount: i64,
     #[serde(rename = "for")]
     pub for_apartments: Option<Vec<ApartmentId>>,
-    #[serde(rename = "type")]
-    pub type_id: FeeTypeId,
+    pub name: String,
     pub optional: bool,
-    #[serde(rename = "due-on")]
     pub due_on: UnixTime,
+}
+
+#[derive(Deserialize)]
+pub struct FeeDeletionRequest {
+    pub name: String,
 }
 
 #[derive(Deserialize, Debug)]
 #[serde(rename_all = "kebab-case")]
 pub struct FeeModificationRequest {
-    pub id: FeeTypeId,
+    pub name: String,
     pub apartment_id: ApartmentId,
     pub paid: bool,
 }
@@ -64,7 +68,7 @@ pub struct Fee {
     pub amount: i64,
     pub paid: bool,
     pub optional: bool,
-    pub type_name: String,
+    pub name: String,
     pub created_at: UnixTime,
     pub due_on: UnixTime,
 }
