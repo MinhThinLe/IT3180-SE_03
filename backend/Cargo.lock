@@ -50,6 +50,7 @@ dependencies = [
  "bluemoon_credential",
  "bluemoon_database",
  "http",
+ "serde_json",
  "tokio",
  "warp",
 ]

@@ -11,10 +11,11 @@ use std::sync::Arc;
 use bluemoon_credential::{Credential, random_base64_string, salt_and_hash};
 use http::StatusCode;
 
+use serde_json::json;
 use tokio::sync::RwLock;
 
 use warp::reject::{Reject, Rejection};
-use warp::reply::{Reply, Response, html, with_header, with_status};
+use warp::reply::{Reply, Response, html, json, with_header, with_status};
 
 use bluemoon_database::Database;
 
@@ -155,13 +156,19 @@ impl AuthenticatedUsers {
     /// # Errors
     ///
     /// Will return `NoSessionToken` when the token is unknown or has been revoked.
-    pub async fn current_session_handle(self, token: String) -> Result<impl Reply, Rejection> {
+    pub async fn current_session_handle(
+        self,
+        token: AuthenticationToken,
+    ) -> Result<impl Reply, Rejection> {
         let role = self
-            .authenticated_as(&AuthenticationToken::new(token))
+            .authenticated_as(&token)
             .await
             .ok_or(AuthenticationError::NoSessionToken)?;
 
-        Ok(with_status(role.to_string(), StatusCode::OK))
+        Ok(with_status(
+            json(&json!({"role": &role.to_string()})),
+            StatusCode::OK,
+        ))
     }
 
     /// Processes logouts, removes the coressponding `AuthenticationToken` from the server's memory

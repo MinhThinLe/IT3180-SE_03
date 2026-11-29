@@ -149,10 +149,10 @@ impl Server {
     fn current_session(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
         method::get()
             .and(path(API_ROOT_URL))
-            .and(path!("session"))
+            .and(path!("role"))
             .and(self.clone().inject())
-            .and(cookie("Session-Token"))
-            .and_then(|server: Server, token: String| server.users.current_session_handle(token))
+            .and(cookie("Session-Token").map(AuthenticationToken::new))
+            .and_then(|server: Server, token| server.users.current_session_handle(token))
             .recover(handle_rejection)
     }
 
