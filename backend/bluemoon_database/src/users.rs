@@ -124,6 +124,15 @@ impl Database {
         Ok(())
     }
 
+    /// Lists currently available roles in the database
+    ///
+    /// # Errors
+    ///
+    /// Will return an error if any of the underlying SQLite calls fail
+    #[allow(
+        clippy::missing_panics_doc,
+        reason = "Should only panic with invalid SQL"
+    )]
     pub async fn get_roles(&self) -> Result<Vec<String>, DatabaseError> {
         const QUERY: &str = "select name from roles;";
 
