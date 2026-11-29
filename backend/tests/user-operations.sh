@@ -65,7 +65,7 @@ if [ $? != 0 ]; then
 fi
 
 curl -f localhost:3030/api/session \
-    --cookie $cookie
+    --cookie $cookie 2> /dev/null
 
 if [ $? == 0 ]; then 
     echo User was deleted, cookie should be invalidated

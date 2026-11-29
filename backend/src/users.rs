@@ -31,7 +31,7 @@ impl Server {
             .and(path(API_ROOT_URL))
             .and(path!("delete" / "user"))
             .and(self.clone().inject())
-            .and(self.clone().auth_token())
+            .and(self.auth_token())
             .and(warp::body::json::<UserDeletetionRequest>())
             .and_then(Self::delete_user_handle)
             .recover(handle_rejection)
@@ -60,8 +60,15 @@ impl Server {
             Err(AuthenticationError::UnderAuthenticated)?;
         }
 
-        self.database.delete_user(request).await?;
+        let to_sign_out = self
+            .users
+            .get_token_of(&request.username)
+            .await
+            .ok_or(AuthenticationError::NoSessionToken)?;
 
-        Ok(with_status("Deleted", StatusCode::OK))
+        self.database.delete_user(request).await?;
+        let _err = self.users.logout_handle(to_sign_out).await;
+
+        Ok(with_status("Deleted a user", StatusCode::NO_CONTENT))
     }
 }
