@@ -106,6 +106,12 @@ impl Database {
         }
     }
 
+    /// Delete a user from the database
+    ///
+    /// # Errors
+    ///
+    /// Will return an error if any of the underlying SQLite calls fail or if no
+    /// change was made to the database.
     pub async fn delete_user(&self, request: UserDeletetionRequest) -> Result<(), DatabaseError> {
         const QUERY: &str = "
             delete from Users where username = ?;
