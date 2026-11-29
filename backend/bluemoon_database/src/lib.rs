@@ -3,6 +3,7 @@
 
 mod database;
 mod tables;
+mod users;
 
 pub use database::{Database, DatabaseError};
 pub use tables::*;

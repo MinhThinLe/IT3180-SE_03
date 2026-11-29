@@ -88,3 +88,8 @@ pub struct UserAdditionRequest {
     pub role: RoleId,
     pub belongs_to: Option<UserId>,
 }
+
+#[derive(Deserialize)]
+pub struct UserDeletetionRequest {
+    pub username: String,
+}
