@@ -149,7 +149,7 @@ impl Database {
         const DELETE_FEE_TYPE: &str = "delete from FeeTypes where name = ?";
 
         let database = self.connection.lock().await;
-        let fee_type = get_fee_type(&database, &to_delete.name).map_err(|_| DatabaseError::NoRowsAltered)?;
+        let fee_type = get_fee_type(&database, &to_delete.name)?;
 
         database.execute(DELETE_FEES, [fee_type])?;
         database.execute(DELETE_FEE_TYPE, [to_delete.name])?;
@@ -173,10 +173,11 @@ impl Database {
             "update Fees set paid = ? where type_id = ? and apartment_id = ?";
 
         let database = self.connection.lock().await;
+        let type_id = get_fee_type(&database, &request.name)?;
 
         let modified = database.execute(
             MODIFY_STATUS,
-            params![request.paid, request.id, request.apartment_id],
+            params![request.paid, type_id, request.apartment_id],
         )?;
         if modified == 0 {
             Err(DatabaseError::NoRowsAltered)?;
@@ -281,12 +282,14 @@ fn add_fee_type(connection: &Connection, fee_name: &str) -> Result<FeeTypeId, Da
     const INSERT_QUERY: &str = "insert into FeeTypes (name) values (?)";
 
     connection.execute(INSERT_QUERY, [fee_name])?;
-    get_fee_type(connection, fee_name)
+    Ok(get_fee_type(connection, fee_name).expect("Bro I just added it to the database"))
 }
 
 fn get_fee_type(connection: &Connection, fee_name: &str) -> Result<FeeTypeId, DatabaseError> {
     const QUERY: &str = "select id from FeeTypes where name = ?";
-    Ok(connection.query_one(QUERY, [fee_name], |row| row.get(0))?)
+    connection
+        .query_one(QUERY, [fee_name], |row| row.get(0))
+        .map_err(|_| DatabaseError::NoRowsAltered)
 }
 
 fn create_tables(connection: &Connection) {

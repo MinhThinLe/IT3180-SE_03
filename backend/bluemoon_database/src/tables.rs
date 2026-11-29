@@ -47,7 +47,7 @@ pub struct FeeDeletionRequest {
 #[derive(Deserialize, Debug)]
 #[serde(rename_all = "kebab-case")]
 pub struct FeeModificationRequest {
-    pub id: FeeTypeId,
+    pub name: String,
     pub apartment_id: ApartmentId,
     pub paid: bool,
 }

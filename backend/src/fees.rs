@@ -47,7 +47,6 @@ impl Server {
         method::post()
             .and(path(API_ROOT_URL))
             .and(path!("edit" / "fee"))
-            .and(warp::body::content_length_limit(1024))
             .and(warp::body::json::<FeeModificationRequest>())
             .and(self.clone().inject())
             .and(self.clone().auth_token())
