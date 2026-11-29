@@ -18,7 +18,7 @@ Trong đó, `Admin` truy cập được các API liên quan đến quản lý v�
 | Đã cài đặt | Base URL                               | Loại yêu cầu | Mô tả                 |
 | ---------- | -------------------------------------- | ------------ | --------------------- |
 | ✅         | [`/api/role`](#Lấy-vai-trò-hiện-tại)   | `GET`        | Lấy vai trò hiện tại  |
-| ❌         | [`/api/roles`](#Lấy-danh-sách-vai-trò) | `GET`        | Lấy danh sách vai trò |
+| ✅         | [`/api/roles`](#Lấy-danh-sách-vai-trò) | `GET`        | Lấy danh sách vai trò |
 | ✅         | [`/api/logout`](#Đăng-xuất)            | `POST`       | Đăng xuất             |
 
 # Lấy vai trò hiện tại
