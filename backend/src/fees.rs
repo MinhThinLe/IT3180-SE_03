@@ -7,7 +7,9 @@ use warp::reject::Rejection;
 use warp::reply::{Reply, with_status};
 
 use bluemoon_authentication::{AuthenticationError, PrivilegeLevel};
-use bluemoon_database::{DatabaseError, FeeAdditionRequest, FeeModificationRequest, FeeTypeId};
+use bluemoon_database::{
+    DatabaseError, FeeAdditionRequest, FeeDeletionRequest, FeeModificationRequest,
+};
 
 use crate::server::{API_ROOT_URL, Server, handle_rejection};
 
@@ -33,12 +35,11 @@ impl Server {
     fn delete_fee(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
         method::delete()
             .and(path(API_ROOT_URL))
-            .and(path!("delete" / "fee" / FeeTypeId))
+            .and(path!("delete" / "fee"))
             .and(self.clone().inject())
             .and(self.clone().auth_token())
-            .and_then(|fee_type_id, server: Server, privilege_level| {
-                server.delete_fee_handle(privilege_level, fee_type_id)
-            })
+            .and(warp::body::json::<FeeDeletionRequest>())
+            .and_then(Self::delete_fee_handle)
             .recover(handle_rejection)
     }
 
@@ -80,7 +81,7 @@ impl Server {
     async fn delete_fee_handle(
         self,
         privilege: PrivilegeLevel,
-        fee_type_id: FeeTypeId,
+        request: FeeDeletionRequest,
     ) -> Result<impl Reply, Rejection> {
         if privilege != PrivilegeLevel::Admin {
             Err(AuthenticationError::UnderAuthenticated)?;
@@ -88,7 +89,7 @@ impl Server {
 
         Ok(self
             .database
-            .delete_fees(fee_type_id)
+            .delete_fees(request)
             .await
             .map(|()| with_status("Delete OK", StatusCode::OK))?)
     }

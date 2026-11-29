@@ -7,9 +7,12 @@ use tokio::sync::Mutex;
 
 use warp::reject::Reject;
 
-use crate::tables::{
-    Apartment, ApartmentId, DatabaseConfig, Fee, FeeAdditionRequest, FeeModificationRequest,
-    FeeType, FeeTypeId,
+use crate::{
+    FeeDeletionRequest,
+    tables::{
+        Apartment, ApartmentId, DatabaseConfig, Fee, FeeAdditionRequest, FeeModificationRequest,
+        FeeType, FeeTypeId,
+    },
 };
 
 /// A thin wrapper for Rusqlite's Sqlite connection, shareable between threads though only one could
@@ -141,14 +144,15 @@ impl Database {
     /// # Errors
     ///
     /// Will return an error if any of the underlying SQLite calls fail
-    pub async fn delete_fees(&self, fee_type: FeeTypeId) -> Result<(), DatabaseError> {
-        const QUERY: &str = "delete from Fees where type_id = (?);";
+    pub async fn delete_fees(&self, to_delete: FeeDeletionRequest) -> Result<(), DatabaseError> {
+        const DELETE_FEES: &str = "delete from Fees where type_id = (?);";
+        const DELETE_FEE_TYPE: &str = "delete from FeeTypes where name = ?";
 
         let database = self.connection.lock().await;
-        let rows_altered = database.execute(QUERY, params![fee_type])?;
-        if rows_altered == 0 {
-            Err(DatabaseError::NoRowsAltered)?;
-        }
+        let fee_type = get_fee_type(&database, &to_delete.name).map_err(|_| DatabaseError::NoRowsAltered)?;
+
+        database.execute(DELETE_FEES, [fee_type])?;
+        database.execute(DELETE_FEE_TYPE, [to_delete.name])?;
 
         Ok(())
     }
@@ -275,10 +279,14 @@ fn get_all_apartment_ids(connection: &Connection) -> Result<Vec<ApartmentId>, Da
 
 fn add_fee_type(connection: &Connection, fee_name: &str) -> Result<FeeTypeId, DatabaseError> {
     const INSERT_QUERY: &str = "insert into FeeTypes (name) values (?)";
-    const GET_ID_QUERY: &str = "select id from FeeTypes where name = ?";
 
     connection.execute(INSERT_QUERY, [fee_name])?;
-    Ok(connection.query_one(GET_ID_QUERY, [fee_name], |row| row.get(0))?)
+    get_fee_type(connection, fee_name)
+}
+
+fn get_fee_type(connection: &Connection, fee_name: &str) -> Result<FeeTypeId, DatabaseError> {
+    const QUERY: &str = "select id from FeeTypes where name = ?";
+    Ok(connection.query_one(QUERY, [fee_name], |row| row.get(0))?)
 }
 
 fn create_tables(connection: &Connection) {

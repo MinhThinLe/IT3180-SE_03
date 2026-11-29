@@ -39,6 +39,11 @@ pub struct FeeAdditionRequest {
     pub due_on: UnixTime,
 }
 
+#[derive(Deserialize)]
+pub struct FeeDeletionRequest {
+    pub name: String,
+}
+
 #[derive(Deserialize, Debug)]
 #[serde(rename_all = "kebab-case")]
 pub struct FeeModificationRequest {
