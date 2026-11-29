@@ -7,12 +7,9 @@ use tokio::sync::Mutex;
 
 use warp::reject::Reject;
 
-use crate::{
-    FeeDeletionRequest,
-    tables::{
-        Apartment, ApartmentId, DatabaseConfig, Fee, FeeAdditionRequest, FeeModificationRequest,
-        FeeType, FeeTypeId,
-    },
+use crate::tables::{
+    Apartment, ApartmentId, DatabaseConfig, Fee, FeeAdditionRequest, FeeDeletionRequest,
+    FeeModificationRequest, FeeType, FeeTypeId,
 };
 
 /// A thin wrapper for Rusqlite's Sqlite connection, shareable between threads though only one could

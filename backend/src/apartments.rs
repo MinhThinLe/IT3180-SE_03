@@ -1,15 +1,14 @@
-use bluemoon_authentication::{AuthenticationError, PrivilegeLevel};
-use bluemoon_database::ApartmentId;
 use http::StatusCode;
-use warp::{
-    Filter,
-    filters::method,
-    path,
-    reject::Rejection,
-    reply::{Reply, json, with_status},
-};
+
+use warp::filters::method;
+use warp::reject::Rejection;
+use warp::reply::{Reply, json, with_status};
+use warp::{Filter, path};
 
 use serde_json::json;
+
+use bluemoon_authentication::{AuthenticationError, PrivilegeLevel};
+use bluemoon_database::ApartmentId;
 
 use crate::server::{API_ROOT_URL, Server, handle_rejection};
 
