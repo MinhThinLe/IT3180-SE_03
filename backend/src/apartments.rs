@@ -37,12 +37,10 @@ impl Server {
     fn get_apartment_fees(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
         method::get()
             .and(path(API_ROOT_URL))
-            .and(path!("fee" / "apartment" / i32))
             .and(self.clone().inject())
             .and(self.clone().auth_token())
-            .and_then(|id, server: Server, privilege_level| {
-                server.get_apartment_fees_handle(privilege_level, id)
-            })
+            .and(path!("apartment" / i32 / "fee"))
+            .and_then(Self::get_apartment_fees_handle)
             .recover(handle_rejection)
     }
 

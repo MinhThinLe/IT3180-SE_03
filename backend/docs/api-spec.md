@@ -16,16 +16,16 @@ Với mọi yêu cầu, nếu như mức xác thực không thỏa mãn (ví d�
 
 **Cheat sheet**
 
-| Đã cài đặt | Base URL                                                                       | Loại yêu cầu | Mô tả                             | Yêu cầu quyền      |
-| ---------- | ------------------------------------------------------------------------------ | ------------ | --------------------------------- | ------------------ |
-| ✅         | [`/api/new/fee`](#Tạo-khoản-thu)                                               | POST         | Tạo khoản thu mới                 | `Admin`            |
-| ✅         | [`/api/delete/fee/{fee-type-id}`](#Xóa-khoản-thu)                              | DELETE       | Xóa một khoản thu                 | `Admin`            |
-| ✅         | [`/api/edit/fee/`](#Sửa-khoản-thu)                                             | POST         | Sửa một khoản thu                 | `Admin`            |
-| ✅         | [`/api/apartments/{floor}`](#Liệt-kê-căn-hộ)                                   | GET          | Liệt kê các căn hộ ở một tầng     | `Accountant`       |
-| ❌         | [`/api/fee/apartment/{apartment-id}`](#Liệt-kê-các-khoản-phí-của-căn-hộ)       | GET          | Lấy các khoản phí của một căn hộ  | `Accountant`       |
-| ❌         | [`/api/apartment/{apartment-id}/info`](#Liệt-kê-thông-tin-chi-tiết-một-căn-hộ) | GET          | Liệt kê chi tiết một căn hộ       | `Admin`/`Resident` |
-| ❌         | [`/api/resident/new`](#Tạo-hồ-sơ-một-cư-dân)                                   | POST         | Tạo hồ sơ một cu dân              | `Admin`            |
-| ❌         | [`/api/resident/{resident-id}/info`](#Lấy-thông-tin-chi-tiết-một-dân-cư)       | GET          | Lấy thông tin chi tiết một dân cư | `Admin`/`Resident` | 
+| Đã cài đặt | Base URL                                                                       | Loại yêu cầu | Mô tả                             | Yêu cầu quyền        |
+| ---------- | ------------------------------------------------------------------------------ | ------------ | --------------------------------- | -------------------- |
+| ✅         | [`/api/new/fee`](#Tạo-khoản-thu)                                               | POST         | Tạo khoản thu mới                 | `Admin`              |
+| ✅         | [`/api/delete/fee`](#Xóa-khoản-thu)                                            | DELETE       | Xóa một khoản thu                 | `Admin`              |
+| ✅         | [`/api/edit/fee`](#Sửa-khoản-thu)                                              | POST         | Sửa một khoản thu                 | `Accountant`         |
+| ✅         | [`/api/apartments/{floor}`](#Liệt-kê-căn-hộ)                                   | GET          | Liệt kê các căn hộ ở một tầng     | `Admin`/`Accountant` |
+| ✅         | [`/api/apartment/{apartment-id}/fee`](#Liệt-kê-các-khoản-phí-của-căn-hộ)       | GET          | Lấy các khoản phí của một căn hộ  | `Admin`/`Accountant` |
+| ❌         | [`/api/apartment/{apartment-id}/info`](#Liệt-kê-thông-tin-chi-tiết-một-căn-hộ) | GET          | Liệt kê chi tiết một căn hộ       | `Admin`/`Resident`   |
+| ❌         | [`/api/resident/new`](#Tạo-hồ-sơ-một-cư-dân)                                   | POST         | Tạo hồ sơ một cu dân              | `Admin`              |
+| ❌         | [`/api/resident/{resident-id}/info`](#Lấy-thông-tin-chi-tiết-một-dân-cư)       | GET          | Lấy thông tin chi tiết một dân cư | `Admin`/`Resident`   | 
 
 # Ký pháp
 
@@ -173,7 +173,7 @@ Không sử dụng
 | ------------ | ------------------------------------ |
 | Mức xác thực | `Admin` / `Accountant`               |
 | Phương thức  | `GET`                                |
-| Endpoint     | `/api/fee/apartment/{apartment-id}`  |
+| Endpoint     | `/api/apartment/{apartment-id}/fee`  |
 
 **Ghi chú**: `apartment-id` là id căn hộ hợp lệ
 

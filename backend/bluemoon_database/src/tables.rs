@@ -68,7 +68,7 @@ pub struct Fee {
     pub amount: i64,
     pub paid: bool,
     pub optional: bool,
-    pub type_name: String,
+    pub name: String,
     pub created_at: UnixTime,
     pub due_on: UnixTime,
 }

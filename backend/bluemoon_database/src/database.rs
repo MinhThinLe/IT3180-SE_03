@@ -258,7 +258,7 @@ impl Database {
                     amount: row.get(0)?,
                     paid: row.get(1)?,
                     optional: row.get(2)?,
-                    type_name: row.get(3)?,
+                    name: row.get(3)?,
                     created_at: row.get(4)?,
                     due_on: row.get(5)?,
                 })
