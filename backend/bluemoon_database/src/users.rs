@@ -123,6 +123,16 @@ impl Database {
         }
         Ok(())
     }
+
+    pub async fn get_roles(&self) -> Result<Vec<String>, DatabaseError> {
+        const QUERY: &str = "select name from roles;";
+
+        let database = self.connection.lock().await;
+        let mut statement = database.prepare(QUERY).expect("Invalid SQL");
+        Ok(statement
+            .query_map((), |row| row.get(0))?
+            .collect::<Result<Vec<String>, _>>()?)
+    }
 }
 
 fn get_admin_role_id(database: &Connection) -> RoleId {
