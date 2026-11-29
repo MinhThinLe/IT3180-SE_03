@@ -18,13 +18,11 @@ Với mọi yêu cầu, nếu như mức xác thực không thỏa mãn (ví d�
 
 | Đã cài đặt | Base URL                                                                       | Loại yêu cầu | Mô tả                             | Yêu cầu quyền      |
 | ---------- | ------------------------------------------------------------------------------ | ------------ | --------------------------------- | ------------------ |
-| ✅         | [`/api/new/fee-type`](#Tạo-loại-khoản-thu)                                     | POST         | Tạo loại khoản thu mới            | `Admin`            |
-| ✅         | [`/api/fee-types`](#Lấy-loại-khoản-thu)                                        | GET          | Lấy danh sách loại khoản thu      | `Accountant`       |
-| ✅         | [`/api/new/fee`](#Tạo-khoản-thu)                                               | POST         | Tạo khoản thu mới                 | `Admin`            |
-| ✅         | [`/api/delete/fee/{fee-type-id}`](#Xóa-khoản-thu)                              | DELETE       | Xóa một khoản thu                 | `Admin`            |
-| ✅         | [`/api/edit/fee/`](#Sửa-khoản-thu)                                             | POST         | Sửa một khoản thu                 | `Admin`            |
-| ✅         | [`/api/apartments/{floor}`](#Liệt-kê-căn-hộ)                                   | GET          | Liệt kê các căn hộ ở một tầng     | `Accountant`       |
-| ✅         | [`/api/fee/apartment/{apartment-id}`](#Liệt-kê-các-khoản-phí-của-căn-hộ)       | GET          | Lấy các khoản phí của một căn hộ  | `Accountant`       |
+| ❌         | [`/api/new/fee`](#Tạo-khoản-thu)                                               | POST         | Tạo khoản thu mới                 | `Admin`            |
+| ❌         | [`/api/delete/fee/{fee-type-id}`](#Xóa-khoản-thu)                              | DELETE       | Xóa một khoản thu                 | `Admin`            |
+| ❌         | [`/api/edit/fee/`](#Sửa-khoản-thu)                                             | POST         | Sửa một khoản thu                 | `Admin`            |
+| ❌         | [`/api/apartments/{floor}`](#Liệt-kê-căn-hộ)                                   | GET          | Liệt kê các căn hộ ở một tầng     | `Accountant`       |
+| ❌         | [`/api/fee/apartment/{apartment-id}`](#Liệt-kê-các-khoản-phí-của-căn-hộ)       | GET          | Lấy các khoản phí của một căn hộ  | `Accountant`       |
 | ❌         | [`/api/apartment/{apartment-id}/info`](#Liệt-kê-thông-tin-chi-tiết-một-căn-hộ) | GET          | Liệt kê chi tiết một căn hộ       | `Admin`/`Resident` |
 | ❌         | [`/api/resident/new`](#Tạo-hồ-sơ-một-cư-dân)                                   | POST         | Tạo hồ sơ một cu dân              | `Admin`            |
 | ❌         | [`/api/resident/{resident-id}/info`](#Lấy-thông-tin-chi-tiết-một-dân-cư)       | GET          | Lấy thông tin chi tiết một dân cư | `Admin`/`Resident` | 
@@ -43,71 +41,6 @@ Với mọi yêu cầu, nếu như mức xác thực không thỏa mãn (ví d�
 | \[`kiểu dữ liệu`\] | Mảng một chiều chứa `kiểu dữ liệu` |
 | `{ key: type }`    | Từ điển với khóa và kiểu của khóa  |
 
-## Ký pháp khác
-
-| Ký hiệu | Ý nghĩa                                                      |                                                              
-| ------- | ------------------------------------------------------------ |                                                              
-| /       | Hoặc (dùng khi một trường có thể là một trong 2 kiểu dữ liệu)|
-
-# Tạo loại khoản thu
-
-## Yêu cầu
-
-| Trường       | Thông tin           |
-| ------------ | ------------------- |
-| Mức xác thực | `Admin`             |
-| Phương thức  | `POST`              |
-| Endpoint     | `/api/new/fee-type` |
-
-## Thân yêu cầu
-
-| Tên trường | Kiểu dữ liệu | Ghi chú                               |
-| ---------- | ------------ | ------------------------------------- |
-| `name`     | `string`     | Phải chưa tồn tại trong cơ sở dữ liệu |
-
-**Ví dụ**:
-
-```json
-{
-    "fee-type": "Tên khoản phí"
-}
-```
-
-## Thất bại
-
-| Lý do thất bại        | Phản hồi |
-| --------------------- | -------- |
-| JSON không hợp lệ     | HTTP 400 |
-| `fee-type` đã tồn tại | HTTP 400 |
-
-## Thân phản hồi
-
-Không sử dụng
-
-# Lấy loại khoản thu
-
-## Yêu cầu
-
-| Trường       | Thông tin        |
-| ------------ | ---------------- |
-| Mức xác thực | `Accountant`     |
-| Phương thức  | `GET`            |
-| Endpoint     | `/api/fee-types` |
-
-## Thân yêu cầu
-
-Không sử dụng
-
-## Thất bại
-
-Không thể thất bại
-
-## Thân phản hồi
-
-| Tên trường  | Kiểu dữ liệu                       |
-| ----------- | ---------------------------------- |
-| `fee-types` | `[{ id: integer, name: string }]`  |
-
 # Tạo khoản thu
 
 ## Yêu cầu
@@ -124,7 +57,7 @@ Không thể thất bại
 | ---------- | -------------------- | ---------------------------------- |
 | `amount`   | `number`             | > 0                                |
 | `for`      | \[`number`\]         | Tùy chọn, phải là id căn hộ hợp lệ |
-| `type`     | `number`             | Phải là id loại phí hợp lệ         |
+| `name`     | `string`             | Phải chưa tồn tại                  |
 | `optional` | `bool`               |                                    |
 | `due-on`   | `datetime`           |                                    |
 
@@ -136,7 +69,7 @@ Không thể thất bại
 | ------------------------- | -------- |
 | `amount` <= 0             | HTTP 400 |
 | `for` không hợp lệ        | HTTP 400 |
-| `type` không hợp lệ       | HTTP 400 |
+| `name` đã tồn tại         | HTTP 400 |
 
 ## Thân phản hồi
 
@@ -146,23 +79,25 @@ Không sử dụng
 
 ## Yêu cầu
 
-| Trường       | Thông tin                       |
-| ------------ | ------------------------------- |
-| Mức xác thực | `Admin`                         |
-| Phương thức  | `DELETE`                        |
-| Endpoint     | `/api/delete/fee/{fee-type-id}` |
+| Trường       | Thông tin          |
+| ------------ | ------------------ |
+| Mức xác thực | `Admin`            |
+| Phương thức  | `DELETE`           |
+| Endpoint     | `/api/delete/fee/` |
 
 **Ghi chú**: `fee-type-id` là id loại khoản thu hợp lệ.
 
 ## Thân yêu cầu
 
-Không sử dụng
+| Tên trường | Kiểu dữ liệu | Ghi chú              |
+| ---------- | ------------ | -------------------- |
+| `name`     | `string`     | Tên khoản thu hợp lệ |
 
 ## Thất bại
 
-| Lý do thất bại              | Phản hồi |
-| --------------------------- | -------- |
-| `fee-type-id` không tồn tại | HTTP 404 |
+| Lý do thất bại       | Phản hồi |
+| -------------------- | -------- |
+| `name` không tồn tại | HTTP 404 |
 
 ## Thân phản hồi
 
@@ -176,17 +111,17 @@ Sửa một khoản thu, dùng để đánh dấu rằng một khoản thu đã 
 
 | Trường       | Thông tin        |
 | ------------ | ---------------- |
-| Mức xác thực | `Admin`          |
+| Mức xác thực | `Accountant`     |
 | Phương thức  | `POST`           |
 | Endpoint     | `/api/edit/fee/` |
 
 ## Thân yêu cầu
 
-| Tên trường     | Kiểu dữ liệu | Ghi chú         |
-| -------------- | ------------ | --------------- |
-| `id`           | `integer`    | Phải đã tồn tại |
-| `apartment-id` | `integer`    | Phải đã tồn tại |
-| `paid`         | `bool`       |                 |
+| Tên trường     | Kiểu dữ liệu | Ghi chú              |
+| -------------- | ------------ | -------------------- |
+| `name`         | `string`     | Tên khoản thu hợp lệ |
+| `apartment-id` | `integer`    | Id căn hộ hợp lệ     |
+| `paid`         | `bool`       |                      |
 
 **Ghi chú**: Yêu cầu sửa khoản phí phải đi kèm với `apartment-id` nhằm giới hạn số lượng bản ghi sẽ thay đổi thành (xấp xỉ) 1. Bản thân việc thay đổi khoản thu nên hiếm khi xảy ra (~5 lần/hộ/tháng) và rủi ro nếu xảy ra nhầm lẫn (con người hoặc mã nguồn) là khá lớn. 
 
@@ -208,7 +143,7 @@ Không sử dụng
 
 | Trường       | Thông tin                 |
 | ------------ | ------------------------- |
-| Mức xác thực | `Accountant`              |
+| Mức xác thực | `Admin` / `Accountant`    |
 | Phương thức  | `GET`                     |
 | Endpoint     | `/api/apartments/{floor}` |
 
@@ -227,7 +162,7 @@ Không sử dụng
 ## Thân phản hồi
 
 | Tên trường   | Kiểu dữ liệu                                              |
-| ----------   | --------------------------------------------------------- |
+| ------------ | --------------------------------------------------------- |
 | `apartments` | \[{ id: `integer`, area: `float`, type-name: `string` }\] |
 
 # Liệt kê các khoản phí của căn hộ
@@ -236,7 +171,7 @@ Không sử dụng
 
 | Trường       | Thông tin                            |
 | ------------ | ------------------------------------ |
-| Mức xác thực | `Accountant`                         |
+| Mức xác thực | `Admin` / `Accountant`               |
 | Phương thức  | `GET`                                |
 | Endpoint     | `/api/fee/apartment/{apartment-id}`  |
 
@@ -254,9 +189,9 @@ Không sử dụng
 
 ## Thân phản hồi
 
-| Tên trường | Kiểu dữ liệu                                                                                                               |
-| ---------- | ------------------------------------------------------------------------------                                             |
-| `fees`     | \[{ amount: `integer`, paid: `bool`, optional: `bool`, type-name: `string`, created-at: `unixtime`, due-on: `unixtime` }\] |
+| Tên trường | Kiểu dữ liệu                                                                                                          |
+| ---------- | --------------------------------------------------------------------------------------------------------------------- |
+| `fees`     | \[{ amount: `integer`, paid: `bool`, optional: `bool`, name: `string`, created-at: `unixtime`, due-on: `unixtime` }\] |
 
 # Liệt kê thông tin chi tiết một căn hộ
 
