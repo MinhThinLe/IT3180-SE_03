@@ -19,11 +19,12 @@ curl -f localhost:3030/api/new/user \
         "display-name": "John Bluemoon",
         "password": "password123",
         "role": "accountant"
-           }' \
+    }' \
     2> /dev/null
 
 if [ $? != 0 ]; then
     echo Adding another user failed
+    exit 1
 fi
 
 credential=$(echo "John:password123" | base64 -)
@@ -36,6 +37,7 @@ session_token=$(
 
 if [ $? != 0 ]; then
     echo Failed to sign in with the new account
+    exit 1
 fi
 
 if [[ $session_token == "" ]]; then
