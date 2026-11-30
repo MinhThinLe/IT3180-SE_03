@@ -99,7 +99,6 @@ pub fn auth_token() -> impl Filter<Extract = (AuthenticationToken,), Error = Rej
     cookie("Session-Token").map(AuthenticationToken::new)
 }
 
-
 pub async fn handle_rejection(err: Rejection) -> Result<impl Reply, Rejection> {
     use warp::reject::MethodNotAllowed;
 

@@ -1,4 +1,4 @@
-#![deny(clippy::pedantic, clippy::complexity, clippy::perf)]
+#![deny(clippy::pedantic, clippy::complexity, clippy::perf, clippy::nursery)]
 #![allow(clippy::cast_possible_truncation)]
 
 use std::convert::Infallible;
@@ -21,7 +21,7 @@ use bluemoon_database::Database;
 #[derive(Clone, Hash, PartialEq, Eq)]
 pub struct AuthenticationToken(Box<str>);
 
-#[derive(Clone, Copy, PartialEq)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub enum PrivilegeLevel {
     Resident,
     Accountant,
@@ -91,7 +91,7 @@ impl AuthenticatedUsers {
             .map(|sess| sess.token.clone())
     }
 
-    async fn revoke_token(&mut self, token: &AuthenticationToken) -> Result<(), ()> {
+    async fn revoke_token(&self, token: &AuthenticationToken) -> Result<(), ()> {
         let Some(index) = self
             .0
             .read()
@@ -106,16 +106,16 @@ impl AuthenticatedUsers {
         Ok(())
     }
 
-    async fn insert(&mut self, user: String, role: PrivilegeLevel) -> AuthenticationToken {
+    async fn insert(&self, user: String, role: PrivilegeLevel) -> AuthenticationToken {
         let token = AuthenticationToken::generate();
-        if let Some(old_token) = self
+        let old_token = self
             .0
             .read()
             .await
             .iter()
-            .position(|item| item.username.as_ref() == user)
-        {
-            self.0.write().await.swap_remove(old_token);
+            .position(|item| item.username.as_ref() == user);
+        if let Some(index) = old_token {
+            self.0.write().await.swap_remove(index);
         }
 
         self.0.write().await.push(Session {
@@ -152,10 +152,11 @@ impl AuthenticatedUsers {
     ///
     /// Will panic if the database contains garbage data
     pub async fn process_authentication_handle(
-        mut self,
+        self,
         request: String,
         database: Database,
     ) -> Result<impl Reply, Infallible> {
+        println!("Got request: {request}");
         let Ok(credential) = request.parse::<Credential>() else {
             return Ok(invalid_credentials());
         };
@@ -203,10 +204,7 @@ impl AuthenticatedUsers {
     /// # Errors
     ///
     /// Will return an error in case a non-existant token was supplied
-    pub async fn logout_handle(
-        mut self,
-        token: AuthenticationToken,
-    ) -> Result<impl Reply, Rejection> {
+    pub async fn logout_handle(self, token: AuthenticationToken) -> Result<impl Reply, Rejection> {
         if self.revoke_token(&token).await.is_err() {
             Err(AuthenticationError::NoSessionToken)?;
         }
