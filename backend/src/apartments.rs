@@ -18,7 +18,7 @@ impl Server {
     ) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
         self.clone()
             .get_apartments()
-            .or(self.clone().get_apartment_fees())
+            .or(self.get_apartment_fees())
     }
 
     fn get_apartments(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
@@ -27,7 +27,7 @@ impl Server {
             .and(path!("apartments" / i32))
             .and(self.clone().inject())
             .and(self.privilege())
-            .and_then(|floor, server: Server, privilege_level| {
+            .and_then(|floor, server: Self, privilege_level| {
                 server.get_apartments_handle(privilege_level, floor)
             })
             .recover(handle_rejection)

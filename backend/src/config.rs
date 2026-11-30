@@ -67,7 +67,7 @@ impl TryFrom<&Table> for Users {
     type Error = String;
     fn try_from(value: &Table) -> Result<Self, Self::Error> {
         // Holy hell, also good luck with the review
-        Ok(Users(
+        Ok(Self(
             value
                 .iter()
                 .filter_map(|(key, value)| {
@@ -118,7 +118,7 @@ impl Configuration {
             }
         };
 
-        match Configuration::try_from(&table) {
+        match Self::try_from(&table) {
             Ok(config) => config,
             Err(message) => {
                 error!("{message}");

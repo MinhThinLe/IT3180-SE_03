@@ -26,9 +26,9 @@ impl Server {
         method::get()
             .and(path(API_ROOT_URL))
             .and(path!("role"))
-            .and(self.clone().inject())
+            .and(self.inject())
             .and(auth_token())
-            .and_then(|server: Server, token| server.users.current_role_handle(token))
+            .and_then(|server: Self, token| server.users.current_role_handle(token))
             .recover(handle_rejection)
     }
 
@@ -45,9 +45,9 @@ impl Server {
         method::post()
             .and(path(API_ROOT_URL))
             .and(path!("logout"))
-            .and(self.clone().inject())
+            .and(self.inject())
             .and(auth_token())
-            .and_then(|server: Server, token| server.users.logout_handle(token))
+            .and_then(|server: Self, token| server.users.logout_handle(token))
             .recover(handle_rejection)
     }
 

@@ -55,7 +55,7 @@ impl Server {
     ) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
         header::<String>("Authorization")
             .and(self.inject())
-            .and_then(|item, server: Server| {
+            .and_then(|item, server: Self| {
                 server
                     .users
                     .process_authentication_handle(item, server.database)
@@ -77,7 +77,7 @@ impl Server {
     }
 
     pub fn privilege(self) -> impl Filter<Extract = (PrivilegeLevel,), Error = Rejection> + Clone {
-        self.clone()
+        self
             .inject()
             .and(auth_token())
             .and_then(Self::extract_token)

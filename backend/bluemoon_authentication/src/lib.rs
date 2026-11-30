@@ -156,7 +156,6 @@ impl AuthenticatedUsers {
         request: String,
         database: Database,
     ) -> Result<impl Reply, Infallible> {
-        println!("Got request: {request}");
         let Ok(credential) = request.parse::<Credential>() else {
             return Ok(invalid_credentials());
         };
