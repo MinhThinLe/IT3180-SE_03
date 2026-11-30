@@ -79,7 +79,7 @@ impl Server {
 
     pub fn privilege(self) -> impl Filter<Extract = (PrivilegeLevel,), Error = Rejection> + Clone {
         self.identity()
-            .and_then(|(privilege, _): (PrivilegeLevel, Box<str>)| {
+            .and_then(|(privilege, _)| {
                 ready(Ok::<_, Rejection>(privilege))
             })
     }
