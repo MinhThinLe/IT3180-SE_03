@@ -8,8 +8,9 @@ use tokio::sync::Mutex;
 use warp::reject::Reject;
 
 use crate::tables::{
-    Apartment, ApartmentId, DatabaseConfig, Fee, FeeAdditionRequest, FeeDeletionRequest,
-    FeeModificationRequest, FeeType, FeeTypeId,
+    Apartment, ApartmentId, ApartmentInfo, DatabaseConfig, Fee, FeeAdditionRequest,
+    FeeDeletionRequest, FeeModificationRequest, FeeType, FeeTypeId, Resident,
+    ResidentAdditionRequest, ResidentId, ResidentInfo,
 };
 
 /// A thin wrapper for Rusqlite's Sqlite connection, shareable between threads though only one could
@@ -263,6 +264,152 @@ impl Database {
             .map(|item| item.map_err(DatabaseError::from))
             .collect()
     }
+
+    /// Get the details of an apartment, including its residents and service fee
+    ///
+    /// # Errors
+    ///
+    /// Will return [`DatabaseError::NoRowsAltered`] when the apartment does not exist, or when
+    /// an underlying SQLite call fails
+    #[allow(
+        clippy::missing_panics_doc,
+        clippy::cast_precision_loss,
+        reason = "Service rates are small integers; should only panic with invalid SQL"
+    )]
+    pub async fn get_apartment_info(
+        &self,
+        apartment_id: ApartmentId,
+    ) -> Result<ApartmentInfo, DatabaseError> {
+        const INFO_QUERY: &str = "
+            select
+                ApartmentTypes.name,
+                Apartments.area,
+                ApartmentTypes.service_rate
+            from Apartments
+            join ApartmentTypes on Apartments.type_id = ApartmentTypes.id
+            where Apartments.id = ?;
+        ";
+        const RESIDENTS_QUERY: &str = "select id from Residents where apartment_id = ?;";
+
+        let database = self.connection.lock().await;
+        let (type_name, area, service_rate): (String, f32, i32) = database
+            .query_one(INFO_QUERY, [apartment_id], |row| {
+                Ok((row.get(0)?, row.get(1)?, row.get(2)?))
+            })
+            .map_err(|_| DatabaseError::NoRowsAltered)?;
+
+        let mut statement = database.prepare(RESIDENTS_QUERY).expect("Invalid SQL");
+        let residents = statement
+            .query_map([apartment_id], |row| row.get(0))?
+            .map(|item| item.map_err(DatabaseError::from))
+            .collect::<Result<Vec<ResidentId>, _>>()?;
+
+        Ok(ApartmentInfo {
+            type_name,
+            area,
+            service_fee: (area * service_rate as f32).round() as i64,
+            residents,
+        })
+    }
+
+    /// Add a resident profile to the database
+    ///
+    /// # Errors
+    ///
+    /// Will return [`DatabaseError::NoRowsAltered`] when `spouse_of`, `child_of` or `apartment`
+    /// refers to a missing record, or when an underlying SQLite call fails
+    pub async fn add_resident(
+        &self,
+        request: ResidentAdditionRequest,
+    ) -> Result<(), DatabaseError> {
+        const QUERY: &str = "
+            insert into Residents
+            (name, gender, date_of_birth, moved_in, moved_out, spouse_of, child_of, apartment_id)
+            values
+            (?   , ?     , ?            , ?       , ?        , ?       , ?       , ?          );
+        ";
+
+        let database = self.connection.lock().await;
+
+        if let Some(spouse_of) = request.spouse_of
+            && !resident_exists(&database, spouse_of)?
+        {
+            return Err(DatabaseError::NoRowsAltered);
+        }
+        if let Some(child_of) = request.child_of
+            && !resident_exists(&database, child_of)?
+        {
+            return Err(DatabaseError::NoRowsAltered);
+        }
+        if !apartment_exists(&database, request.apartment)? {
+            return Err(DatabaseError::NoRowsAltered);
+        }
+
+        database.execute(
+            QUERY,
+            params![
+                request.name,
+                request.gender,
+                request.date_of_birth,
+                request.moved_in,
+                request.moved_out,
+                request.spouse_of,
+                request.child_of,
+                request.apartment,
+            ],
+        )?;
+
+        Ok(())
+    }
+
+    /// Get the profile of a resident together with the apartment they belong to
+    ///
+    /// # Errors
+    ///
+    /// Will return [`DatabaseError::NoRowsAltered`] when the resident does not exist, or when
+    /// an underlying SQLite call fails
+    #[allow(
+        clippy::missing_panics_doc,
+        reason = "Should only panic with invalid SQL"
+    )]
+    pub async fn get_resident_info(
+        &self,
+        resident_id: ResidentId,
+    ) -> Result<Resident, DatabaseError> {
+        const QUERY: &str = "
+            select
+                name,
+                gender,
+                date_of_birth,
+                moved_in,
+                moved_out,
+                spouse_of,
+                child_of,
+                apartment_id
+            from Residents
+            where id = ?;
+        ";
+
+        let database = self.connection.lock().await;
+        let mut statement = database.prepare(QUERY).expect("Invalid SQL");
+        statement
+            .query_one([resident_id], |row| {
+                Ok(Resident {
+                    id: resident_id,
+                    apartment_id: row.get(7)?,
+                    info: ResidentInfo {
+                        name: row.get(0)?,
+                        gender: row.get(1)?,
+                        date_of_birth: row.get(2)?,
+                        moved_in: row.get(3)?,
+                        moved_out: row.get(4)?,
+                        spouse_of: row.get(5)?,
+                        child_of: row.get(6)?,
+                    },
+                })
+            })
+            .map_err(|_| DatabaseError::NoRowsAltered)
+    }
 }
 
 fn get_all_apartment_ids(connection: &Connection) -> Result<Vec<ApartmentId>, DatabaseError> {
@@ -287,6 +434,26 @@ fn get_fee_type(connection: &Connection, fee_name: &str) -> Result<FeeTypeId, Da
     connection
         .query_one(QUERY, [fee_name], |row| row.get(0))
         .map_err(|_| DatabaseError::NoRowsAltered)
+}
+
+fn resident_exists(
+    connection: &Connection,
+    resident_id: ResidentId,
+) -> Result<bool, DatabaseError> {
+    const QUERY: &str = "select exists(select 1 from Residents where id = ?);";
+    connection
+        .query_one(QUERY, [resident_id], |row| row.get(0))
+        .map_err(DatabaseError::from)
+}
+
+fn apartment_exists(
+    connection: &Connection,
+    apartment_id: ApartmentId,
+) -> Result<bool, DatabaseError> {
+    const QUERY: &str = "select exists(select 1 from Apartments where id = ?);";
+    connection
+        .query_one(QUERY, [apartment_id], |row| row.get(0))
+        .map_err(DatabaseError::from)
 }
 
 fn create_tables(connection: &Connection) {

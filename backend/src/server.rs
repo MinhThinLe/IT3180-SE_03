@@ -46,6 +46,7 @@ impl Server {
             .fee_handles()
             .or(self.clone().user_handles())
             .or(self.clone().apartment_handles())
+            .or(self.clone().resident_handles())
             .or(self.clone().process_authentication())
             .or(self.request_authentication())
     }
@@ -77,18 +78,31 @@ impl Server {
     }
 
     pub fn privilege(self) -> impl Filter<Extract = (PrivilegeLevel,), Error = Rejection> + Clone {
+        self.identity()
+            .and_then(|(privilege, _): (PrivilegeLevel, Box<str>)| {
+                ready(Ok::<_, Rejection>(privilege))
+            })
+    }
+
+    /// Extracts both the privilege level and the username of the current session.
+    pub fn identity(
+        self,
+    ) -> impl Filter<Extract = ((PrivilegeLevel, Box<str>),), Error = Rejection> + Clone {
         self.inject()
             .and(auth_token())
-            .and_then(Self::extract_token)
+            .and_then(Self::extract_identity)
     }
 
     pub fn inject(self) -> impl Filter<Extract = (Self,), Error = Infallible> + Clone {
         warp::any().map(move || self.clone())
     }
 
-    async fn extract_token(self, token: AuthenticationToken) -> Result<PrivilegeLevel, Rejection> {
+    async fn extract_identity(
+        self,
+        token: AuthenticationToken,
+    ) -> Result<(PrivilegeLevel, Box<str>), Rejection> {
         self.users
-            .authenticated_as(&token)
+            .identity_of(&token)
             .await
             .ok_or_else(|| Rejection::from(AuthenticationError::NoSessionToken))
     }

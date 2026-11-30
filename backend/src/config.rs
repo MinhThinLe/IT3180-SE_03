@@ -178,8 +178,8 @@ mod test {
         const SERVER_CONFIG_1: &str = r#"
             listen_address = "0.0.0.0:8080"
         "#;
-        const SERVER_CONFIG_2: &str = r#"
-        "#;
+        const SERVER_CONFIG_2: &str = r"
+        ";
 
         let table = SERVER_CONFIG_1.parse::<Table>().unwrap();
         let config = ServerConfig::try_from(&table).unwrap();

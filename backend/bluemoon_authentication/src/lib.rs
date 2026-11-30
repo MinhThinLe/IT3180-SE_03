@@ -74,12 +74,9 @@ impl AuthenticatedUsers {
     }
 
     pub async fn authenticated_as(&self, token: &AuthenticationToken) -> Option<PrivilegeLevel> {
-        self.0
-            .read()
+        self.identity_of(token)
             .await
-            .iter()
-            .find(|item| item.token == *token)
-            .map(|sess| sess.privilege)
+            .map(|(privilege, _)| privilege)
     }
 
     pub async fn get_token_of(&self, username: &str) -> Option<AuthenticationToken> {
@@ -89,6 +86,20 @@ impl AuthenticatedUsers {
             .iter()
             .find(|item| item.username.as_ref() == username)
             .map(|sess| sess.token.clone())
+    }
+
+    /// Returns the privilege level and username of the session identified by `token`.
+    #[must_use]
+    pub async fn identity_of(
+        &self,
+        token: &AuthenticationToken,
+    ) -> Option<(PrivilegeLevel, Box<str>)> {
+        self.0
+            .read()
+            .await
+            .iter()
+            .find(|item| item.token == *token)
+            .map(|sess| (sess.privilege, sess.username.clone()))
     }
 
     async fn revoke_token(&self, token: &AuthenticationToken) -> Result<(), ()> {

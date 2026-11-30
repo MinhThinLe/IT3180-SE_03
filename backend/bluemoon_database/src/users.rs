@@ -1,7 +1,10 @@
 use bluemoon_credential::{random_base64_string, salt_and_hash};
 use rusqlite::{Connection, params};
 
-use crate::{Database, DatabaseError, RoleId, User, UserAdditionRequest, UserDeletetionRequest};
+use crate::{
+    ApartmentId, Database, DatabaseError, ResidentId, RoleId, User, UserAdditionRequest,
+    UserDeletetionRequest,
+};
 
 impl Database {
     /// Fetch a user, given their username from the database
@@ -144,6 +147,22 @@ impl Database {
         Ok(statement
             .query_map((), |row| row.get(0))?
             .collect::<Result<Vec<String>, _>>()?)
+    }
+
+    /// Fetch the resident profile linked to an account, if the account has one
+    #[must_use]
+    pub async fn get_resident_of_user(&self, username: &str) -> Option<(ResidentId, ApartmentId)> {
+        const QUERY: &str = "
+            select Residents.id, Residents.apartment_id
+            from Users
+            join Residents on Users.belongs_to = Residents.id
+            where Users.username = ?;
+        ";
+
+        let database = self.connection.lock().await;
+        database
+            .query_one(QUERY, [username], |row| Ok((row.get(0)?, row.get(1)?)))
+            .ok()
     }
 }
 
