@@ -1,4 +1,4 @@
-#![deny(clippy::pedantic, clippy::complexity, clippy::perf)]
+#![deny(clippy::pedantic, clippy::complexity, clippy::perf, clippy::nursery)]
 #![allow(clippy::cast_possible_truncation)]
 
 mod apartments;

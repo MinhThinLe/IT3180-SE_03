@@ -26,7 +26,7 @@ impl Server {
             .and(path(API_ROOT_URL))
             .and(path!("new" / "fee"))
             .and(self.clone().inject())
-            .and(self.clone().auth_token())
+            .and(self.privilege())
             .and(warp::body::json::<FeeAdditionRequest>())
             .and_then(Self::new_fee_handle)
             .recover(handle_rejection)
@@ -37,7 +37,7 @@ impl Server {
             .and(path(API_ROOT_URL))
             .and(path!("delete" / "fee"))
             .and(self.clone().inject())
-            .and(self.clone().auth_token())
+            .and(self.privilege())
             .and(warp::body::json::<FeeDeletionRequest>())
             .and_then(Self::delete_fee_handle)
             .recover(handle_rejection)
@@ -47,12 +47,10 @@ impl Server {
         method::post()
             .and(path(API_ROOT_URL))
             .and(path!("edit" / "fee"))
-            .and(warp::body::json::<FeeModificationRequest>())
             .and(self.clone().inject())
-            .and(self.clone().auth_token())
-            .and_then(|request, server: Server, privilege_level| {
-                server.edit_fee_handle(privilege_level, request)
-            })
+            .and(self.privilege())
+            .and(warp::body::json::<FeeModificationRequest>())
+            .and_then(Self::edit_fee_handle)
             .recover(handle_rejection)
     }
 

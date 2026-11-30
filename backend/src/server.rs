@@ -55,7 +55,7 @@ impl Server {
     ) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
         header::<String>("Authorization")
             .and(self.inject())
-            .and_then(|item, server: Server| {
+            .and_then(|item, server: Self| {
                 server
                     .users
                     .process_authentication_handle(item, server.database)
@@ -76,9 +76,9 @@ impl Server {
         ready(Ok(reply)).await
     }
 
-    pub fn auth_token(self) -> impl Filter<Extract = (PrivilegeLevel,), Error = Rejection> + Clone {
+    pub fn privilege(self) -> impl Filter<Extract = (PrivilegeLevel,), Error = Rejection> + Clone {
         self.inject()
-            .and(cookie("Session-Token"))
+            .and(auth_token())
             .and_then(Self::extract_token)
     }
 
@@ -86,12 +86,16 @@ impl Server {
         warp::any().map(move || self.clone())
     }
 
-    async fn extract_token(self, token: String) -> Result<PrivilegeLevel, Rejection> {
+    async fn extract_token(self, token: AuthenticationToken) -> Result<PrivilegeLevel, Rejection> {
         self.users
-            .authenticated_as(&AuthenticationToken::new(token))
+            .authenticated_as(&token)
             .await
             .ok_or_else(|| Rejection::from(AuthenticationError::NoSessionToken))
     }
+}
+
+pub fn auth_token() -> impl Filter<Extract = (AuthenticationToken,), Error = Rejection> + Clone {
+    cookie("Session-Token").map(AuthenticationToken::new)
 }
 
 pub async fn handle_rejection(err: Rejection) -> Result<impl Reply, Rejection> {

@@ -16,9 +16,7 @@ impl Server {
     pub fn apartment_handles(
         self,
     ) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
-        self.clone()
-            .get_apartments()
-            .or(self.clone().get_apartment_fees())
+        self.clone().get_apartments().or(self.get_apartment_fees())
     }
 
     fn get_apartments(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
@@ -26,8 +24,8 @@ impl Server {
             .and(path(API_ROOT_URL))
             .and(path!("apartments" / i32))
             .and(self.clone().inject())
-            .and(self.clone().auth_token())
-            .and_then(|floor, server: Server, privilege_level| {
+            .and(self.privilege())
+            .and_then(|floor, server: Self, privilege_level| {
                 server.get_apartments_handle(privilege_level, floor)
             })
             .recover(handle_rejection)
@@ -37,7 +35,7 @@ impl Server {
         method::get()
             .and(path(API_ROOT_URL))
             .and(self.clone().inject())
-            .and(self.clone().auth_token())
+            .and(self.privilege())
             .and(path!("apartment" / i32 / "fee"))
             .and_then(Self::get_apartment_fees_handle)
             .recover(handle_rejection)
