@@ -16,9 +16,7 @@ impl Server {
     pub fn apartment_handles(
         self,
     ) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
-        self.clone()
-            .get_apartments()
-            .or(self.get_apartment_fees())
+        self.clone().get_apartments().or(self.get_apartment_fees())
     }
 
     fn get_apartments(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {

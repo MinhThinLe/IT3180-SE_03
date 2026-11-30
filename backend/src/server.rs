@@ -77,8 +77,7 @@ impl Server {
     }
 
     pub fn privilege(self) -> impl Filter<Extract = (PrivilegeLevel,), Error = Rejection> + Clone {
-        self
-            .inject()
+        self.inject()
             .and(auth_token())
             .and_then(Self::extract_token)
     }

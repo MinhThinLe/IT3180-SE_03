@@ -107,17 +107,11 @@ impl AuthenticatedUsers {
     }
 
     async fn insert(&self, user: String, role: PrivilegeLevel) -> AuthenticationToken {
-        let token = AuthenticationToken::generate();
-        let old_token = self
-            .0
-            .read()
-            .await
-            .iter()
-            .position(|item| item.username.as_ref() == user);
-        if let Some(index) = old_token {
-            self.0.write().await.swap_remove(index);
+        if let Some(old_token) = self.get_token_of(&user).await {
+            return old_token;
         }
 
+        let token = AuthenticationToken::generate();
         self.0.write().await.push(Session {
             username: user.into(),
             token: token.clone(),
