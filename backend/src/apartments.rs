@@ -26,7 +26,7 @@ impl Server {
             .and(path(API_ROOT_URL))
             .and(path!("apartments" / i32))
             .and(self.clone().inject())
-            .and(self.clone().auth_token())
+            .and(self.privilege())
             .and_then(|floor, server: Server, privilege_level| {
                 server.get_apartments_handle(privilege_level, floor)
             })
@@ -37,7 +37,7 @@ impl Server {
         method::get()
             .and(path(API_ROOT_URL))
             .and(self.clone().inject())
-            .and(self.clone().auth_token())
+            .and(self.privilege())
             .and(path!("apartment" / i32 / "fee"))
             .and_then(Self::get_apartment_fees_handle)
             .recover(handle_rejection)

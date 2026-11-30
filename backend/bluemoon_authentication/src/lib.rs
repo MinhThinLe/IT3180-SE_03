@@ -1,9 +1,8 @@
 #![deny(clippy::pedantic, clippy::complexity, clippy::perf)]
 #![allow(clippy::cast_possible_truncation)]
 
-use std::collections::HashMap;
 use std::convert::Infallible;
-use std::fmt;
+use std::fmt::Display;
 use std::hash::Hash;
 use std::str::FromStr;
 use std::sync::Arc;
@@ -20,7 +19,7 @@ use warp::reply::{Reply, Response, html, json, with_header, with_status};
 use bluemoon_database::Database;
 
 #[derive(Clone, Hash, PartialEq, Eq)]
-pub struct AuthenticationToken(String);
+pub struct AuthenticationToken(Box<str>);
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum PrivilegeLevel {
@@ -30,9 +29,12 @@ pub enum PrivilegeLevel {
 }
 
 #[derive(Clone, Default)]
-pub struct AuthenticatedUsers {
-    tokens: Arc<RwLock<HashMap<AuthenticationToken, PrivilegeLevel>>>,
-    users: Arc<RwLock<HashMap<String, AuthenticationToken>>>,
+pub struct AuthenticatedUsers(Arc<RwLock<Vec<Session>>>);
+
+pub struct Session {
+    username: Box<str>,
+    token: AuthenticationToken,
+    privilege: PrivilegeLevel,
 }
 
 #[derive(Debug)]
@@ -55,8 +57,8 @@ impl FromStr for PrivilegeLevel {
     }
 }
 
-impl fmt::Display for PrivilegeLevel {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl Display for PrivilegeLevel {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         formatter.write_str(match self {
             Self::Resident => "resident",
             Self::Accountant => "accountant",
@@ -68,34 +70,59 @@ impl fmt::Display for PrivilegeLevel {
 impl AuthenticatedUsers {
     #[must_use]
     pub fn new() -> Self {
-        Self {
-            tokens: Arc::new(RwLock::new(HashMap::new())),
-            users: Arc::new(RwLock::new(HashMap::new())),
-        }
+        Self(Arc::new(RwLock::new(Vec::new())))
     }
 
     pub async fn authenticated_as(&self, token: &AuthenticationToken) -> Option<PrivilegeLevel> {
-        self.tokens.read().await.get(token).copied()
+        self.0
+            .read()
+            .await
+            .iter()
+            .find(|item| item.token == *token)
+            .map(|sess| sess.privilege)
     }
 
     pub async fn get_token_of(&self, username: &str) -> Option<AuthenticationToken> {
-        self.users.read().await.get(username).cloned()
+        self.0
+            .read()
+            .await
+            .iter()
+            .find(|item| item.username.as_ref() == username)
+            .map(|sess| sess.token.clone())
     }
 
     async fn revoke_token(&mut self, token: &AuthenticationToken) -> Result<(), ()> {
-        self.users.write().await.retain(|_key, item| item != token);
-        self.tokens.write().await.remove(token).ok_or(())?;
+        let Some(index) = self
+            .0
+            .read()
+            .await
+            .iter()
+            .position(|item| &item.token == token)
+        else {
+            return Err(());
+        };
+
+        self.0.write().await.swap_remove(index);
         Ok(())
     }
 
     async fn insert(&mut self, user: String, role: PrivilegeLevel) -> AuthenticationToken {
         let token = AuthenticationToken::generate();
-        if let Some(old_token) = self.users.read().await.get(&user) {
-            self.tokens.write().await.remove(old_token);
+        if let Some(old_token) = self
+            .0
+            .read()
+            .await
+            .iter()
+            .position(|item| item.username.as_ref() == user)
+        {
+            self.0.write().await.swap_remove(old_token);
         }
 
-        self.users.write().await.insert(user, token.clone());
-        self.tokens.write().await.insert(token.clone(), role);
+        self.0.write().await.push(Session {
+            username: user.into(),
+            token: token.clone(),
+            privilege: role,
+        });
 
         token
     }
@@ -104,12 +131,12 @@ impl AuthenticatedUsers {
 impl AuthenticationToken {
     #[must_use]
     pub fn new(token: String) -> Self {
-        Self(token)
+        Self(token.into())
     }
 
     fn generate() -> Self {
         const TOKEN_LENGTH: usize = 64;
-        AuthenticationToken(random_base64_string(TOKEN_LENGTH))
+        Self::new(random_base64_string(TOKEN_LENGTH))
     }
 }
 
@@ -183,7 +210,6 @@ impl AuthenticatedUsers {
         if self.revoke_token(&token).await.is_err() {
             Err(AuthenticationError::NoSessionToken)?;
         }
-
         let reply = with_status("Logout successful", StatusCode::OK);
 
         Ok(with_header(
