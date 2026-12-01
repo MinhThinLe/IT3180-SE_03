@@ -88,19 +88,16 @@ Không sử dụng
 | ---            | ---          | ---                                                        |
 | `username`     | `string`     | Xâu con của tên đăng nhập của người dùng cần tìm, tùy chọn |
 | `display-name` | `string`     | Xâu con của tên hiển thị của người dùng cần tìm, tùy chọn  |
-| `role`         | `integer`    | vai trò của người dùng cần tìm, tùy chọn                   |
+| `role`         | `string`     | vai trò của người dùng cần tìm, tùy chọn                   |
 
 ## Thất bại
 
-| Lý do thất bại        | Phản hồi |
-| --------------------- | -------- |
-| Cả 3 trường đều trống | HTTP 400 |
+Không thể thất bại
 
 ## Thân phản hồi
 
-| Tên trường     | Kiểu dữ liệu |
-| -------------- | ------------ |
-| `username`     | `string`     |
-| `display-name` | `string`     |
-| `role`         | `integer`    |
-| `belongs-to`   | `integer`    |
+| Tên trường | Kiểu dữ liệu                                                                           |
+| ---------- | -------------------------------------------------------------------------------------- |
+| `users`    | {\[username: `string`, display-name: `string`, role: `string`, belongs-to: `integer`\]}|
+
+**Ghi chú**: Trả về tất cả người dùng nếu cả 3 trường thông tin định nghĩa trên trống.
