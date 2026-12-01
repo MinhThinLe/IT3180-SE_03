@@ -60,20 +60,26 @@ impl Server {
         (privilege, username): (PrivilegeLevel, Box<str>),
         resident_id: ResidentId,
     ) -> Result<impl Reply, Rejection> {
-        if privilege != PrivilegeLevel::Admin && privilege != PrivilegeLevel::Resident {
-            Err(AuthenticationError::UnderAuthenticated)?;
-        }
+        let own_profile = match privilege {
+            PrivilegeLevel::Admin => None,
+            PrivilegeLevel::Resident => {
+                let Some(profile) = self.database.get_resident_of_user(&username).await else {
+                    return Err(AuthenticationError::UnderAuthenticated.into());
+                };
+                Some(profile)
+            }
+            PrivilegeLevel::Accountant => {
+                return Err(AuthenticationError::UnderAuthenticated.into());
+            }
+        };
 
         let resident = self.database.get_resident_info(resident_id).await?;
 
-        if privilege == PrivilegeLevel::Resident {
-            let Some((own_id, apartment_id)) = self.database.get_resident_of_user(&username).await
-            else {
-                return Err(AuthenticationError::UnderAuthenticated.into());
-            };
-            if own_id != resident_id && resident.apartment_id != apartment_id {
-                Err(AuthenticationError::UnderAuthenticated)?;
-            }
+        if let Some((own_id, apartment_id)) = own_profile
+            && own_id != resident_id
+            && resident.apartment_id != apartment_id
+        {
+            return Err(AuthenticationError::UnderAuthenticated.into());
         }
 
         Ok(with_status(json(&resident.info), StatusCode::OK))
