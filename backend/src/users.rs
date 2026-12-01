@@ -1,5 +1,5 @@
 use bluemoon_authentication::{AuthenticationError, PrivilegeLevel};
-use bluemoon_database::{UserAdditionRequest, UserDeletetionRequest};
+use bluemoon_database::{UserAdditionRequest, UserDeletetionRequest, UserListingRequest};
 
 use http::StatusCode;
 
@@ -19,6 +19,7 @@ impl Server {
             .or(self.clone().current_role())
             .or(self.clone().delete_user())
             .or(self.clone().roles())
+            .or(self.clone().list_users())
             .or(self.logout())
     }
 
@@ -73,6 +74,17 @@ impl Server {
             .recover(handle_rejection)
     }
 
+    fn list_users(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
+        method::get()
+            .and(path(API_ROOT_URL))
+            .and(path!("users"))
+            .and(self.clone().inject())
+            .and(self.privilege())
+            .and(warp::body::json::<UserListingRequest>())
+            .and_then(Self::list_users_handle)
+            .recover(handle_rejection)
+    }
+
     async fn get_roles_handle(self, _privilege: PrivilegeLevel) -> Result<impl Reply, Rejection> {
         let roles = self.database.get_roles().await?;
 
@@ -115,5 +127,22 @@ impl Server {
         let _err = self.users.logout_handle(to_sign_out).await;
 
         Ok(with_status("Deleted a user", StatusCode::NO_CONTENT))
+    }
+
+    async fn list_users_handle(
+        self,
+        privilege: PrivilegeLevel,
+        request: UserListingRequest,
+    ) -> Result<impl Reply, Rejection> {
+        if privilege != PrivilegeLevel::Admin {
+            Err(AuthenticationError::UnderAuthenticated)?;
+        }
+
+        let users = self.database.get_users(request).await?;
+
+        Ok(with_status(
+            json(&json!({ "users": users })),
+            StatusCode::OK,
+        ))
     }
 }

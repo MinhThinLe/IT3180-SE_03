@@ -78,7 +78,7 @@ impl Server {
     }
 
     pub fn privilege(self) -> impl Filter<Extract = (PrivilegeLevel,), Error = Rejection> + Clone {
-    self.identity().map(|(privilege, _)| privilege)
+        self.identity().map(|(privilege, _)| privilege)
     }
 
     /// Extracts both the privilege level and the username of the current session.

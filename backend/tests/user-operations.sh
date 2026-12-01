@@ -55,6 +55,19 @@ if [ "$role" != '{"role":"accountant"}' ]; then
     exit 1
 fi
 
+users=$(curl -f localhost:3030/api/users \
+    --header "Content-Type: application/json" \
+    --cookie "$admin_cookie" \
+    --data '{ "username": "jo" }' \
+    -X GET)
+
+if [ "$users" != '{"users":[{"belongs-to":null,"display-name":"John Bluemoon","role":"accountant","username":"John"}]}' ]; then
+    echo Listing users failed
+    echo $users
+    exit 1
+fi
+
+
 curl -f localhost:3030/api/delete/user \
     --cookie "$admin_cookie" \
     --header "Content-Type: application/json" \

@@ -73,9 +73,12 @@ impl TryFrom<&Table> for Users {
                 .filter_map(|(key, value)| {
                     value.as_str().map(|str| User {
                         username: key.clone(),
+                        display_name: key.clone(),
                         hashed_password: str.to_string(),
-                        salt: String::new(),
+
                         role: "admin".to_string(),
+                        belongs_to: None,
+                        salt: String::new(),
                     })
                 })
                 .collect(),
