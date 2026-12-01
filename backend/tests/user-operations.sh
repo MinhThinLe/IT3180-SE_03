@@ -57,7 +57,7 @@ fi
 
 users=$(curl -f localhost:3030/api/users \
     --header "Content-Type: application/json" \
-    --cookie "$cookie" \
+    --cookie "$admin_cookie" \
     --data '{ "username": "jo" }' \
     -X GET)
 
