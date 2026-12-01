@@ -22,12 +22,10 @@ impl Server {
     fn get_apartments(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
         method::get()
             .and(path(API_ROOT_URL))
-            .and(path!("apartments" / i32))
             .and(self.clone().inject())
             .and(self.privilege())
-            .and_then(|floor, server: Self, privilege_level| {
-                server.get_apartments_handle(privilege_level, floor)
-            })
+            .and(path!("apartments" / i32))
+            .and_then(Self::get_apartments_handle)
             .recover(handle_rejection)
     }
 
@@ -62,7 +60,7 @@ impl Server {
         privilege: PrivilegeLevel,
         apartment_id: ApartmentId,
     ) -> Result<impl Reply, Rejection> {
-        if privilege != PrivilegeLevel::Accountant {
+        if privilege != PrivilegeLevel::Accountant && privilege != PrivilegeLevel::Admin {
             Err(AuthenticationError::UnderAuthenticated)?;
         }
 
