@@ -21,11 +21,17 @@ pub enum FeeTypeError {
     NoNameKey,
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "kebab-case")]
 pub struct User {
     pub username: String,
-    pub hashed_password: String,
-    pub salt: String,
+    pub display_name: String,
     pub role: String,
+    pub belongs_to: Option<UserId>,
+    #[serde(skip)]
+    pub hashed_password: String,
+    #[serde(skip)]
+    pub salt: String,
 }
 
 #[derive(Deserialize, Debug)]
@@ -93,4 +99,12 @@ pub struct UserAdditionRequest {
 #[derive(Deserialize)]
 pub struct UserDeletetionRequest {
     pub username: String,
+}
+
+#[derive(Deserialize, Default, Debug)]
+#[serde(rename_all = "kebab-case")]
+pub struct UserListingRequest {
+    pub username: Option<String>,
+    pub display_name: Option<String>,
+    pub role: Option<String>,
 }
