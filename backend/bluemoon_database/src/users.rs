@@ -153,6 +153,17 @@ impl Database {
             .collect::<Result<Vec<String>, _>>()?)
     }
 
+    /// Get a list of users from the database, not to be confused with `Database::get_user` which
+    /// matches on a user's exact username. This method allows for filtering configured using
+    /// `UserListingRequest`
+    ///
+    /// # Errors
+    ///
+    /// Will return an error if any of the underlying SQLite calls fail
+    #[allow(
+        clippy::missing_panics_doc,
+        reason = "Should only panic with invalid SQL"
+    )]
     pub async fn get_users(&self, filters: UserListingRequest) -> Result<Vec<User>, DatabaseError> {
         let params = filters
             .username
