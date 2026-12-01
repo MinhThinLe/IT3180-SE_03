@@ -5,10 +5,13 @@ use warp::reject::Rejection;
 use warp::reply::{Reply, json, with_status};
 use warp::{Filter, path};
 
-use bluemoon_authentication::{AuthenticationError, PrivilegeLevel};
+use bluemoon_authentication::{
+    AuthenticationError::UnderAuthenticated,
+    PrivilegeLevel::{self, Admin, Resident},
+};
 use bluemoon_database::{ResidentAdditionRequest, ResidentId, is_defined_gender};
 
-use crate::server::{API_ROOT_URL, Server, handle_rejection};
+use crate::server::{Server, handle_rejection, require};
 
 impl Server {
     pub fn resident_handles(
@@ -19,10 +22,8 @@ impl Server {
 
     fn new_resident(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
         method::post()
-            .and(path(API_ROOT_URL))
+            .and(self.privileged_api())
             .and(path!("resident" / "new"))
-            .and(self.clone().inject())
-            .and(self.privilege())
             .and(warp::body::json::<ResidentAdditionRequest>())
             .and_then(Self::new_resident_handle)
             .recover(handle_rejection)
@@ -30,9 +31,7 @@ impl Server {
 
     fn get_resident_info(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
         method::get()
-            .and(path(API_ROOT_URL))
-            .and(self.clone().inject())
-            .and(self.identity())
+            .and(self.identity_api())
             .and(path!("resident" / i32 / "info"))
             .and_then(Self::get_resident_info_handle)
             .recover(handle_rejection)
@@ -43,15 +42,13 @@ impl Server {
         privilege: PrivilegeLevel,
         request: ResidentAdditionRequest,
     ) -> Result<impl Reply, Rejection> {
-        if privilege != PrivilegeLevel::Admin {
-            Err(AuthenticationError::UnderAuthenticated)?;
-        }
+        require(privilege, &[Admin])?;
+
         if !is_defined_gender(request.gender) {
             return Ok(with_status("Undefined gender", StatusCode::BAD_REQUEST));
         }
 
         self.database.add_resident(request).await?;
-
         Ok(with_status("Created", StatusCode::CREATED))
     }
 
@@ -60,17 +57,17 @@ impl Server {
         (privilege, username): (PrivilegeLevel, Box<str>),
         resident_id: ResidentId,
     ) -> Result<impl Reply, Rejection> {
-        let own_profile = match privilege {
-            PrivilegeLevel::Admin => None,
-            PrivilegeLevel::Resident => {
-                let Some(profile) = self.database.get_resident_of_user(&username).await else {
-                    return Err(AuthenticationError::UnderAuthenticated.into());
-                };
-                Some(profile)
-            }
-            PrivilegeLevel::Accountant => {
-                return Err(AuthenticationError::UnderAuthenticated.into());
-            }
+        require(privilege, &[Admin, Resident])?;
+
+        let own_profile = if privilege == Resident {
+            Some(
+                self.database
+                    .get_resident_of_user(&username)
+                    .await
+                    .ok_or(UnderAuthenticated)?,
+            )
+        } else {
+            None
         };
 
         let resident = self.database.get_resident_info(resident_id).await?;
@@ -79,7 +76,7 @@ impl Server {
             && own_id != resident_id
             && resident.apartment_id != apartment_id
         {
-            return Err(AuthenticationError::UnderAuthenticated.into());
+            return Err(UnderAuthenticated.into());
         }
 
         Ok(with_status(json(&resident.info), StatusCode::OK))

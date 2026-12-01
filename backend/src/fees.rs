@@ -6,12 +6,12 @@ use warp::path;
 use warp::reject::Rejection;
 use warp::reply::{Reply, with_status};
 
-use bluemoon_authentication::{AuthenticationError, PrivilegeLevel};
+use bluemoon_authentication::PrivilegeLevel::{self, Accountant, Admin};
 use bluemoon_database::{
     DatabaseError, FeeAdditionRequest, FeeDeletionRequest, FeeModificationRequest,
 };
 
-use crate::server::{API_ROOT_URL, Server, handle_rejection};
+use crate::server::{Server, handle_rejection, require};
 
 impl Server {
     pub fn fee_handles(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
@@ -23,10 +23,8 @@ impl Server {
 
     fn new_fee(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
         method::post()
-            .and(path(API_ROOT_URL))
+            .and(self.privileged_api())
             .and(path!("new" / "fee"))
-            .and(self.clone().inject())
-            .and(self.privilege())
             .and(warp::body::json::<FeeAdditionRequest>())
             .and_then(Self::new_fee_handle)
             .recover(handle_rejection)
@@ -34,10 +32,8 @@ impl Server {
 
     fn delete_fee(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
         method::delete()
-            .and(path(API_ROOT_URL))
+            .and(self.privileged_api())
             .and(path!("delete" / "fee"))
-            .and(self.clone().inject())
-            .and(self.privilege())
             .and(warp::body::json::<FeeDeletionRequest>())
             .and_then(Self::delete_fee_handle)
             .recover(handle_rejection)
@@ -45,10 +41,8 @@ impl Server {
 
     fn edit_fee(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
         method::post()
-            .and(path(API_ROOT_URL))
+            .and(self.privileged_api())
             .and(path!("edit" / "fee"))
-            .and(self.clone().inject())
-            .and(self.privilege())
             .and(warp::body::json::<FeeModificationRequest>())
             .and_then(Self::edit_fee_handle)
             .recover(handle_rejection)
@@ -59,9 +53,7 @@ impl Server {
         privilege: PrivilegeLevel,
         request: FeeAdditionRequest,
     ) -> Result<impl Reply, Rejection> {
-        if privilege != PrivilegeLevel::Admin {
-            Err(AuthenticationError::UnderAuthenticated)?;
-        }
+        require(privilege, &[Admin])?;
 
         Ok(match self.database.add_fee(request).await {
             Ok(()) => with_status("Success", StatusCode::OK),
@@ -80,15 +72,10 @@ impl Server {
         privilege: PrivilegeLevel,
         request: FeeDeletionRequest,
     ) -> Result<impl Reply, Rejection> {
-        if privilege != PrivilegeLevel::Admin {
-            Err(AuthenticationError::UnderAuthenticated)?;
-        }
+        require(privilege, &[Admin])?;
 
-        Ok(self
-            .database
-            .delete_fees(request)
-            .await
-            .map(|()| with_status("Delete OK", StatusCode::OK))?)
+        self.database.delete_fees(request).await?;
+        Ok(with_status("Delete OK", StatusCode::OK))
     }
 
     async fn edit_fee_handle(
@@ -96,9 +83,7 @@ impl Server {
         privilege: PrivilegeLevel,
         request: FeeModificationRequest,
     ) -> Result<impl Reply, Rejection> {
-        if privilege != PrivilegeLevel::Accountant {
-            Err(AuthenticationError::UnderAuthenticated)?;
-        }
+        require(privilege, &[Accountant])?;
 
         self.database.modify_fee(request).await?;
         Ok(with_status("Modify OK", StatusCode::OK))

@@ -1,4 +1,7 @@
-use bluemoon_authentication::{AuthenticationError, PrivilegeLevel};
+use bluemoon_authentication::{
+    AuthenticationError::NoSessionToken,
+    PrivilegeLevel::{self, Admin},
+};
 use bluemoon_database::{UserAdditionRequest, UserDeletetionRequest, UserListingRequest};
 
 use http::StatusCode;
@@ -10,7 +13,7 @@ use warp::{Filter, path};
 
 use serde_json::json;
 
-use crate::server::{API_ROOT_URL, Server, auth_token, handle_rejection};
+use crate::server::{Server, auth_token, handle_rejection, require};
 
 impl Server {
     pub fn user_handles(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
@@ -25,9 +28,8 @@ impl Server {
 
     fn current_role(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
         method::get()
-            .and(path(API_ROOT_URL))
+            .and(self.api())
             .and(path!("role"))
-            .and(self.inject())
             .and(auth_token())
             .and_then(|server: Self, token| server.users.current_role_handle(token))
             .recover(handle_rejection)
@@ -35,18 +37,15 @@ impl Server {
 
     fn roles(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
         method::get()
-            .and(path(API_ROOT_URL))
+            .and(self.privileged_api())
             .and(path!("roles"))
-            .and(self.clone().inject())
-            .and(self.privilege())
             .and_then(Self::get_roles_handle)
     }
 
     fn logout(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
         method::post()
-            .and(path(API_ROOT_URL))
+            .and(self.api())
             .and(path!("logout"))
-            .and(self.inject())
             .and(auth_token())
             .and_then(|server: Self, token| server.users.logout_handle(token))
             .recover(handle_rejection)
@@ -54,10 +53,8 @@ impl Server {
 
     fn create_user(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
         method::post()
-            .and(path(API_ROOT_URL))
+            .and(self.privileged_api())
             .and(path!("new" / "user"))
-            .and(self.clone().inject())
-            .and(self.privilege())
             .and(warp::body::json::<UserAdditionRequest>())
             .and_then(Self::create_user_handle)
             .recover(handle_rejection)
@@ -65,10 +62,8 @@ impl Server {
 
     fn delete_user(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
         method::delete()
-            .and(path(API_ROOT_URL))
+            .and(self.privileged_api())
             .and(path!("delete" / "user"))
-            .and(self.clone().inject())
-            .and(self.privilege())
             .and(warp::body::json::<UserDeletetionRequest>())
             .and_then(Self::delete_user_handle)
             .recover(handle_rejection)
@@ -76,10 +71,8 @@ impl Server {
 
     fn list_users(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
         method::get()
-            .and(path(API_ROOT_URL))
+            .and(self.privileged_api())
             .and(path!("users"))
-            .and(self.clone().inject())
-            .and(self.privilege())
             .and(warp::body::json::<UserListingRequest>())
             .and_then(Self::list_users_handle)
             .recover(handle_rejection)
@@ -99,9 +92,7 @@ impl Server {
         privilege: PrivilegeLevel,
         request: UserAdditionRequest,
     ) -> Result<impl Reply, Rejection> {
-        if privilege != PrivilegeLevel::Admin {
-            Err(AuthenticationError::UnderAuthenticated)?;
-        }
+        require(privilege, &[Admin])?;
 
         self.database.add_user(request).await?;
 
@@ -113,15 +104,13 @@ impl Server {
         privilege: PrivilegeLevel,
         request: UserDeletetionRequest,
     ) -> Result<impl Reply, Rejection> {
-        if privilege != PrivilegeLevel::Admin {
-            Err(AuthenticationError::UnderAuthenticated)?;
-        }
+        require(privilege, &[Admin])?;
 
         let to_sign_out = self
             .users
             .get_token_of(&request.username)
             .await
-            .ok_or(AuthenticationError::NoSessionToken)?;
+            .ok_or(NoSessionToken)?;
 
         self.database.delete_user(request).await?;
         let _err = self.users.logout_handle(to_sign_out).await;
@@ -134,9 +123,7 @@ impl Server {
         privilege: PrivilegeLevel,
         request: UserListingRequest,
     ) -> Result<impl Reply, Rejection> {
-        if privilege != PrivilegeLevel::Admin {
-            Err(AuthenticationError::UnderAuthenticated)?;
-        }
+        require(privilege, &[Admin])?;
 
         let users = self.database.get_users(request).await?;
 

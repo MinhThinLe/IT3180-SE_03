@@ -7,10 +7,13 @@ use warp::{Filter, path};
 
 use serde_json::json;
 
-use bluemoon_authentication::{AuthenticationError, PrivilegeLevel};
+use bluemoon_authentication::{
+    AuthenticationError::UnderAuthenticated,
+    PrivilegeLevel::{self, Accountant, Admin, Resident},
+};
 use bluemoon_database::ApartmentId;
 
-use crate::server::{API_ROOT_URL, Server, handle_rejection};
+use crate::server::{Server, handle_rejection, require};
 
 impl Server {
     pub fn apartment_handles(
@@ -24,21 +27,15 @@ impl Server {
 
     fn get_apartments(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
         method::get()
-            .and(path(API_ROOT_URL))
+            .and(self.privileged_api())
             .and(path!("apartments" / i32))
-            .and(self.clone().inject())
-            .and(self.privilege())
-            .and_then(|floor, server: Self, privilege_level| {
-                server.get_apartments_handle(privilege_level, floor)
-            })
+            .and_then(Self::get_apartments_handle)
             .recover(handle_rejection)
     }
 
     fn get_apartment_fees(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
         method::get()
-            .and(path(API_ROOT_URL))
-            .and(self.clone().inject())
-            .and(self.privilege())
+            .and(self.privileged_api())
             .and(path!("apartment" / i32 / "fee"))
             .and_then(Self::get_apartment_fees_handle)
             .recover(handle_rejection)
@@ -46,9 +43,7 @@ impl Server {
 
     fn get_apartment_info(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
         method::get()
-            .and(path(API_ROOT_URL))
-            .and(self.clone().inject())
-            .and(self.identity())
+            .and(self.identity_api())
             .and(path!("apartment" / i32 / "info"))
             .and_then(Self::get_apartment_info_handle)
             .recover(handle_rejection)
@@ -59,15 +54,13 @@ impl Server {
         privilege: PrivilegeLevel,
         floor: i32,
     ) -> Result<impl Reply, Rejection> {
-        if privilege != PrivilegeLevel::Admin && privilege != PrivilegeLevel::Accountant {
-            Err(AuthenticationError::UnderAuthenticated)?;
-        }
+        require(privilege, &[Admin, Accountant])?;
 
-        Ok(self
-            .database
-            .get_apartments(floor)
-            .await
-            .map(|content| with_status(json(&json!({ "apartments" : content})), StatusCode::OK))?)
+        let apartments = self.database.get_apartments(floor).await?;
+        Ok(with_status(
+            json(&json!({ "apartments": apartments })),
+            StatusCode::OK,
+        ))
     }
 
     async fn get_apartment_fees_handle(
@@ -75,16 +68,10 @@ impl Server {
         privilege: PrivilegeLevel,
         apartment_id: ApartmentId,
     ) -> Result<impl Reply, Rejection> {
-        if privilege != PrivilegeLevel::Accountant {
-            Err(AuthenticationError::UnderAuthenticated)?;
-        }
+        require(privilege, &[Accountant])?;
 
-        let content = self.database.get_apartment_fees(apartment_id).await?;
-
-        Ok(with_status(
-            json(&json!({ "fees": content })),
-            StatusCode::OK,
-        ))
+        let fees = self.database.get_apartment_fees(apartment_id).await?;
+        Ok(with_status(json(&json!({ "fees": fees })), StatusCode::OK))
     }
 
     async fn get_apartment_info_handle(
@@ -92,23 +79,20 @@ impl Server {
         (privilege, username): (PrivilegeLevel, Box<str>),
         apartment_id: ApartmentId,
     ) -> Result<impl Reply, Rejection> {
-        match privilege {
-            PrivilegeLevel::Admin => {}
-            PrivilegeLevel::Resident => {
-                let Some((_, resident_apartment)) =
-                    self.database.get_resident_of_user(&username).await
-                else {
-                    return Err(AuthenticationError::UnderAuthenticated.into());
-                };
-                if resident_apartment != apartment_id {
-                    Err(AuthenticationError::UnderAuthenticated)?;
-                }
+        require(privilege, &[Admin, Resident])?;
+
+        if privilege == Resident {
+            let (_, resident_apartment) = self
+                .database
+                .get_resident_of_user(&username)
+                .await
+                .ok_or(UnderAuthenticated)?;
+            if resident_apartment != apartment_id {
+                Err(UnderAuthenticated)?;
             }
-            PrivilegeLevel::Accountant => Err(AuthenticationError::UnderAuthenticated)?,
         }
 
         let info = self.database.get_apartment_info(apartment_id).await?;
-
         Ok(with_status(json(&info), StatusCode::OK))
     }
 }

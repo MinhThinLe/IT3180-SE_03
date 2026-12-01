@@ -4,11 +4,11 @@ use std::future::ready;
 use http::StatusCode;
 
 use log::{error, warn};
-use warp::Filter;
 use warp::filters::cookie::cookie;
 use warp::filters::header::header;
 use warp::reject::Rejection;
 use warp::reply::{Html, Reply, WithStatus, html, with_header, with_status};
+use warp::{Filter, path};
 
 use bluemoon_authentication::{
     AuthenticatedUsers, AuthenticationError, AuthenticationToken, PrivilegeLevel,
@@ -90,6 +90,27 @@ impl Server {
             .and_then(Self::extract_identity)
     }
 
+    /// Prefixes a route with the API root and injects the server.
+    pub fn api(self) -> impl Filter<Extract = (Self,), Error = Rejection> + Clone {
+        path(API_ROOT_URL).and(self.inject())
+    }
+
+    /// Like [`Self::api`], but also extracts the caller's privilege level.
+    pub fn privileged_api(
+        self,
+    ) -> impl Filter<Extract = (Self, PrivilegeLevel), Error = Rejection> + Clone {
+        let privilege = self.clone().privilege();
+        self.api().and(privilege)
+    }
+
+    /// Like [`Self::api`], but also extracts the caller's identity.
+    pub fn identity_api(
+        self,
+    ) -> impl Filter<Extract = (Self, (PrivilegeLevel, Box<str>)), Error = Rejection> + Clone {
+        let identity = self.clone().identity();
+        self.api().and(identity)
+    }
+
     pub fn inject(self) -> impl Filter<Extract = (Self,), Error = Infallible> + Clone {
         warp::any().map(move || self.clone())
     }
@@ -102,6 +123,19 @@ impl Server {
             .identity_of(&token)
             .await
             .ok_or_else(|| Rejection::from(AuthenticationError::NoSessionToken))
+    }
+}
+
+/// Rejects the request unless `privilege` is one of the `allowed` levels.
+///
+/// # Errors
+///
+/// Returns [`AuthenticationError::UnderAuthenticated`] when access is denied.
+pub fn require(privilege: PrivilegeLevel, allowed: &[PrivilegeLevel]) -> Result<(), Rejection> {
+    if allowed.contains(&privilege) {
+        Ok(())
+    } else {
+        Err(AuthenticationError::UnderAuthenticated.into())
     }
 }
 
