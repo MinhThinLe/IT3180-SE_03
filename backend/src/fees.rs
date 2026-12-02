@@ -24,7 +24,7 @@ impl Server {
     fn new_fee(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
         method::post()
             .and(path(API_ROOT_URL))
-            .and(path!("new" / "fee"))
+            .and(path!("fee" / "new"))
             .and(self.clone().inject())
             .and(self.privilege())
             .and(warp::body::json::<FeeAdditionRequest>())
@@ -35,7 +35,7 @@ impl Server {
     fn delete_fee(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
         method::delete()
             .and(path(API_ROOT_URL))
-            .and(path!("delete" / "fee"))
+            .and(path!("fee" / "delete"))
             .and(self.clone().inject())
             .and(self.privilege())
             .and(warp::body::json::<FeeDeletionRequest>())
@@ -46,7 +46,7 @@ impl Server {
     fn edit_fee(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
         method::post()
             .and(path(API_ROOT_URL))
-            .and(path!("edit" / "fee"))
+            .and(path!("fee" / "edit"))
             .and(self.clone().inject())
             .and(self.privilege())
             .and(warp::body::json::<FeeModificationRequest>())

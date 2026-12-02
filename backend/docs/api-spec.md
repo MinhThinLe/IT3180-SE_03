@@ -18,9 +18,9 @@ Với mọi yêu cầu, nếu như mức xác thực không thỏa mãn (ví d�
 
 | Đã cài đặt | Base URL                                                                       | Loại yêu cầu | Mô tả                             | Yêu cầu quyền        |
 | ---------- | ------------------------------------------------------------------------------ | ------------ | --------------------------------- | -------------------- |
-| ✅         | [`/api/new/fee`](#Tạo-khoản-thu)                                               | POST         | Tạo khoản thu mới                 | `Admin`              |
-| ✅         | [`/api/delete/fee`](#Xóa-khoản-thu)                                            | DELETE       | Xóa một khoản thu                 | `Admin`              |
-| ✅         | [`/api/edit/fee`](#Sửa-khoản-thu)                                              | POST         | Sửa một khoản thu                 | `Accountant`         |
+| ✅         | [`/api/fee/new`](#Tạo-khoản-thu)                                               | POST         | Tạo khoản thu mới                 | `Admin`              |
+| ✅         | [`/api/fee/delete`](#Xóa-khoản-thu)                                            | DELETE       | Xóa một khoản thu                 | `Admin`              |
+| ✅         | [`/api/fee/edit`](#Sửa-khoản-thu)                                              | POST         | Sửa một khoản thu                 | `Accountant`         |
 | ✅         | [`/api/apartments/{floor}`](#Liệt-kê-căn-hộ)                                   | GET          | Liệt kê các căn hộ ở một tầng     | `Admin`/`Accountant` |
 | ✅         | [`/api/apartment/{apartment-id}/fee`](#Liệt-kê-các-khoản-phí-của-căn-hộ)       | GET          | Lấy các khoản phí của một căn hộ  | `Admin`/`Accountant` |
 | ❌         | [`/api/apartment/{apartment-id}/info`](#Liệt-kê-thông-tin-chi-tiết-một-căn-hộ) | GET          | Liệt kê chi tiết một căn hộ       | `Admin`/`Resident`   |
@@ -49,7 +49,7 @@ Với mọi yêu cầu, nếu như mức xác thực không thỏa mãn (ví d�
 | ------------ | -------------- |
 | Mức xác thực | `Admin`        |
 | Phương thức  | `POST`         |
-| Endpoint     | `/api/new/fee` |
+| Endpoint     | `/api/fee/new` |
 
 ## Thân yêu cầu
 
@@ -83,7 +83,7 @@ Không sử dụng
 | ------------ | ------------------ |
 | Mức xác thực | `Admin`            |
 | Phương thức  | `DELETE`           |
-| Endpoint     | `/api/delete/fee/` |
+| Endpoint     | `/api/fee/delete`  |
 
 **Ghi chú**: `fee-type-id` là id loại khoản thu hợp lệ.
 
@@ -113,7 +113,7 @@ Sửa một khoản thu, dùng để đánh dấu rằng một khoản thu đã 
 | ------------ | ---------------- |
 | Mức xác thực | `Accountant`     |
 | Phương thức  | `POST`           |
-| Endpoint     | `/api/edit/fee/` |
+| Endpoint     | `/api/fee/edit`  |
 
 ## Thân yêu cầu
 
