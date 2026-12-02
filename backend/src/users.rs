@@ -55,7 +55,7 @@ impl Server {
     fn create_user(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
         method::post()
             .and(path(API_ROOT_URL))
-            .and(path!("new" / "user"))
+            .and(path!("user" / "new"))
             .and(self.clone().inject())
             .and(self.privilege())
             .and(warp::body::json::<UserAdditionRequest>())
@@ -66,7 +66,7 @@ impl Server {
     fn delete_user(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
         method::delete()
             .and(path(API_ROOT_URL))
-            .and(path!("delete" / "user"))
+            .and(path!("user" / "delete"))
             .and(self.clone().inject())
             .and(self.privilege())
             .and(warp::body::json::<UserDeletetionRequest>())
@@ -75,7 +75,7 @@ impl Server {
     }
 
     fn list_users(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
-        method::get()
+        method::post()
             .and(path(API_ROOT_URL))
             .and(path!("users"))
             .and(self.clone().inject())

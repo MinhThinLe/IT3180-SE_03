@@ -12,9 +12,9 @@ Toàn bộ các API sắp được mô tả sau đây chỉ có thể được s
 
 | Đã cài đặt | Base URL                                  | Loại yêu cầu | Mô tả                    |
 | ---------- | ----------------------------------------- | ------------ | ------------------------ |
-| ✅         | [`/api/new/user`](#Tạo-người-dùng-mới)    | `POST`       | Tạo một người dùng mới   |
-| ✅         | [`/api/delete/user`](#Xóa-một-người-dùng) | `DELETE`     | Xóa một người dùng       |
-| ✅         | [`/api/users`](#Lấy-danh-sách-người-dùng) | `GET`        | Lấy danh sách người dùng |
+| ✅         | [`/api/user/new`](#Tạo-người-dùng-mới)    | `POST`       | Tạo một người dùng mới   |
+| ✅         | [`/api/user/delete`](#Xóa-một-người-dùng) | `DELETE`     | Xóa một người dùng       |
+| ✅         | [`/api/users`](#Lấy-danh-sách-người-dùng) | `POST`       | Lấy danh sách người dùng |
 
 
 # Tạo người dùng mới
@@ -24,7 +24,7 @@ Toàn bộ các API sắp được mô tả sau đây chỉ có thể được s
 | Trường      | Thông tin       |
 | ----------- | --------------- |
 | Phương thức | `POST`          |
-| Endpoint    | `/api/new/user` |
+| Endpoint    | `/api/user/new` |
 
 ## Thân yêu cầu
 
@@ -55,7 +55,7 @@ Không sử dụng
 | Trường      | Thông tin          |
 | ----------- | ------------------ |
 | Phương thức | `DELETE`           |
-| Endpoint    | `/api/delete/user` |
+| Endpoint    | `/api/user/delete` |
 
 ## Thân yêu cầu
 
@@ -79,7 +79,7 @@ Không sử dụng
 
 | Trường      | Thông tin    |
 | ----------- | ------------ |
-| Phương thức | `GET`        |
+| Phương thức | `POST`       |
 | Endpoint    | `/api/users` |
 
 ## Thân yêu cầu

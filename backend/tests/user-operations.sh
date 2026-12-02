@@ -11,7 +11,7 @@ fi
 
 admin_cookie=$(echo $session_token | sed "s/set-cookie: //" | tr -d '[:space:]')
 
-curl -f localhost:3030/api/new/user \
+curl -f localhost:3030/api/user/new \
     --cookie "$admin_cookie" \
     --header "Content-Type: application/json" \
     --data '{
@@ -58,8 +58,8 @@ fi
 users=$(curl -f localhost:3030/api/users \
     --header "Content-Type: application/json" \
     --cookie "$admin_cookie" \
-    --data '{ "username": "jo" }' \
-    -X GET)
+    --data '{ "username": "jo" }'
+    )
 
 if [ "$users" != '{"users":[{"belongs-to":null,"display-name":"John Bluemoon","role":"accountant","username":"John"}]}' ]; then
     echo Listing users failed
@@ -68,7 +68,7 @@ if [ "$users" != '{"users":[{"belongs-to":null,"display-name":"John Bluemoon","r
 fi
 
 
-curl -f localhost:3030/api/delete/user \
+curl -f localhost:3030/api/user/delete \
     --cookie "$admin_cookie" \
     --header "Content-Type: application/json" \
     --data '{ "username": "John" }' \

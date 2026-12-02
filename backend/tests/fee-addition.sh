@@ -11,7 +11,7 @@ fi
 
 cookie=$(echo $session_token | sed "s/set-cookie: //" | tr -d '[:space:]')
 
-curl -f localhost:3030/api/new/fee \
+curl -f localhost:3030/api/fee/new \
     --cookie "$cookie" \
     --header "Content-Type: application/json" \
     --data '{
@@ -26,7 +26,7 @@ if [ $? != 0 ]; then
     exit 1
 fi
 
-curl -f localhost:3030/api/edit/fee \
+curl -f localhost:3030/api/fee/edit \
     --cookie "$cookie" \
     --header "Content-Type: application/json" \
     --data '{
@@ -40,7 +40,7 @@ if [ $? == 0 ]; then
     exit 1
 fi
 
-curl -f localhost:3030/api/delete/fee \
+curl -f localhost:3030/api/fee/delete \
     --cookie "$cookie" \
     --header "Content-Type: application/json" \
     --data '{ "name": "Test fee" }' \
