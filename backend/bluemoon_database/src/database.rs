@@ -9,8 +9,7 @@ use warp::reject::Reject;
 
 use crate::tables::{
     Apartment, ApartmentId, ApartmentInfo, DatabaseConfig, Fee, FeeAdditionRequest,
-    FeeDeletionRequest, FeeModificationRequest, FeeType, FeeTypeId, Resident,
-    ResidentAdditionRequest, ResidentId, ResidentInfo,
+    FeeDeletionRequest, FeeModificationRequest, FeeType, FeeTypeId, Resident, ResidentId,
 };
 
 /// A thin wrapper for Rusqlite's Sqlite connection, shareable between threads though only one could
@@ -22,6 +21,7 @@ pub struct Database {
 
 #[derive(Debug)]
 pub enum DatabaseError {
+    NotFound,
     NoRowsAltered,
     ConstraintViolation,
     SQLite(Error),
@@ -31,13 +31,13 @@ impl Reject for DatabaseError {}
 
 impl From<Error> for DatabaseError {
     fn from(value: Error) -> Self {
-        if let Error::SqliteFailure(code, ref _message) = value
-            && code.code == ErrorCode::ConstraintViolation
-        {
-            return Self::ConstraintViolation;
+        match value {
+            Error::QueryReturnedNoRows => Self::NotFound,
+            Error::SqliteFailure(code, _) if code.code == ErrorCode::ConstraintViolation => {
+                Self::ConstraintViolation
+            }
+            other => Self::SQLite(other),
         }
-
-        Self::SQLite(value)
     }
 }
 
@@ -265,16 +265,15 @@ impl Database {
             .collect()
     }
 
-    /// Get the details of an apartment, including its residents and service fee
+    /// Get the details of an apartment, including its residents and service rate
     ///
     /// # Errors
     ///
-    /// Will return [`DatabaseError::NoRowsAltered`] when the apartment does not exist, or when
+    /// Will return [`DatabaseError::NotFound`] when the apartment does not exist, or when
     /// an underlying SQLite call fails
     #[allow(
         clippy::missing_panics_doc,
-        clippy::cast_precision_loss,
-        reason = "Service rates are small integers; should only panic with invalid SQL"
+        reason = "Should only panic with invalid SQL"
     )]
     pub async fn get_apartment_info(
         &self,
@@ -292,11 +291,10 @@ impl Database {
         const RESIDENTS_QUERY: &str = "select id from Residents where apartment_id = ?;";
 
         let database = self.connection.lock().await;
-        let (type_name, area, service_rate): (String, f32, i32) = database
-            .query_one(INFO_QUERY, [apartment_id], |row| {
+        let (type_name, area, service_rate): (String, f32, i64) =
+            database.query_one(INFO_QUERY, [apartment_id], |row| {
                 Ok((row.get(0)?, row.get(1)?, row.get(2)?))
-            })
-            .map_err(|_| DatabaseError::NoRowsAltered)?;
+            })?;
 
         let mut statement = database.prepare(RESIDENTS_QUERY).expect("Invalid SQL");
         let residents = statement
@@ -307,7 +305,7 @@ impl Database {
         Ok(ApartmentInfo {
             type_name,
             area,
-            service_fee: (area * service_rate as f32).round() as i64,
+            service_rate,
             residents,
         })
     }
@@ -316,12 +314,9 @@ impl Database {
     ///
     /// # Errors
     ///
-    /// Will return [`DatabaseError::NoRowsAltered`] when `spouse_of`, `child_of` or `apartment`
-    /// refers to a missing record, or when an underlying SQLite call fails
-    pub async fn add_resident(
-        &self,
-        request: ResidentAdditionRequest,
-    ) -> Result<(), DatabaseError> {
+    /// Will return [`DatabaseError::ConstraintViolation`] when `spouse_of`, `child_of` or
+    /// `apartment` refers to a missing record, or when an underlying SQLite call fails
+    pub async fn add_resident(&self, request: Resident) -> Result<(), DatabaseError> {
         const QUERY: &str = "
             insert into Residents
             (name, gender, date_of_birth, moved_in, moved_out, spouse_of, child_of, apartment_id)
@@ -330,20 +325,6 @@ impl Database {
         ";
 
         let database = self.connection.lock().await;
-
-        if let Some(spouse_of) = request.spouse_of
-            && !resident_exists(&database, spouse_of)?
-        {
-            return Err(DatabaseError::NoRowsAltered);
-        }
-        if let Some(child_of) = request.child_of
-            && !resident_exists(&database, child_of)?
-        {
-            return Err(DatabaseError::NoRowsAltered);
-        }
-        if !apartment_exists(&database, request.apartment)? {
-            return Err(DatabaseError::NoRowsAltered);
-        }
 
         database.execute(
             QUERY,
@@ -366,7 +347,7 @@ impl Database {
     ///
     /// # Errors
     ///
-    /// Will return [`DatabaseError::NoRowsAltered`] when the resident does not exist, or when
+    /// Will return [`DatabaseError::NotFound`] when the resident does not exist, or when
     /// an underlying SQLite call fails
     #[allow(
         clippy::missing_panics_doc,
@@ -392,23 +373,20 @@ impl Database {
 
         let database = self.connection.lock().await;
         let mut statement = database.prepare(QUERY).expect("Invalid SQL");
-        statement
-            .query_one([resident_id], |row| {
-                Ok(Resident {
-                    id: resident_id,
-                    apartment_id: row.get(7)?,
-                    info: ResidentInfo {
-                        name: row.get(0)?,
-                        gender: row.get(1)?,
-                        date_of_birth: row.get(2)?,
-                        moved_in: row.get(3)?,
-                        moved_out: row.get(4)?,
-                        spouse_of: row.get(5)?,
-                        child_of: row.get(6)?,
-                    },
-                })
+        let resident = statement.query_one([resident_id], |row| {
+            Ok(Resident {
+                name: row.get(0)?,
+                gender: row.get(1)?,
+                date_of_birth: row.get(2)?,
+                moved_in: row.get(3)?,
+                moved_out: row.get(4)?,
+                spouse_of: row.get(5)?,
+                child_of: row.get(6)?,
+                apartment: row.get(7)?,
             })
-            .map_err(|_| DatabaseError::NoRowsAltered)
+        })?;
+
+        Ok(resident)
     }
 }
 
@@ -431,29 +409,8 @@ fn add_fee_type(connection: &Connection, fee_name: &str) -> Result<FeeTypeId, Da
 
 fn get_fee_type(connection: &Connection, fee_name: &str) -> Result<FeeTypeId, DatabaseError> {
     const QUERY: &str = "select id from FeeTypes where name = ?";
-    connection
-        .query_one(QUERY, [fee_name], |row| row.get(0))
-        .map_err(|_| DatabaseError::NoRowsAltered)
-}
-
-fn resident_exists(
-    connection: &Connection,
-    resident_id: ResidentId,
-) -> Result<bool, DatabaseError> {
-    const QUERY: &str = "select exists(select 1 from Residents where id = ?);";
-    connection
-        .query_one(QUERY, [resident_id], |row| row.get(0))
-        .map_err(DatabaseError::from)
-}
-
-fn apartment_exists(
-    connection: &Connection,
-    apartment_id: ApartmentId,
-) -> Result<bool, DatabaseError> {
-    const QUERY: &str = "select exists(select 1 from Apartments where id = ?);";
-    connection
-        .query_one(QUERY, [apartment_id], |row| row.get(0))
-        .map_err(DatabaseError::from)
+    let fee_type = connection.query_one(QUERY, [fee_name], |row| row.get(0))?;
+    Ok(fee_type)
 }
 
 fn create_tables(connection: &Connection) {

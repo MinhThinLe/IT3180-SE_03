@@ -102,35 +102,20 @@ pub struct UserDeletetionRequest {
     pub username: String,
 }
 
-#[derive(Deserialize, Debug)]
+#[derive(Serialize, Deserialize, Debug)]
 #[serde(rename_all = "kebab-case")]
-pub struct ResidentAdditionRequest {
-    pub name: String,
-    pub gender: i32,
-    pub date_of_birth: UnixTime,
-    pub moved_in: UnixTime,
-    pub moved_out: Option<UnixTime>,
-    pub spouse_of: Option<ResidentId>,
-    pub child_of: Option<ResidentId>,
-    pub apartment: ApartmentId,
-}
-
-#[derive(Serialize, Debug)]
-#[serde(rename_all = "kebab-case")]
-pub struct ResidentInfo {
-    pub name: String,
-    pub gender: i32,
-    pub date_of_birth: UnixTime,
-    pub moved_in: UnixTime,
-    pub moved_out: Option<UnixTime>,
-    pub spouse_of: Option<ResidentId>,
-    pub child_of: Option<ResidentId>,
-}
-
 pub struct Resident {
-    pub id: ResidentId,
-    pub apartment_id: ApartmentId,
-    pub info: ResidentInfo,
+    pub name: String,
+    pub gender: i32,
+    pub date_of_birth: UnixTime,
+    pub moved_in: UnixTime,
+    pub moved_out: Option<UnixTime>,
+    pub spouse_of: Option<ResidentId>,
+    pub child_of: Option<ResidentId>,
+    // The API spec does not include this field in resident info responses, so
+    // keep it available for requests and internal checks without serializing it.
+    #[serde(skip_serializing)]
+    pub apartment: ApartmentId,
 }
 
 #[derive(Serialize, Debug)]
@@ -139,7 +124,7 @@ pub struct ApartmentInfo {
     #[serde(rename = "type")]
     pub type_name: String,
     pub area: f32,
-    pub service_fee: i64,
+    pub service_rate: i64,
     pub residents: Vec<ResidentId>,
 }
 

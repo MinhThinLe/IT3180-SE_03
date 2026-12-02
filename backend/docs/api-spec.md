@@ -221,7 +221,7 @@ Không sử dụng
 | ------------- | ------------- |
 | `type`        | `string`      |
 | `area`        | `float`       |
-| `service-fee` | `integer`     |
+| `service-rate` | `integer`    |
 | `residents`   | \[`integer`\] |
 
 # Tạo hồ sơ một cư dân
@@ -252,9 +252,9 @@ Không sử dụng
 | Lý do thất bại                | Phản hồi |
 | ----------------------------- | -------- |
 | `gender` chưa được định nghĩa | HTTP 400 |
-| `spouse-of` không tồn tại     | HTTP 404 |
-| `child-of` không tồn tại      | HTTP 404 |
-| `apartment` không tồn tại     | HTTP 404 |
+| `spouse-of` không tồn tại     | HTTP 400 |
+| `child-of` không tồn tại      | HTTP 400 |
+| `apartment` không tồn tại     | HTTP 400 |
 
 ## Thân phản hồi
 

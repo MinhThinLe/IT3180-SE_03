@@ -9,7 +9,7 @@ use bluemoon_authentication::{
     AuthenticationError::UnderAuthenticated,
     PrivilegeLevel::{self, Admin, Resident},
 };
-use bluemoon_database::{ResidentAdditionRequest, ResidentId, is_defined_gender};
+use bluemoon_database::{Resident as ResidentProfile, ResidentId, is_defined_gender};
 
 use crate::server::{Server, handle_rejection, require};
 
@@ -24,7 +24,7 @@ impl Server {
         method::post()
             .and(self.privileged_api())
             .and(path!("resident" / "new"))
-            .and(warp::body::json::<ResidentAdditionRequest>())
+            .and(warp::body::json::<ResidentProfile>())
             .and_then(Self::new_resident_handle)
             .recover(handle_rejection)
     }
@@ -40,7 +40,7 @@ impl Server {
     async fn new_resident_handle(
         self,
         privilege: PrivilegeLevel,
-        request: ResidentAdditionRequest,
+        request: ResidentProfile,
     ) -> Result<impl Reply, Rejection> {
         require(privilege, &[Admin])?;
 
@@ -59,10 +59,10 @@ impl Server {
     ) -> Result<impl Reply, Rejection> {
         require(privilege, &[Admin, Resident])?;
 
-        let own_profile = if privilege == Resident {
+        let own_apartment = if privilege == Resident {
             Some(
                 self.database
-                    .get_resident_of_user(&username)
+                    .get_apartment_of_user(&username)
                     .await
                     .ok_or(UnderAuthenticated)?,
             )
@@ -72,13 +72,12 @@ impl Server {
 
         let resident = self.database.get_resident_info(resident_id).await?;
 
-        if let Some((own_id, apartment_id)) = own_profile
-            && own_id != resident_id
-            && resident.apartment_id != apartment_id
+        if let Some(apartment_id) = own_apartment
+            && resident.apartment != apartment_id
         {
             return Err(UnderAuthenticated.into());
         }
 
-        Ok(with_status(json(&resident.info), StatusCode::OK))
+        Ok(with_status(json(&resident), StatusCode::OK))
     }
 }
