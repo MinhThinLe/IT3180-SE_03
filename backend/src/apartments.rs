@@ -82,9 +82,9 @@ impl Server {
         require(privilege, &[Admin, Resident])?;
 
         if privilege == Resident {
-            let (_, resident_apartment) = self
+            let resident_apartment = self
                 .database
-                .get_resident_of_user(&username)
+                .get_apartment_of_user(&username)
                 .await
                 .ok_or(UnderAuthenticated)?;
             if resident_apartment != apartment_id {
