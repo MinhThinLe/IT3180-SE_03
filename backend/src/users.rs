@@ -75,7 +75,7 @@ impl Server {
     }
 
     fn list_users(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
-        method::get()
+        method::post()
             .and(path(API_ROOT_URL))
             .and(path!("users"))
             .and(self.clone().inject())

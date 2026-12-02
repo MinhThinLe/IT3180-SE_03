@@ -58,8 +58,8 @@ fi
 users=$(curl -f localhost:3030/api/users \
     --header "Content-Type: application/json" \
     --cookie "$admin_cookie" \
-    --data '{ "username": "jo" }' \
-    -X GET)
+    --data '{ "username": "jo" }'
+    )
 
 if [ "$users" != '{"users":[{"belongs-to":null,"display-name":"John Bluemoon","role":"accountant","username":"John"}]}' ]; then
     echo Listing users failed
