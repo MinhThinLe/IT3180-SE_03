@@ -51,6 +51,11 @@ impl Database {
         Ok(())
     }
 
+    /// Get a resident from the database, given their Id
+    ///
+    /// # Errors
+    ///
+    /// Will return an error if any of the underlying SQLite calls fail
     pub async fn get_resident(&self, resident_id: ResidentId) -> Result<Resident, DatabaseError> {
         const QUERY: &str = "
             select
