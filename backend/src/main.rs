@@ -5,6 +5,7 @@ mod apartments;
 mod config;
 mod fees;
 mod logger;
+mod residents;
 mod server;
 mod users;
 

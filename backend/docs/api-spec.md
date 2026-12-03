@@ -240,7 +240,7 @@ Không sử dụng
 | Tên trường      | Kiểu dữ liệu | Ghi chú                                |
 | --------------- | ------------ | -------------------------------------- |
 | `name`          | `string`     |                                        |
-| `gender`        | `integer`    | Phải đã được định nghĩa                |
+| `gender`        | `integer`    | 0 cho nam, 1 cho nữ                    |
 | `date-of-birth` | `datetime`   |                                        |
 | `moved-in`      | `datetime`   |                                        |
 | `moved-out`     | `datetime`   | Tùy chọn                               |
