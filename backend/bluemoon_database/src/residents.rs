@@ -20,6 +20,12 @@ pub struct Resident {
 }
 
 impl Database {
+    /// Adds a resident to the database
+    ///
+    /// # Errors
+    ///
+    /// Will return an `Error` if any of the underlying SQLite calls fail, mostly means invalid data
+    /// supplied
     pub async fn add_resident(&self, resident: Resident) -> Result<(), DatabaseError> {
         const QUERY: &str = "
             insert into Residents
