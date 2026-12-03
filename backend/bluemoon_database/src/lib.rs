@@ -8,5 +8,5 @@ mod tables;
 mod users;
 
 pub use database::{Database, DatabaseError};
+pub use residents::{Resident, ResidentId};
 pub use tables::*;
-pub use residents::Resident;

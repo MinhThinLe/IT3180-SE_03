@@ -90,12 +90,8 @@ impl Server {
         auth_token: AuthenticationToken,
         apartment_id: ApartmentId,
     ) -> Result<impl Reply, Rejection> {
-        let Some(privilege) = self.users.authenticated_as(&auth_token).await else {
-            return Err(AuthenticationError::NoSessionToken.into());
-        };
-        let Some(username) = self.users.get_username_of(&auth_token).await else {
-            return Err(AuthenticationError::NoSessionToken.into());
-        };
+        let privilege = self.users.authenticated_as(&auth_token).await?;
+        let username = self.users.get_username_of(&auth_token).await?;
 
         let apartment_id = match privilege {
             PrivilegeLevel::Resident => self.database.get_apartment_id_of(username).await?,

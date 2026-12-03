@@ -73,22 +73,50 @@ impl AuthenticatedUsers {
         Self(Arc::new(RwLock::new(Vec::new())))
     }
 
-    pub async fn authenticated_as(&self, token: &AuthenticationToken) -> Option<PrivilegeLevel> {
+    /// Get the privilege level of an `AuthenticationToken`
+    ///
+    /// # Errors
+    ///
+    /// Will return an `AuthenticationError::NoSessionToken` if the supplied token isn't found in
+    /// the server's token list
+    ///
+    /// **Note**: This type of behavior is better represented by an `Option` as there's only one
+    /// obvious way this could fail but making it returns a `Result` instead makes using the `?`
+    /// operator way more convenient
+    pub async fn authenticated_as(
+        &self,
+        token: &AuthenticationToken,
+    ) -> Result<PrivilegeLevel, AuthenticationError> {
         self.0
             .read()
             .await
             .iter()
             .find(|item| item.token == *token)
             .map(|sess| sess.privilege)
+            .ok_or(AuthenticationError::NoSessionToken)
     }
 
-    pub async fn get_username_of(&self, token: &AuthenticationToken) -> Option<Box<str>> {
+    /// Get the username associated with an `AuthenticationToken`
+    ///
+    /// # Errors
+    ///
+    /// Will return an `AuthenticationError::NoSessionToken` if the supplied username isn't found in
+    /// the server's token list
+    ///
+    /// **Note**: This type of behavior is better represented by an `Option` as there's only one
+    /// obvious way this could fail but making it returns a `Result` instead makes using the `?`
+    /// operator way more convenient
+    pub async fn get_username_of(
+        &self,
+        token: &AuthenticationToken,
+    ) -> Result<Box<str>, AuthenticationError> {
         self.0
             .read()
             .await
             .iter()
             .find(|item| item.token == *token)
             .map(|sess| sess.username.clone())
+            .ok_or(AuthenticationError::NoSessionToken)
     }
 
     pub async fn get_token_of(&self, username: &str) -> Option<AuthenticationToken> {
@@ -190,10 +218,7 @@ impl AuthenticatedUsers {
         self,
         token: AuthenticationToken,
     ) -> Result<impl Reply, Rejection> {
-        let role = self
-            .authenticated_as(&token)
-            .await
-            .ok_or(AuthenticationError::NoSessionToken)?;
+        let role = self.authenticated_as(&token).await?;
 
         Ok(with_status(
             json(&json!({"role": &role.to_string()})),

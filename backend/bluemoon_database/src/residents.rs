@@ -16,7 +16,8 @@ pub struct Resident {
     moved_out: Option<UnixTime>,
     spouse_of: Option<ResidentId>,
     child_of: Option<ResidentId>,
-    apartment: ApartmentId,
+    #[serde(skip_serializing)]
+    pub apartment: ApartmentId,
 }
 
 impl Database {
@@ -48,5 +49,43 @@ impl Database {
         )?;
 
         Ok(())
+    }
+
+    /// Get a resident from the database, given their Id
+    ///
+    /// # Errors
+    ///
+    /// Will return an error if any of the underlying SQLite calls fail
+    pub async fn get_resident(&self, resident_id: ResidentId) -> Result<Resident, DatabaseError> {
+        const QUERY: &str = "
+            select
+                name,
+                gender,
+                date_of_birth,
+                moved_in,
+                moved_out,
+                spouse_of,
+                child_of,
+                apartment_id
+            from Residents
+            where id = ?;
+            ";
+
+        self.connection
+            .lock()
+            .await
+            .query_one(QUERY, [resident_id], |row| {
+                Ok(Resident {
+                    name: row.get(0)?,
+                    gender: row.get(1)?,
+                    date_of_birth: row.get(2)?,
+                    moved_in: row.get(3)?,
+                    moved_out: row.get(4)?,
+                    spouse_of: row.get(5)?,
+                    child_of: row.get(6)?,
+                    apartment: row.get(7)?,
+                })
+            })
+            .map_err(DatabaseError::from)
     }
 }

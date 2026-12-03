@@ -4,18 +4,30 @@ use warp::Filter;
 use warp::filters::method;
 use warp::path;
 use warp::reject::Rejection;
-use warp::reply::{Reply, with_status};
+use warp::reply::{Reply, json, with_status};
 
-use bluemoon_authentication::{AuthenticationError, PrivilegeLevel};
-use bluemoon_database::Resident;
+use bluemoon_authentication::{AuthenticationError, AuthenticationToken, PrivilegeLevel};
+use bluemoon_database::{Resident, ResidentId};
 
-use crate::server::{API_ROOT_URL, Server, handle_rejection};
+use crate::server::{API_ROOT_URL, Server, auth_token, handle_rejection};
 
 impl Server {
     pub fn resident_handles(
         self,
     ) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
-        self.add_resident().recover(handle_rejection)
+        self.clone()
+            .add_resident()
+            .or(self.get_resident())
+            .recover(handle_rejection)
+    }
+
+    fn get_resident(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
+        method::get()
+            .and(self.inject())
+            .and(auth_token())
+            .and(path(API_ROOT_URL))
+            .and(path!("resident" / i32 / "info"))
+            .and_then(Self::get_resident_handle)
     }
 
     fn add_resident(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
@@ -26,6 +38,31 @@ impl Server {
             .and(self.privilege())
             .and(warp::body::json::<Resident>())
             .and_then(Self::add_resident_handle)
+    }
+
+    async fn get_resident_handle(
+        self,
+        auth_token: AuthenticationToken,
+        resident_id: ResidentId,
+    ) -> Result<impl Reply, Rejection> {
+        let privilege = self.users.authenticated_as(&auth_token).await?;
+        if privilege != PrivilegeLevel::Admin && privilege != PrivilegeLevel::Resident {
+            Err(AuthenticationError::UnderAuthenticated)?;
+        }
+
+        let resident = self.database.get_resident(resident_id).await?;
+        if privilege == PrivilegeLevel::Admin {
+            return Ok(with_status(json(&resident), StatusCode::OK));
+        }
+
+        let username = self.users.get_username_of(&auth_token).await?;
+        let apartment_id = self.database.get_apartment_id_of(username).await?;
+
+        if resident.apartment != apartment_id {
+            Err(AuthenticationError::UnderAuthenticated)?;
+        }
+
+        Ok(with_status(json(&resident), StatusCode::OK))
     }
 
     async fn add_resident_handle(
