@@ -60,9 +60,11 @@ pub struct FeeModificationRequest {
 }
 
 #[derive(Serialize, Debug)]
+#[serde(rename_all = "kebab-case")]
 pub struct Apartment {
     pub id: ApartmentId,
     pub area: f32,
+    #[serde(rename = "type")]
     pub type_name: String,
     pub service_rate: i64,
     pub residents: Vec<ResidentId>,
