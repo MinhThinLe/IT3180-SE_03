@@ -197,13 +197,13 @@ Không sử dụng
 
 ## Yêu cầu
 
-| Trường       | Thông tin                                        |
-| ------------ | ------------------------------------------------ |
-| Mức xác thực | `Admin`/`Resident` nếu thuộc căn hộ được tra cứu |
-| Phương thức  | `GET`                                            |
-| Endpoint     | `/api/apartment/{apartment-id}/info`             |
+| Trường       | Thông tin                            |
+| ------------ | ------------------------------------ |
+| Mức xác thực | `Admin`/`Resident`                   |
+| Phương thức  | `GET`                                |
+| Endpoint     | `/api/apartment/{apartment-id}/info` |
 
-**Ghi chú**: `apartment-id` là id căn hộ hợp lệ
+**Ghi chú**: `apartment-id` phải là id căn hộ hợp lệ nếu người dùng đang xác thực với tư cách `Admin`. Trường hợp người dùng xác thực với tư cách `Resident`, thông tin này sẽ được bỏ qua và luôn trả về căn hộ tương ứng với người dùng này.
 
 ## Thân yêu cầu
 
