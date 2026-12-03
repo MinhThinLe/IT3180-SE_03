@@ -3,8 +3,10 @@
 
 mod apartments;
 mod database;
+mod residents;
 mod tables;
 mod users;
 
 pub use database::{Database, DatabaseError};
 pub use tables::*;
+pub use residents::Resident;

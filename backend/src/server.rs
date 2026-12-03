@@ -46,6 +46,7 @@ impl Server {
             .fee_handles()
             .or(self.clone().user_handles())
             .or(self.clone().apartment_handles())
+            .or(self.clone().resident_handles())
             .or(self.clone().process_authentication())
             .or(self.request_authentication())
     }

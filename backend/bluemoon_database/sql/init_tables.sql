@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS Roles (
 CREATE TABLE IF NOT EXISTS Residents (
     id INTEGER PRIMARY KEY,
     name TEXT NOT NULL,
-    gender INTEGER NOT NULL,
+    gender INTEGER NOT NULL check(gender in (0, 1)),
     date_of_birth INTEGER NOT NULL,
     moved_in INTEGER NOT NULL,
     moved_out INTEGER,

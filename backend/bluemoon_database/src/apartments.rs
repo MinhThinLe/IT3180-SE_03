@@ -1,6 +1,7 @@
 use rusqlite::{Connection, Error, params};
 
-use crate::{Apartment, ApartmentId, Database, DatabaseError, Fee, ResidentId};
+use crate::residents::ResidentId;
+use crate::{Apartment, ApartmentId, Database, DatabaseError, Fee};
 
 impl Database {
     /// Get every aparment on a specified floor

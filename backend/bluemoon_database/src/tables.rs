@@ -2,11 +2,12 @@ use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
+use crate::residents::ResidentId;
+
 pub type FeeTypeId = i32;
 pub type ApartmentId = i32;
 pub type RoleId = i32;
 pub type UserId = i32;
-pub type ResidentId = i32;
 
 pub type UnixTime = i64;
 
