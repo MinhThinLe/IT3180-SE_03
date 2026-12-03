@@ -91,7 +91,7 @@ impl Server {
         self.users
             .authenticated_as(&token)
             .await
-            .ok_or_else(|| Rejection::from(AuthenticationError::NoSessionToken))
+            .map_err(Rejection::from)
     }
 }
 
