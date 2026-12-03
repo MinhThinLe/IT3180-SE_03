@@ -73,6 +73,16 @@ impl AuthenticatedUsers {
         Self(Arc::new(RwLock::new(Vec::new())))
     }
 
+    /// Get the privilege level of an `AuthenticationToken`
+    ///
+    /// # Errors
+    ///
+    /// Will return an `AuthenticationError::NoSessionToken` if the supplied token isn't found in
+    /// the server's token list
+    ///
+    /// **Note**: This type of behavior is better represented by an `Option` as there's only one
+    /// obvious way this could fail but making it returns a `Result` instead makes using the `?`
+    /// operator way more convenient
     pub async fn authenticated_as(
         &self,
         token: &AuthenticationToken,
@@ -86,6 +96,16 @@ impl AuthenticatedUsers {
             .ok_or(AuthenticationError::NoSessionToken)
     }
 
+    /// Get the username associated with an `AuthenticationToken`
+    ///
+    /// # Errors
+    ///
+    /// Will return an `AuthenticationError::NoSessionToken` if the supplied username isn't found in
+    /// the server's token list
+    ///
+    /// **Note**: This type of behavior is better represented by an `Option` as there's only one
+    /// obvious way this could fail but making it returns a `Result` instead makes using the `?`
+    /// operator way more convenient
     pub async fn get_username_of(
         &self,
         token: &AuthenticationToken,
