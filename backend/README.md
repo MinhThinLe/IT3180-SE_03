@@ -1,35 +1,48 @@
 # Backend Bluemoon
 
-Backend viết bằng Rust, dùng SQLite. Cài [Rust toolchain](https://rustup.rs/) trước khi chạy.
+Backend viết bằng Rust, sử dụng Warp và SQLite. Cài Rust toolchain trước khi chạy.
 
-Từ thư mục gốc của dự án, tạo file `backend/config.local.toml` với nội dung sau. Thay giá trị trong dấu `<...>` bằng mã băm của mật khẩu bạn chọn theo [hướng dẫn tạo tài khoản](docs/authentication-guide.md):
+## Cấu hình
+
+Tạo `backend/config.local.toml` với cấu hình riêng của máy bạn. Ví dụ:
 
 ```toml
 [server]
 listen_address = "127.0.0.1:3030"
 
 [database]
-path = "./bluemoon.db"
+path = "data/bluemoon.db"
 
 [users]
 admin = "<SHA-256 của mật khẩu, mã hóa Base64>"
 ```
 
-Sau đó chạy:
+Đường dẫn database tương đối được tính từ thư mục đang chạy lệnh. `backend/data/` đã có `.gitkeep` để thư mục tồn tại trong checkout mới. Không commit `config.local.toml` hoặc file database cá nhân.
 
-```bash
-cd backend
-cargo run -- --config-file config.local.toml
+## Chạy backend và frontend
+
+Mở terminal tại thư mục `backend`:
+
+```powershell
+cargo run -- --config-file .\config.local.toml
 ```
 
-Đường dẫn database tương đối được tính từ thư mục đang chạy lệnh, trong ví dụ là `backend`. Backend sẽ tạo file SQLite nếu chưa có, nhưng database mới chưa có căn hộ hoặc khoản thu để demo. Hãy dùng database demo đã chuẩn bị hoặc nhập dữ liệu phù hợp trước buổi trình bày. Giữ file cấu hình local và file SQLite chứa dữ liệu riêng ở máy của bạn. Xem thêm [chi tiết cấu hình](../docs/server-configuration.md).
+Mở địa chỉ trong `server.listen_address`, ví dụ `http://127.0.0.1:3030`. Backend phục vụ cả API và giao diện tĩnh từ `backend/static/`; không cần chạy Vite hoặc một tiến trình frontend riêng.
 
-Giữ terminal backend đang chạy, rồi mở terminal khác để [chạy frontend](../frontend/RUN.md). Vite chuyển tiếp `/api` tới `127.0.0.1:3030`.
+Khi chỉnh sửa frontend, build lại từ thư mục `frontend`:
 
-Kiểm tra backend trong thư mục `backend`:
+```powershell
+npm.cmd run build
+```
+
+## Kiểm tra backend
+
+Chạy trong thư mục `backend`:
 
 ```bash
 cargo fmt --check
 cargo test
 cargo clippy --all
 ```
+
+Database mới tạo chưa có dữ liệu căn hộ, cư dân hoặc khoản thu. Các màn hình phụ thuộc dữ liệu nghiệp vụ chỉ hiển thị đầy đủ khi nhóm đã nạp dữ liệu tương ứng.

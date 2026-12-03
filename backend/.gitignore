@@ -1,2 +1,5 @@
 target/
 assets/
+config.local.toml
+data/*
+!data/.gitkeep

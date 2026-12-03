@@ -1,5 +1,6 @@
 use std::convert::Infallible;
 use std::future::ready;
+use std::path::PathBuf;
 
 use http::StatusCode;
 
@@ -7,6 +8,8 @@ use log::{error, warn};
 use warp::Filter;
 use warp::filters::cookie::cookie;
 use warp::filters::header::header;
+use warp::filters::method;
+use warp::path;
 use warp::reject::Rejection;
 use warp::reply::{Html, Reply, WithStatus, html, with_header, with_status};
 
@@ -48,6 +51,10 @@ impl Server {
             .or(self.clone().apartment_handles())
             .or(self.clone().resident_handles())
             .or(self.clone().process_authentication())
+            .or(path::end().and(method::get()).and(warp::fs::file(
+                frontend_static_dir().join("index.html"),
+            )))
+            .or(warp::fs::dir(frontend_static_dir()))
             .or(self.request_authentication())
     }
 
@@ -93,6 +100,11 @@ impl Server {
             .await
             .map_err(Rejection::from)
     }
+}
+
+// Serve the built frontend from backend/static without changing API handlers.
+fn frontend_static_dir() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("static")
 }
 
 pub fn auth_token() -> impl Filter<Extract = (AuthenticationToken,), Error = Rejection> + Clone {
