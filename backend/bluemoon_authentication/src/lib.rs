@@ -82,6 +82,15 @@ impl AuthenticatedUsers {
             .map(|sess| sess.privilege)
     }
 
+    pub async fn get_username_of(&self, token: &AuthenticationToken) -> Option<Box<str>> {
+        self.0
+            .read()
+            .await
+            .iter()
+            .find(|item| item.token == *token)
+            .map(|sess| sess.username.clone())
+    }
+
     pub async fn get_token_of(&self, username: &str) -> Option<AuthenticationToken> {
         self.0
             .read()

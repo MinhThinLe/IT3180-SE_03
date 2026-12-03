@@ -6,6 +6,7 @@ pub type FeeTypeId = i32;
 pub type ApartmentId = i32;
 pub type RoleId = i32;
 pub type UserId = i32;
+pub type ResidentId = i32;
 
 pub type UnixTime = i64;
 
@@ -63,6 +64,8 @@ pub struct Apartment {
     pub id: ApartmentId,
     pub area: f32,
     pub type_name: String,
+    pub service_rate: i64,
+    pub residents: Vec<ResidentId>,
 }
 
 pub struct DatabaseConfig {
@@ -86,7 +89,7 @@ impl DatabaseConfig {
     }
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Debug)]
 #[serde(rename_all = "kebab-case")]
 pub struct UserAdditionRequest {
     pub username: String,
