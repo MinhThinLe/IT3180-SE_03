@@ -44,7 +44,7 @@ impl Database {
             .collect::<Result<Vec<Apartment>, DatabaseError>>()
     }
 
-    /// Get ever fee records of an apartment given its ID
+    /// Get every fee records of an apartment given its ID
     ///
     /// # Errors
     ///
@@ -87,6 +87,15 @@ impl Database {
             .collect()
     }
 
+    /// Get the apartment id of a user given their username
+    ///
+    /// # Errors
+    ///
+    /// Will return `DatabaseError::NotFound` if
+    /// - the username given does not exist in the database
+    /// - the username given doesn't belong to any resident
+    ///
+    /// Will return an `Error` if any of the underlying SQLite calls fail
     pub async fn get_apartment_id_of(
         &self,
         username: Box<str>,
@@ -104,6 +113,11 @@ impl Database {
             .query_one(QUERY, [username], |row| row.get(0))?)
     }
 
+    /// Retrieves details about an apartment given its ID
+    ///
+    /// # Errors
+    ///
+    /// Will return an error if any of the underlying SQLite calls fail
     pub async fn get_apartment(&self, id: ApartmentId) -> Result<Apartment, DatabaseError> {
         const QUERY: &str = "
             select
