@@ -8,8 +8,8 @@ use tokio::sync::Mutex;
 use warp::reject::Reject;
 
 use crate::tables::{
-    Apartment, ApartmentId, DatabaseConfig, Fee, FeeAdditionRequest, FeeDeletionRequest,
-    FeeModificationRequest, FeeType, FeeTypeId,
+    ApartmentId, DatabaseConfig, FeeAdditionRequest, FeeDeletionRequest, FeeModificationRequest,
+    FeeTypeId,
 };
 
 /// A thin wrapper for Rusqlite's Sqlite connection, shareable between threads though only one could
@@ -21,6 +21,7 @@ pub struct Database {
 
 #[derive(Debug)]
 pub enum DatabaseError {
+    NotFound,
     NoRowsAltered,
     ConstraintViolation,
     SQLite(Error),
@@ -30,13 +31,13 @@ impl Reject for DatabaseError {}
 
 impl From<Error> for DatabaseError {
     fn from(value: Error) -> Self {
-        if let Error::SqliteFailure(code, ref _message) = value
-            && code.code == ErrorCode::ConstraintViolation
-        {
-            return Self::ConstraintViolation;
+        match value {
+            Error::SqliteFailure(code, _) if code.code == ErrorCode::ConstraintViolation => {
+                Self::ConstraintViolation
+            }
+            Error::QueryReturnedNoRows => Self::NotFound,
+            other => Self::SQLite(other),
         }
-
-        Self::SQLite(value)
     }
 }
 
@@ -60,31 +61,6 @@ impl Database {
         Ok(Self {
             connection: Arc::new(Mutex::new(connection)),
         })
-    }
-
-    /// Get every fee types id stored in the database
-    ///
-    /// # Errors
-    ///
-    /// Will return an error if any of the underlying SQLite calls fail
-    #[allow(
-        clippy::missing_panics_doc,
-        reason = "Should only panic with invalid SQL"
-    )]
-    pub async fn get_all_fee_types(&self) -> Result<Vec<FeeType>, DatabaseError> {
-        const QUERY: &str = "select id, name from FeeTypes;";
-
-        let database = self.connection.lock().await;
-        let mut statement = database.prepare(QUERY).expect("Invalid SQl");
-        statement
-            .query_map((), |row| {
-                Ok(FeeType {
-                    id: row.get(0)?,
-                    name: row.get(1)?,
-                })
-            })?
-            .map(|item| item.map_err(DatabaseError::from))
-            .collect()
     }
 
     /// Add fee records to the database
@@ -181,87 +157,6 @@ impl Database {
         }
 
         Ok(())
-    }
-
-    /// Get every aparment on a specified floor
-    ///
-    /// # Errors
-    ///
-    /// Will return an error if any of the underlying SQLite calls fail
-    #[allow(
-        clippy::missing_panics_doc,
-        reason = "Should only panic with invalid SQL"
-    )]
-    pub async fn get_apartments(&self, floor: i32) -> Result<Vec<Apartment>, DatabaseError> {
-        const QUERY: &str = "
-            select
-                Apartments.id,
-                area,
-                ApartmentTypes.name
-            from Apartments
-            join ApartmentTypes on Apartments.type_id = ApartmentTypes.id
-            where Apartments.id between ? and ?;
-        ";
-
-        let lower_bound = floor * 100;
-        let upper_bound = (floor + 1) * 100;
-
-        let database = self.connection.lock().await;
-        let mut statement = database.prepare(QUERY)?;
-
-        statement
-            .query_map(params![lower_bound, upper_bound], |row| {
-                Ok(Apartment {
-                    id: row.get(0)?,
-                    area: row.get(1)?,
-                    type_name: row.get(2)?,
-                })
-            })?
-            .map(|item| item.map_err(DatabaseError::from))
-            .collect()
-    }
-
-    /// Get ever fee records of an apartment given its ID
-    ///
-    /// # Errors
-    ///
-    /// Will return an error if any underlying calls to sqlite fails
-    #[allow(
-        clippy::missing_panics_doc,
-        reason = "Should only panic with invalid SQL"
-    )]
-    pub async fn get_apartment_fees(
-        &self,
-        apartment_id: ApartmentId,
-    ) -> Result<Vec<Fee>, DatabaseError> {
-        const QUERY: &str = "
-            select
-                amount,
-                paid,
-                optional,
-                FeeTypes.name,
-                created_at,
-                due_on
-            from Fees
-            join FeeTypes on FeeTypes.id = Fees.type_id
-            where apartment_id = ?;
-        ";
-
-        let database = self.connection.lock().await;
-        let mut statement = database.prepare(QUERY).expect("Invalid SQL");
-        statement
-            .query_map(params![apartment_id], |row| {
-                Ok(Fee {
-                    amount: row.get(0)?,
-                    paid: row.get(1)?,
-                    optional: row.get(2)?,
-                    name: row.get(3)?,
-                    created_at: row.get(4)?,
-                    due_on: row.get(5)?,
-                })
-            })?
-            .map(|item| item.map_err(DatabaseError::from))
-            .collect()
     }
 }
 

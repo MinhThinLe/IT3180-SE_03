@@ -61,8 +61,8 @@ impl Database {
         const SALT_LENGTH: usize = 12;
         const QUERY: &str = "
                 insert into Users
-                (username, display_name, hashed_password, salt, role_id) values
-                (?       , ?           , ?              , ?   , ?      );
+                (username, display_name, hashed_password, salt, role_id, belongs_to) values
+                (?       , ?           , ?              , ?   , ?      , ?         );
             ";
 
         let salt = random_base64_string(SALT_LENGTH);
@@ -79,6 +79,7 @@ impl Database {
                 hashed_password,
                 salt,
                 role_id,
+                request.belongs_to
             ],
         )?;
 

@@ -140,6 +140,9 @@ impl Server {
 
         let users = self.database.get_users(request).await?;
 
-        Ok(with_status(json(&json!({ "users": users })), StatusCode::OK))
+        Ok(with_status(
+            json(&json!({ "users": users })),
+            StatusCode::OK,
+        ))
     }
 }
