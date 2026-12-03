@@ -53,3 +53,16 @@ if [ $? == 0 ]; then
     echo Adding a resident with invalid apartment id should fail
     exit 1
 fi
+
+john=$(
+    curl -f localhost:3030/api/resident/1/info \
+        --cookie "$cookie"
+)
+expected='{"name":"John Bluemoon","gender":0,"date-of-birth":123123,"moved-in":123123,"moved-out":1231231,"spouse-of":null,"child-of":null}'
+
+if [[ $john != $expected ]]; then
+    echo Reading user failed, should be
+    echo $john
+    echo got
+    echo $expected
+fi
