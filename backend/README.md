@@ -24,7 +24,7 @@ cargo run -- --config-file config.local.toml
 
 Đường dẫn database tương đối được tính từ thư mục đang chạy lệnh, trong ví dụ là `backend`. Backend sẽ tạo file SQLite nếu chưa có, nhưng database mới chưa có căn hộ hoặc khoản thu để demo. Hãy dùng database demo đã chuẩn bị hoặc nhập dữ liệu phù hợp trước buổi trình bày. Giữ file cấu hình local và file SQLite chứa dữ liệu riêng ở máy của bạn. Xem thêm [chi tiết cấu hình](../docs/server-configuration.md).
 
-Giữ terminal backend đang chạy, rồi mở terminal khác để [chạy frontend](../frontend/RUN.md). Vite chuyển tiếp `/api` tới `127.0.0.1:3030`.
+Frontend hiện dùng HTML/CSS/JavaScript thuần, không còn sử dụng React hoặc Vite. Xem [hướng dẫn build frontend](../frontend/RUN.md). Lệnh build tạo đầu ra cục bộ trong `backend/static/`; thư mục này được Git bỏ qua. Lưu ý: backend trong nhánh hiện tại chưa phục vụ các file tĩnh này. Việc mở giao diện từ cùng địa chỉ backend sẽ được bổ sung trong thay đổi backend riêng hỗ trợ cấu hình `server.frontend_path`.
 
 Kiểm tra backend trong thư mục `backend`:
 

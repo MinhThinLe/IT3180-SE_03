@@ -1,96 +1,33 @@
-# Quy trình thiết kế và phát triển Frontend
+# Thiết kế và cấu trúc frontend Bluemoon
 
-## 1. Mục tiêu
+## Mục tiêu giao diện
 
-Xây dựng giao diện ứng dụng quản lý chung cư bằng ReactJS, dễ sử dụng và thống nhất giữa các màn hình. Frontend kết nối với backend Rust + Tokio thông qua HTTP/JSON.
+Giao diện quản trị ưu tiên khả năng đọc và thao tác rõ ràng: nền trắng/xanh rất nhạt, chữ có độ tương phản cao, bố cục điều hướng bên trái, các phần nội dung được nhóm bằng tiêu đề và khoảng cách hợp lý. Bảng dữ liệu có thể cuộn ngang trên màn hình nhỏ; biểu mẫu có nhãn cụ thể và thông báo lỗi dễ hiểu.
 
-Tài liệu này là quy trình đề xuất để nhóm thống nhất trước khi triển khai. Các chức năng và API chưa được duyệt không được xem là yêu cầu đã chốt.
+Bố cục thích ứng với desktop, tablet và điện thoại. Các trạng thái đang tải, dữ liệu trống, lỗi và thao tác thành công được thể hiện riêng biệt.
 
-## 2. Hướng thực hiện
+## Công nghệ và cấu trúc
 
-Sử dụng mẫu Figma làm cơ sở bố cục, sau đó điều chỉnh theo nghiệp vụ của dự án. Công cụ AI hỗ trợ phân tích luồng, xây dựng component và viết mã; thành viên phụ trách vẫn kiểm tra và chịu trách nhiệm về kết quả.
-
-Không bắt buộc sử dụng nhiều agent. Chỉ chia công việc song song khi đã thống nhất component dùng chung, cấu trúc dữ liệu và phạm vi từng người để tránh sửa trùng file.
-
-## 3. Phân công trách nhiệm
-
-| Vai trò | Trách nhiệm |
-| --- | --- |
-| Nhóm trưởng/người duyệt nghiệp vụ | Chốt phạm vi, quyền truy cập và tiêu chí hoàn thành |
-| Thành viên frontend | Thiết kế luồng, triển khai React, kiểm tra giao diện và tích hợp API |
-| Thành viên backend | Xác nhận hợp đồng API, kiểm tra dữ liệu, xác thực và phân quyền |
-| Người review | Kiểm tra thay đổi, trải nghiệm sử dụng và các trường hợp lỗi |
-
-Một thành viên có thể đảm nhiệm nhiều vai trò. Mỗi đầu việc cần có người phụ trách và người review rõ ràng.
-
-## 4. Quy trình thực hiện
-
-### Bước 1: Chốt phạm vi và luồng nghiệp vụ
-
-- Liệt kê các màn hình cần làm trong phiên bản hiện tại.
-- Xác nhận từng vai trò được xem hoặc thực hiện chức năng nào.
-- Mô tả thao tác từ lúc vào màn hình đến khi hoàn thành, bao gồm trường hợp thất bại.
-- Đối chiếu với tài liệu API; ghi lại API còn thiếu để trao đổi với backend.
-
-**Đầu ra:** danh sách màn hình, luồng thao tác và quyền truy cập được nhóm duyệt.
-
-Luồng thu phí đề xuất để thảo luận:
-
-`Danh sách khoản thu → Tạo khoản thu → Chọn loại phí và căn hộ → Xác nhận → Hiển thị kết quả`
-
-Cần chốt ý nghĩa số tiền theo từng căn hộ, khoản thu tự nguyện và cách xử lý danh sách căn hộ không hợp lệ trước khi thiết kế form.
-
-### Bước 2: Chọn mẫu và thống nhất giao diện
-
-- Chọn mẫu Figma phù hợp ứng dụng quản trị có bảng, bộ lọc, biểu mẫu và thanh điều hướng; kiểm tra quyền sử dụng mẫu.
-- Cung cấp link Figma, ảnh các màn hình liên quan và ghi chú tương tác.
-- Thống nhất màu sắc, font chữ, khoảng cách, bố cục và cách hiển thị tiền/ngày tháng.
-- Thiết kế đủ trạng thái: đang tải, không có dữ liệu, thành công, nhập sai, lỗi máy chủ và thiếu quyền.
-- Xác định cách hiển thị trên máy tính và màn hình nhỏ.
-
-**Đầu ra:** mẫu giao diện đã duyệt và quy tắc giao diện dùng chung.
-
-### Bước 3: Thiết lập dự án ReactJS
-
-- Kiểm tra mã nguồn hiện có trước khi khởi tạo để tránh ghi đè.
-- Thống nhất công cụ xây dựng, thư viện định tuyến và thư viện giao diện nếu cần.
-- Tạo bố cục chung và các component cơ bản: nút, ô nhập liệu, bảng, hộp thoại, thông báo.
-- Tách phần gọi API khỏi component hiển thị; cấu hình địa chỉ backend qua biến môi trường.
-
-Cấu trúc thư mục tham khảo:
+Frontend sử dụng HTML, CSS và JavaScript thuần, không cần React, Vite hoặc thư viện npm runtime.
 
 ```text
-frontend/src/
-├── components/   # Thành phần giao diện dùng chung
-├── layouts/      # Bố cục trang
-├── pages/        # Các màn hình
-├── services/     # Hàm gọi API
-├── services/     # Client và bộ chuyển đổi dữ liệu từ API
-├── styles/       # Kiểu giao diện dùng chung
-└── utils/        # Hàm hỗ trợ định dạng và xử lý dữ liệu
+frontend/
+├── index.html       # Điểm vào ứng dụng
+├── build.mjs        # Tạo bản frontend tĩnh trong backend/static
+└── src/
+    ├── api.js       # Gọi API cùng origin và xử lý cookie phiên/lỗi HTTP
+    ├── main.js      # Điều hướng, giao diện, trạng thái và tương tác
+    └── styles.css   # Kiểu giao diện responsive
 ```
 
-**Đầu ra:** dự án chạy được và có hướng dẫn cài đặt/chạy trong README.
+## Nguyên tắc tích hợp
 
-### Bước 4: Hoàn thiện một màn hình mẫu
+- Frontend gọi các API hiện có thông qua đường dẫn cùng origin `/api/*` và sử dụng cookie phiên `Session-Token`.
+- Frontend chỉ gửi yêu cầu và hiển thị kết quả; xác thực, phân quyền và kiểm tra dữ liệu vẫn do backend quyết định.
+- Không tự tạo endpoint hoặc thêm xử lý nghiệp vụ vào frontend khi backend chưa cung cấp chức năng tương ứng.
+- Dữ liệu khoản thu được truy vấn theo căn hộ đang chọn. Không tải toàn bộ khoản thu của tòa nhà chỉ để dựng một danh sách tổng hợp; số liệu thống kê tổng hợp có thể được kết nối với API riêng khi backend cung cấp.
+- Tài khoản cư dân cần có liên kết `belongs-to` tới hồ sơ cư dân hợp lệ để backend tra cứu căn hộ. Khi tạo tài khoản cư dân, giao diện yêu cầu mã hồ sơ cư dân có sẵn.
 
-- Ưu tiên màn hình danh sách khoản thu và form tạo khoản thu nếu nhóm duyệt phạm vi này.
-- Dùng dữ liệu mẫu có cấu trúc thống nhất với backend khi API chưa sẵn sàng.
-- Kiểm tra bố cục, thao tác bàn phím, nhãn trường nhập và thông báo lỗi dễ hiểu.
-- Duyệt màn hình mẫu trước khi triển khai các màn hình còn lại.
+## Build
 
-**Đầu ra:** một luồng giao diện hoàn chỉnh và bộ component có thể tái sử dụng.
-
-### Bước 5: Tích hợp backend
-
-Frontend và backend cần thống nhất các nội dung sau:
-
-| Nội dung | Cần xác nhận |
-| --- | --- |
-| Endpoint | URL, HTTP method, tham số và quyền truy cập |
-| Request/response | Tên trường, kiểu dữ liệu, trường bắt buộc và trường có thể null |
-| Khoản thu | Đơn vị tiền, ý nghĩa amount, type, optional và danh sách căn hộ |
-| Kết quả tạo | ID hoặc danh sách bản ghi được tạo; cách xử lý khi một phần dữ liệu sai |
-| Xác thực | Cách đăng nhập, gửi cookie, hết phiên và đăng xuất |
-| Lỗi | Định dạng lỗi và cách phân biệt 401, 403, lỗi nhập liệu, lỗi máy chủ |
-| Danh sách | Tìm kiếm, bộ lọc, phân trang nếu chức năng yêu cầu |
+Chạy `npm.cmd run build` trong thư mục `frontend`. Script sao chép `index.html`, `src/` và tài nguyên trong `public/` sang `backend/static/`. Đây là thư mục đầu ra được Git bỏ qua; chỉ mã nguồn frontend được quản lý trong repository.
