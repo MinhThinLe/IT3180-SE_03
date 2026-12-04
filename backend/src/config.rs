@@ -114,7 +114,7 @@ impl Configuration {
 
         let Ok(content) = fs::read_to_string(&config_path).await else {
             error!(
-                "Unable to read config content from {}",
+                "Unable to read config content from {}, either create one at `/etc/bluemoon/config.toml` or supply one with the flag `--config-file`",
                 config_path.display()
             );
             exit(1);
