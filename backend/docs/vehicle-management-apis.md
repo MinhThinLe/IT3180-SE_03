@@ -4,6 +4,16 @@
 
 Tất cả các ký pháp sắp được sử dụng đã được mô tả trong [định nghĩa API](./api-spec.md)
 
+**Cheat sheet**
+
+| Đã cài đặt | Base URL                                                          | Loại yêu cầu | Mô tả                                    |
+| ---------- | ----------------------------------------------------------------- | ------------ | ---------------------------------------- |
+| ❌         | [`api/vehicle/request/new`](#Tạo-yêu-cầu-thêm-phương-tiện)        | `POST`       | Tạo yêu cầu thêm một phương tiện         |
+| ❌         | [`api/vehicle/requests/`](#Liệt-yêu-cầu-thêm-phương-tiện)         | `GET`        | Liệt kê các yêu cầu thêm phương tiện     |
+| ❌         | [`api/vehicle/request/{id}`](#Phê-duyệt-yêu-cầu-thêm-phương-tiện) | `POST`       | Phê duyệt yêu cầu thêm phương tiện       |
+| ❌         | [`api/vehicle/{apartment-id}`](#Lấy-danh-sách-phương-tiện)        | `GET`        | Lấy danh sách phương tiện của một căn hộ |
+| ❌         | [`api/vehicle/delete`](#Xóa-phương-tiện)                          | `DELETE`     | Xóa một phương tiện                      |
+
 # Tạo yêu cầu thêm phương tiện
 
 ## Yêu cầu
@@ -88,7 +98,9 @@ Request: {
 
 ## Thất bại
 
-Không thể thất bại
+| Lý do thất bại     | Phản hồi |
+| ------------------ | -------- |
+| `id` không tồn tại | HTTP 404 |
 
 ## Thân phản hồi
 
