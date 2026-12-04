@@ -187,6 +187,7 @@ mod test {
     fn test_server_config_parsing() {
         const SERVER_CONFIG_1: &str = r#"
             listen_address = "0.0.0.0:8080"
+            frontend_path = "path/to/frontend"
         "#;
         const SERVER_CONFIG_2: &str = r#"
         "#;
@@ -197,6 +198,10 @@ mod test {
         assert_eq!(
             config.listen_address,
             SocketAddr::V4(SocketAddrV4::new(Ipv4Addr::UNSPECIFIED, 8080))
+        );
+        assert_eq!(
+            config.frontend_path,
+            PathBuf::from("path/to/frontend")
         );
 
         let table = SERVER_CONFIG_2.parse::<Table>().unwrap();
