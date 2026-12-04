@@ -14,6 +14,12 @@ jobs:
     steps:
     - uses: actions/checkout@v7
 
+    - name: Format
+    # Forbids unformatted code
+      run: |
+        cd backend
+        cargo fmt --check
+
     - name: Lint
       run: |
         cd backend
