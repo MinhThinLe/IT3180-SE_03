@@ -1,10 +1,47 @@
 use bluemoon_credential::{random_base64_string, salt_and_hash};
 use rusqlite::{Connection, params, params_from_iter};
+use serde::{Deserialize, Serialize};
 
-use crate::{
-    Database, DatabaseError, RoleId, User, UserAdditionRequest, UserDeletetionRequest,
-    UserListingRequest,
-};
+use crate::{Database, DatabaseError};
+
+pub type UserId = i32;
+pub type RoleId = i32;
+
+#[derive(Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub struct User {
+    pub username: String,
+    pub display_name: String,
+    pub role: String,
+    pub belongs_to: Option<UserId>,
+    #[serde(skip)]
+    pub hashed_password: String,
+    #[serde(skip)]
+    pub salt: String,
+}
+
+#[derive(Deserialize, Debug)]
+#[serde(rename_all = "kebab-case")]
+pub struct UserAdditionRequest {
+    username: String,
+    password: String,
+    display_name: String,
+    role: String,
+    belongs_to: Option<UserId>,
+}
+
+#[derive(Deserialize)]
+pub struct UserDeletetionRequest {
+    pub username: String,
+}
+
+#[derive(Deserialize, Default, Debug)]
+#[serde(rename_all = "kebab-case")]
+pub struct UserListingRequest {
+    username: Option<String>,
+    display_name: Option<String>,
+    role: Option<String>,
+}
 
 impl Database {
     /// Fetch a user, given their username from the database
