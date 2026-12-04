@@ -15,6 +15,7 @@ use crate::logger::Logger;
 #[derive(Clone, Debug)]
 pub struct ServerConfig {
     pub listen_address: SocketAddr,
+    pub frontend_path: PathBuf,
 }
 
 pub struct Users(Vec<User>);
@@ -52,13 +53,19 @@ impl TryFrom<&Table> for Configuration {
 impl TryFrom<&Table> for ServerConfig {
     type Error = String;
     fn try_from(value: &Table) -> Result<Self, Self::Error> {
-        let listen_adress = get_string(value, "listen_address")
-            .map_err(|reason| format!("`server.listen_address` {reason}"))?;
+        let listen_address = get_string(value, "listen_address")
+            .map_err(|reason| format!("`server.listen_address` {reason}"))?
+            .parse()
+            .map_err(|err| format!("Could not parse `server.listen_address` due to {err}"))?;
+
+        let frontend_path = get_string(value, "frontend_path")
+            .map_err(|reason| format!("`server.frontend_path` {reason}"))?
+            .parse()
+            .map_err(|err| format!("Could not parse `server.frontend_path` due to {err}"))?;
 
         Ok(Self {
-            listen_address: listen_adress
-                .parse()
-                .map_err(|err| format!("Could not parse `server.listen_address` due to {err}"))?,
+            listen_address,
+            frontend_path,
         })
     }
 }
