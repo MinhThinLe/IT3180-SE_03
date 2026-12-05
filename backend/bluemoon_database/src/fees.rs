@@ -73,7 +73,7 @@ impl Database {
         let type_id = add_fee_type(&database, &request.name)?;
 
         let transaction = database.transaction().map_err(DatabaseError::from)?;
-        let mut statement = transaction.prepare(QUERY).expect("Invalid SQL");
+        let mut statement = transaction.prepare(QUERY)?;
 
         for apartment in &apartment_ids {
             statement.execute(params![
@@ -88,7 +88,7 @@ impl Database {
 
         drop(statement);
 
-        transaction.commit().expect("Unable to commit");
+        transaction.commit()?;
 
         Ok(())
     }
@@ -145,10 +145,6 @@ impl Database {
     /// # Errors
     ///
     /// Will return an error if any underlying calls to sqlite fails
-    #[allow(
-        clippy::missing_panics_doc,
-        reason = "Should only panic with invalid SQL"
-    )]
     pub async fn get_apartment_fees(
         &self,
         apartment_id: ApartmentId,
@@ -167,7 +163,7 @@ impl Database {
         ";
 
         let database = self.connection.lock().await;
-        let mut statement = database.prepare(QUERY).expect("Invalid SQL");
+        let mut statement = database.prepare(QUERY)?;
         statement
             .query_map(params![apartment_id], |row| {
                 Ok(Fee {
@@ -188,14 +184,12 @@ fn add_fee_type(connection: &Connection, fee_name: &str) -> Result<FeeTypeId, Da
     const INSERT_QUERY: &str = "insert into FeeTypes (name) values (?)";
 
     connection.execute(INSERT_QUERY, [fee_name])?;
-    Ok(get_fee_type(connection, fee_name).expect("Bro I just added it to the database"))
+    get_fee_type(connection, fee_name)
 }
 
 fn get_fee_type(connection: &Connection, fee_name: &str) -> Result<FeeTypeId, DatabaseError> {
     const QUERY: &str = "select id from FeeTypes where name = ?";
-    connection
-        .query_one(QUERY, [fee_name], |row| row.get(0))
-        .map_err(|_| DatabaseError::NoRowsAltered)
+    Ok(connection.query_one(QUERY, [fee_name], |row| row.get(0))?)
 }
 
 fn deduplicate(input: Vec<i32>) -> Vec<i32> {

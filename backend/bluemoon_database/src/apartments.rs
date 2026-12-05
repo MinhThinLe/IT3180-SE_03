@@ -23,10 +23,6 @@ impl Database {
     /// # Errors
     ///
     /// Will return an error if any of the underlying SQLite calls fail
-    #[allow(
-        clippy::missing_panics_doc,
-        reason = "Should only panic with invalid SQL"
-    )]
     pub async fn get_apartments(&self, floor: i32) -> Result<Vec<Apartment>, DatabaseError> {
         const QUERY: &str = "
             select
@@ -121,7 +117,7 @@ pub(crate) fn get_all_apartment_ids(
 ) -> Result<Vec<ApartmentId>, DatabaseError> {
     const QUERY: &str = "select id from Apartments;";
 
-    let mut statement = connection.prepare(QUERY).expect("Invalid SQL");
+    let mut statement = connection.prepare(QUERY)?;
     statement
         .query_map((), |row| row.get(0))?
         .map(|item| item.map_err(DatabaseError::from))

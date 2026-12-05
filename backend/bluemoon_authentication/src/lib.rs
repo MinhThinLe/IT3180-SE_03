@@ -191,7 +191,7 @@ impl AuthenticatedUsers {
             return Ok(invalid_credentials());
         };
 
-        let Some(user) = database.get_user(credential.username()).await else {
+        let Ok(user) = database.get_user(credential.username()).await else {
             return Ok(invalid_credentials());
         };
 

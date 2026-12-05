@@ -49,9 +49,6 @@ impl From<Error> for DatabaseError {
     }
 }
 
-const INIT_TABLES: &str = include_str!("../sql/init_tables.sql");
-const INIT_ROLES: &str = include_str!("../sql/init_roles.sql");
-
 impl Database {
     /// Creates a new database given a config
     ///
@@ -64,7 +61,7 @@ impl Database {
             Err(message) => return Err(message.to_string()),
         };
 
-        create_tables(&connection);
+        create_tables(&connection).map_err(|err| err.to_string())?;
 
         Ok(Self {
             connection: Arc::new(Mutex::new(connection)),
@@ -72,12 +69,14 @@ impl Database {
     }
 }
 
-fn create_tables(connection: &Connection) {
-    connection
-        .execute_batch(INIT_TABLES)
-        .expect("Creating tables failed");
+fn create_tables(connection: &Connection) -> Result<(), Error> {
+    const INIT_TABLES: &str = include_str!("../sql/init_tables.sql");
+    const INIT_ROLES: &str = include_str!("../sql/init_roles.sql");
+    const INIT_VEHICLE_TYPES: &str = include_str!("../sql/init_vehicle_types.sql");
 
-    connection
-        .execute_batch(INIT_ROLES)
-        .expect("Adding roles failed");
+    connection.execute_batch(INIT_TABLES)?;
+    connection.execute_batch(INIT_ROLES)?;
+    connection.execute_batch(INIT_VEHICLE_TYPES)?;
+
+    Ok(())
 }

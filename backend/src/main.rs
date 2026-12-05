@@ -26,7 +26,10 @@ async fn main() {
             return;
         }
     };
-    database.add_admin_users(&config.default_users).await;
+    if let Err(message) = database.add_admin_users(&config.default_users).await {
+        error!("{message:?}");
+        return;
+    }
 
     let server = Server::new(config.server_config.clone(), database);
     server.serve().await;
