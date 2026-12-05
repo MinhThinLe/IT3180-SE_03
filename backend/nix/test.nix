@@ -31,7 +31,7 @@ pkgs.testers.runNixOSTest {
 
         node1.succeed("mkdir -p /var/lib/bluemoon/www")
         node1.succeed("cp ${../flake.nix} /var/lib/bluemoon/www/flake.nix")
-        node1.succeed("chown bluemoon /var/lib/bluemoon/flake.nix")
+        node1.succeed("chown bluemoon /var/lib/bluemoon/www/flake.nix")
 
         start_all()
 
