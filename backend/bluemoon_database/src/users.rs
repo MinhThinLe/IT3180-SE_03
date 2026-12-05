@@ -4,12 +4,14 @@ use serde::{Deserialize, Serialize};
 
 use crate::{Database, DatabaseError};
 
-pub type UserId = i32;
+pub type UserId = u32;
 pub type RoleId = i32;
 
-#[derive(Serialize)]
+#[derive(Serialize, Debug)]
 #[serde(rename_all = "kebab-case")]
 pub struct User {
+    #[serde(skip)]
+    pub id: UserId,
     pub username: String,
     pub display_name: String,
     pub role: String,
@@ -52,6 +54,7 @@ impl Database {
     pub async fn get_user(&self, username: &str) -> Result<User, DatabaseError> {
         const QUERY: &str = "
             select
+                Users.id,
                 username,
                 display_name,
                 Roles.name,
@@ -69,12 +72,13 @@ impl Database {
         query
             .query_one(params![username], |row| {
                 Ok(User {
-                    username: row.get(0)?,
-                    display_name: row.get(1)?,
-                    role: row.get(2)?,
-                    belongs_to: row.get(3)?,
-                    hashed_password: row.get(4)?,
-                    salt: row.get(5)?,
+                    id: row.get(0)?,
+                    username: row.get(1)?,
+                    display_name: row.get(2)?,
+                    role: row.get(3)?,
+                    belongs_to: row.get(4)?,
+                    hashed_password: row.get(5)?,
+                    salt: row.get(6)?,
                 })
             })
             .map_err(DatabaseError::from)
@@ -207,6 +211,7 @@ impl Database {
                     belongs_to: row.get(3)?,
                     hashed_password: String::new(),
                     salt: String::new(),
+                    id: u32::default(),
                 })
             })?
             .collect::<Result<Vec<_>, _>>()?)
@@ -216,6 +221,7 @@ impl Database {
 fn create_list_users_query(request: &UserListingRequest) -> String {
     const QUERY: &str = "
             select
+                id,
                 username,
                 display_name,
                 Roles.name,

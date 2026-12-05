@@ -8,6 +8,7 @@ mod logger;
 mod residents;
 mod server;
 mod users;
+mod vehicles;
 
 use log::error;
 
