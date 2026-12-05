@@ -272,6 +272,7 @@ mod test {
 
         let expected = "
             select
+                id,
                 username,
                 display_name,
                 Roles.name,
@@ -287,6 +288,7 @@ mod test {
         let query = create_list_users_query(&request);
         let expected = "
             select
+                id,
                 username,
                 display_name,
                 Roles.name,
@@ -303,6 +305,7 @@ mod test {
         let query = create_list_users_query(&request);
         let expected = "
             select
+                id,
                 username,
                 display_name,
                 Roles.name,
@@ -319,6 +322,7 @@ mod test {
         let query = create_list_users_query(&request);
         let expected = "
             select
+                id,
                 username,
                 display_name,
                 Roles.name,
