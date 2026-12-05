@@ -3,7 +3,8 @@
 Theo yêu cầu của đề bài, phiên bản 1.0 cần quản lý các thông tin sau
 - Quản lý thông tin thu phí các hộ gia đình
 - Thống kê cơ bản
-
+- Quản lý cư dân
+- Quản lý phương tiện
 
 # Users
 
@@ -90,6 +91,28 @@ cư dân nào có nhu cầu lập tài khoản thì sẽ làm việc với ban q
 | id      | integer      | primary key |
 | name    | text         | not null    |
 
+# VehicleTypes
+
+| Tên cột     | Kiểu dữ liệu | Ràng buộc   |
+| ----------- | ------------ | ----------- |
+| id          | integer      | primary key |
+| name        | text         | not null    |
+| parking_fee | integer      | not null    |
+
+# Vehicles
+
+| Tên cột           | Kiểu dữ liệu | Ràng buộc                                                |
+| ----------------- | ------------ | -------------------------------------------------------- |
+| id                | integer      | primary key                                              |
+| license_plate     | text         |                                                          |
+| brand             | text         |                                                          |
+| manufactured_year | integer      |                                                          |
+| approved          | boolean      | not null                                                 |
+| requested_by      | integer      | not null foreign key -> [Users.id](#Users)               |
+| apartment_id      | integer      | not null foreign key -> [Apartments.id](#Apartments)     |
+| type_id           | integer      | not null foreign key -> [VehicleTypes.id](#VehicleTypes) |
+
+
 
 # ERD
 
@@ -101,8 +124,13 @@ FeeTypes    ApartmentTypes    Roles
   |             |              |
   |             |              |
 Fees--------Apartments--------Users
-                |              |
-                |              |
-                |              |
-            Residents----------+
+           /          \        |
+          /            \       |
+         /              \      |
+Vehicles                 Residents
+  |        
+  |        
+  |        
+Vehicle    
+Types
 ```
