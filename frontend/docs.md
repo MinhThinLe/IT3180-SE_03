@@ -30,4 +30,8 @@ frontend/
 
 ## Build
 
-Chạy `npm.cmd run build` trong thư mục `frontend`. Script sao chép `index.html`, `src/` và tài nguyên trong `public/` sang `backend/static/`. Đây là thư mục đầu ra được Git bỏ qua; chỉ mã nguồn frontend được quản lý trong repository.
+Chạy
+- `npm.cmd run build` nếu bạn dùng Windows
+- `npm run build` nếu bạn dùng bất cứ hệ điều hành nào tốt hơn
+
+Kết quả build có thể được tìm thấy tại `dist`.

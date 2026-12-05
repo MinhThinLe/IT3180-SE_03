@@ -3,7 +3,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const frontendDir = dirname(fileURLToPath(import.meta.url))
-const outputDir = resolve(frontendDir, '../backend/static')
+const outputDir = resolve(frontendDir, 'dist')
 
 await rm(outputDir, { recursive: true, force: true })
 await mkdir(outputDir, { recursive: true })
