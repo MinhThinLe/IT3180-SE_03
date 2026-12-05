@@ -184,14 +184,12 @@ fn add_fee_type(connection: &Connection, fee_name: &str) -> Result<FeeTypeId, Da
     const INSERT_QUERY: &str = "insert into FeeTypes (name) values (?)";
 
     connection.execute(INSERT_QUERY, [fee_name])?;
-    Ok(get_fee_type(connection, fee_name).expect("Bro I just added it to the database"))
+    get_fee_type(connection, fee_name)
 }
 
 fn get_fee_type(connection: &Connection, fee_name: &str) -> Result<FeeTypeId, DatabaseError> {
     const QUERY: &str = "select id from FeeTypes where name = ?";
-    connection
-        .query_one(QUERY, [fee_name], |row| row.get(0))
-        .map_err(|_| DatabaseError::NoRowsAltered)
+    Ok(connection.query_one(QUERY, [fee_name], |row| row.get(0))?)
 }
 
 fn deduplicate(input: Vec<i32>) -> Vec<i32> {
