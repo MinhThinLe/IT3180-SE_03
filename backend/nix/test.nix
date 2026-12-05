@@ -27,13 +27,15 @@ pkgs.testers.runNixOSTest {
     testScript = ''
         node1.succeed("cp ${../tests/test-db.db3} /var/lib/bluemoon/test.db3")
         node1.succeed("chmod 0644 /var/lib/bluemoon/test.db3")
-        node1.succeed("chown bluemoon /var/lib/bluemoon/test.db3")
 
         node1.succeed("mkdir -p /var/lib/bluemoon/www")
         node1.succeed("cp ${../flake.nix} /var/lib/bluemoon/www/flake.nix")
-        node1.succeed("chown bluemoon /var/lib/bluemoon/www/flake.nix")
+        node1.succeed("chown -R bluemoon /var/lib/bluemoon/")
 
         start_all()
+
+        node1.wait_for_unit("bluemoon-backend")
+        node1.wait_for_open_port(3030)
 
         output = node1.succeed("${../tests/static-routes.sh}")
         output = node1.succeed("${../tests/fee-addition.sh}")

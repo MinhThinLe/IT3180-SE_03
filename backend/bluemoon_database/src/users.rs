@@ -205,13 +205,13 @@ impl Database {
         Ok(query
             .query_map(params_from_iter(params), |row| {
                 Ok(User {
-                    username: row.get(0)?,
-                    display_name: row.get(1)?,
-                    role: row.get(2)?,
-                    belongs_to: row.get(3)?,
+                    id: row.get(0)?,
+                    username: row.get(1)?,
+                    display_name: row.get(2)?,
+                    role: row.get(3)?,
+                    belongs_to: row.get(4)?,
                     hashed_password: String::new(),
                     salt: String::new(),
-                    id: u32::default(),
                 })
             })?
             .collect::<Result<Vec<_>, _>>()?)

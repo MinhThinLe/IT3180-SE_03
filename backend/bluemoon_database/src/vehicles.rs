@@ -53,7 +53,7 @@ impl Database {
         let database = self.connection.lock().await;
         let type_id = get_vehicle_type_id(&database, &request.type_name)?;
 
-        dbg!(database.execute(
+        database.execute(
             QUERY,
             params![
                 request.license_plate,
@@ -64,7 +64,7 @@ impl Database {
                 type_id,
                 approved,
             ],
-        ))?;
+        )?;
 
         Ok(())
     }
