@@ -199,10 +199,7 @@ mod test {
             config.listen_address,
             SocketAddr::V4(SocketAddrV4::new(Ipv4Addr::UNSPECIFIED, 8080))
         );
-        assert_eq!(
-            config.frontend_path,
-            PathBuf::from("path/to/frontend")
-        );
+        assert_eq!(config.frontend_path, PathBuf::from("path/to/frontend"));
 
         let table = SERVER_CONFIG_2.parse::<Table>().unwrap();
         let config = ServerConfig::try_from(&table);
