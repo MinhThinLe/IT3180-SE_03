@@ -1,3 +1,4 @@
+use bluemoon_database::ApartmentId;
 use http::StatusCode;
 
 use warp::filters::method;
@@ -8,7 +9,6 @@ use warp::{Filter, path};
 use serde_json::json;
 
 use bluemoon_authentication::{AuthenticationError, AuthenticationToken, PrivilegeLevel};
-use bluemoon_database::ApartmentId;
 
 use crate::server::{API_ROOT_URL, Server, auth_token, handle_rejection};
 

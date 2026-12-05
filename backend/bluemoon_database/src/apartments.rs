@@ -1,7 +1,21 @@
-use rusqlite::{Connection, Error, params};
+use rusqlite::{Connection, params};
+use serde::Serialize;
 
-use crate::residents::ResidentId;
-use crate::{Apartment, ApartmentId, Database, DatabaseError, Fee};
+use crate::residents::{ResidentId, get_residents_of};
+use crate::{Database, DatabaseError};
+
+pub type ApartmentId = i32;
+
+#[derive(Serialize, Debug)]
+#[serde(rename_all = "kebab-case")]
+pub struct Apartment {
+    id: ApartmentId,
+    area: f32,
+    #[serde(rename = "type")]
+    type_name: String,
+    service_rate: i64,
+    residents: Vec<ResidentId>,
+}
 
 impl Database {
     /// Get every aparment on a specified floor
@@ -43,49 +57,6 @@ impl Database {
             })?
             .map(|item| item.map_err(DatabaseError::from))
             .collect::<Result<Vec<Apartment>, DatabaseError>>()
-    }
-
-    /// Get every fee records of an apartment given its ID
-    ///
-    /// # Errors
-    ///
-    /// Will return an error if any underlying calls to sqlite fails
-    #[allow(
-        clippy::missing_panics_doc,
-        reason = "Should only panic with invalid SQL"
-    )]
-    pub async fn get_apartment_fees(
-        &self,
-        apartment_id: ApartmentId,
-    ) -> Result<Vec<Fee>, DatabaseError> {
-        const QUERY: &str = "
-            select
-                amount,
-                paid,
-                optional,
-                FeeTypes.name,
-                created_at,
-                due_on
-            from Fees
-            join FeeTypes on FeeTypes.id = Fees.type_id
-            where apartment_id = ?;
-        ";
-
-        let database = self.connection.lock().await;
-        let mut statement = database.prepare(QUERY).expect("Invalid SQL");
-        statement
-            .query_map(params![apartment_id], |row| {
-                Ok(Fee {
-                    amount: row.get(0)?,
-                    paid: row.get(1)?,
-                    optional: row.get(2)?,
-                    name: row.get(3)?,
-                    created_at: row.get(4)?,
-                    due_on: row.get(5)?,
-                })
-            })?
-            .map(|item| item.map_err(DatabaseError::from))
-            .collect()
     }
 
     /// Get the apartment id of a user given their username
@@ -145,14 +116,14 @@ impl Database {
     }
 }
 
-fn get_residents_of(
+pub(crate) fn get_all_apartment_ids(
     connection: &Connection,
-    apartment: ApartmentId,
-) -> Result<Vec<ResidentId>, Error> {
-    const QUERY_RESIDENTS: &str = "select id from Residents where apartment_id = ?;";
+) -> Result<Vec<ApartmentId>, DatabaseError> {
+    const QUERY: &str = "select id from Apartments;";
 
-    connection
-        .prepare(QUERY_RESIDENTS)?
-        .query_map([apartment], |row| row.get(0))?
+    let mut statement = connection.prepare(QUERY).expect("Invalid SQL");
+    statement
+        .query_map((), |row| row.get(0))?
+        .map(|item| item.map_err(DatabaseError::from))
         .collect()
 }
