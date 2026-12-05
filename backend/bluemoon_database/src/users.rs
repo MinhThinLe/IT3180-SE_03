@@ -49,11 +49,7 @@ impl Database {
     /// # Errors
     ///
     /// Will return an error if any of the underlying SQLite calls fail
-    #[allow(
-        clippy::missing_panics_doc,
-        reason = "Should only panic with invalid SQL"
-    )]
-    pub async fn get_user(&self, username: &str) -> Option<User> {
+    pub async fn get_user(&self, username: &str) -> Result<User, DatabaseError> {
         const QUERY: &str = "
             select
                 username,
@@ -69,7 +65,7 @@ impl Database {
 
         let database = self.connection.lock().await;
 
-        let mut query = database.prepare(QUERY).expect("Invalid SQL");
+        let mut query = database.prepare(QUERY)?;
         query
             .query_one(params![username], |row| {
                 Ok(User {
@@ -81,7 +77,7 @@ impl Database {
                     salt: row.get(5)?,
                 })
             })
-            .ok()
+            .map_err(DatabaseError::from)
     }
 
     /// Adds a user to the database, the new user's salt will be randomly generated
@@ -90,10 +86,6 @@ impl Database {
     ///
     /// Will return an error if any of the underlying SQLite call fails, most notably
     /// `DatabaseError::ConstraintViolation` if any of the constraints fail.
-    #[allow(
-        clippy::missing_panics_doc,
-        reason = "Should only panic with invalid SQL"
-    )]
     pub async fn add_user(&self, request: UserAdditionRequest) -> Result<(), DatabaseError> {
         const SALT_LENGTH: usize = 12;
         const QUERY: &str = "
@@ -106,7 +98,7 @@ impl Database {
         let hashed_password = salt_and_hash(&salt, &request.password);
 
         let database = self.connection.lock().await;
-        let role_id = get_role_id(&database, &request.role).ok_or(DatabaseError::NoRowsAltered)?;
+        let role_id = get_role_id(&database, &request.role)?;
 
         database.execute(
             QUERY,
@@ -125,11 +117,11 @@ impl Database {
 
     /// Adds admin users to the database. Do note that admin users created this way will have their
     /// salt set to an empty string so as to support pre-hashed passwords.
-    #[allow(
-        clippy::missing_panics_doc,
-        reason = "Should only panic with invalid SQL"
-    )]
-    pub async fn add_admin_users(&self, users: &[User]) {
+    ///
+    /// # Errors
+    ///
+    /// Will return a `DatabaseError` if any of the underlying SQLite calls fail
+    pub async fn add_admin_users(&self, users: &[User]) -> Result<(), DatabaseError> {
         // This is technically a duplicate of the method `Database::add_user` but the
         // former method generates its own salt to hash the password with whereas this
         // function takes an already hashed password. Changing the requirement to use
@@ -141,8 +133,8 @@ impl Database {
                 (?       , ?           , ?              , ?   , ?      );
             ";
         let database = self.connection.lock().await;
-        let admin_role_id = get_role_id(&database, "admin").expect("No admin role id");
-        let mut statement = database.prepare(QUERY).expect("Invalid SQL");
+        let admin_role_id = get_role_id(&database, "admin")?;
+        let mut statement = database.prepare(QUERY)?;
         for user in users {
             let _err = statement.execute(params![
                 user.username,
@@ -150,8 +142,10 @@ impl Database {
                 user.hashed_password,
                 "",
                 admin_role_id
-            ]);
+            ])?;
         }
+
+        Ok(())
     }
 
     /// Delete a user from the database
@@ -177,15 +171,11 @@ impl Database {
     /// # Errors
     ///
     /// Will return an error if any of the underlying SQLite calls fail
-    #[allow(
-        clippy::missing_panics_doc,
-        reason = "Should only panic with invalid SQL"
-    )]
     pub async fn get_roles(&self) -> Result<Vec<String>, DatabaseError> {
         const QUERY: &str = "select name from roles;";
 
         let database = self.connection.lock().await;
-        let mut statement = database.prepare(QUERY).expect("Invalid SQL");
+        let mut statement = database.prepare(QUERY)?;
         Ok(statement
             .query_map((), |row| row.get(0))?
             .collect::<Result<Vec<String>, _>>()?)
@@ -198,10 +188,6 @@ impl Database {
     /// # Errors
     ///
     /// Will return an error if any of the underlying SQLite calls fail
-    #[allow(
-        clippy::missing_panics_doc,
-        reason = "Should only panic with invalid SQL"
-    )]
     pub async fn get_users(&self, filters: UserListingRequest) -> Result<Vec<User>, DatabaseError> {
         let params = filters
             .username
@@ -211,7 +197,7 @@ impl Database {
         let query = create_list_users_query(&filters);
 
         let database = self.connection.lock().await;
-        let mut query = database.prepare(&query).expect("Invalid SQL");
+        let mut query = database.prepare(&query)?;
         Ok(query
             .query_map(params_from_iter(params), |row| {
                 Ok(User {
@@ -256,12 +242,12 @@ fn create_list_users_query(request: &UserListingRequest) -> String {
     format!("{QUERY}{where_keyword}{filters};")
 }
 
-fn get_role_id(database: &Connection, role_name: &str) -> Option<RoleId> {
+fn get_role_id(database: &Connection, role_name: &str) -> Result<RoleId, DatabaseError> {
     database
         .query_one("select id from Roles where name = ?", [role_name], |row| {
             row.get(0)
         })
-        .ok()
+        .map_err(DatabaseError::from)
 }
 
 #[cfg(test)]

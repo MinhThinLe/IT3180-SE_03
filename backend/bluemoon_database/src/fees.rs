@@ -73,7 +73,7 @@ impl Database {
         let type_id = add_fee_type(&database, &request.name)?;
 
         let transaction = database.transaction().map_err(DatabaseError::from)?;
-        let mut statement = transaction.prepare(QUERY).expect("Invalid SQL");
+        let mut statement = transaction.prepare(QUERY)?;
 
         for apartment in &apartment_ids {
             statement.execute(params![
@@ -88,7 +88,7 @@ impl Database {
 
         drop(statement);
 
-        transaction.commit().expect("Unable to commit");
+        transaction.commit()?;
 
         Ok(())
     }
@@ -145,10 +145,6 @@ impl Database {
     /// # Errors
     ///
     /// Will return an error if any underlying calls to sqlite fails
-    #[allow(
-        clippy::missing_panics_doc,
-        reason = "Should only panic with invalid SQL"
-    )]
     pub async fn get_apartment_fees(
         &self,
         apartment_id: ApartmentId,
@@ -167,7 +163,7 @@ impl Database {
         ";
 
         let database = self.connection.lock().await;
-        let mut statement = database.prepare(QUERY).expect("Invalid SQL");
+        let mut statement = database.prepare(QUERY)?;
         statement
             .query_map(params![apartment_id], |row| {
                 Ok(Fee {

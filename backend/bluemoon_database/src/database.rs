@@ -64,7 +64,7 @@ impl Database {
             Err(message) => return Err(message.to_string()),
         };
 
-        create_tables(&connection);
+        create_tables(&connection).map_err(|err| err.to_string())?;
 
         Ok(Self {
             connection: Arc::new(Mutex::new(connection)),
@@ -72,12 +72,10 @@ impl Database {
     }
 }
 
-fn create_tables(connection: &Connection) {
-    connection
-        .execute_batch(INIT_TABLES)
-        .expect("Creating tables failed");
+fn create_tables(connection: &Connection) -> Result<(), Error> {
+    connection.execute_batch(INIT_TABLES)?;
 
-    connection
-        .execute_batch(INIT_ROLES)
-        .expect("Adding roles failed");
+    connection.execute_batch(INIT_ROLES)?;
+
+    Ok(())
 }
