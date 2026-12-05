@@ -32,6 +32,13 @@ pub struct Vehicle {
 }
 
 impl Database {
+    /// Makes a vehicle addition request, will be approved automatically if the user is authorized
+    /// as an admin.
+    ///
+    /// # Errors
+    ///
+    /// Will return an error if any of the underlying SQLite calls fail (mostly due to constraints
+    /// violation)
     pub async fn request_vehicle_addition(&self, request: Vehicle) -> Result<()> {
         const QUERY: &str = "
             insert into Vehicles
