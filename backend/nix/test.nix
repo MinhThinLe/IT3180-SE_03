@@ -31,7 +31,7 @@ pkgs.testers.runNixOSTest {
 
         start_all()
 
-        output = node1.succedd("${../tests/static-routes.sh}")
+        output = node1.succeed("${../tests/static-routes.sh}")
         output = node1.succeed("${../tests/fee-addition.sh}")
         output = node1.succeed("${../tests/user-operations.sh}")
         output = node1.succeed("${../tests/apartment-listing.sh}")
