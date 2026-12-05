@@ -65,7 +65,7 @@ CREATE TABLE IF NOT EXISTS FeeTypes (
 
 CREATE TABLE IF NOT EXISTS VehicleTypes (
     id INTEGER PRIMARY KEY,
-    name TEXT NOT NULL,
+    name TEXT UNIQUE NOT NULL,
     parking_fee INTEGER NOT NULL
 );
 
@@ -74,7 +74,7 @@ CREATE TABLE IF NOT EXISTS Vehicles (
     license_plate TEXT,
     brand TEXT,
     manufactured_year INTEGER,
-    approved BOOLEAN NOT NULL,
+    approved BOOLEAN NOT NULL DEFAULT false,
     requested_by INTEGER NOT NULL,
     apartment_id INTEGER NOT NULL,
     type_id INTEGER NOT NULL,
