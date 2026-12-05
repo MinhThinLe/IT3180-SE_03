@@ -11,7 +11,7 @@ pkgs.testers.runNixOSTest {
                 settings = {
                     server = {
                         listen_address = "0.0.0.0:3030";
-                        frontend_path = "/var/lib/bluemoon/assets/";
+                        frontend_path = "/var/lib/bluemoon/www/";
                     };
                     database = {
                         path = "/var/lib/bluemoon/test.db3";
@@ -28,11 +28,10 @@ pkgs.testers.runNixOSTest {
         node1.succeed("cp ${../tests/test-db.db3} /var/lib/bluemoon/test.db3")
         node1.succeed("chmod 0644 /var/lib/bluemoon/test.db3")
         node1.succeed("chown bluemoon /var/lib/bluemoon/test.db3")
+
         start_all()
 
-        node1.wait_for_unit("bluemoon-backend")
-        node1.wait_for_open_port(3030)
-
+        output = node1.succedd("${../tests/static-routes.sh}")
         output = node1.succeed("${../tests/fee-addition.sh}")
         output = node1.succeed("${../tests/user-operations.sh}")
         output = node1.succeed("${../tests/apartment-listing.sh}")
