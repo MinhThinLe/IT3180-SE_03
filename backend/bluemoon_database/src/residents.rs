@@ -1,7 +1,9 @@
-use rusqlite::params;
+use rusqlite::{Connection, Error, params};
 use serde::{Deserialize, Serialize};
 
-use crate::{ApartmentId, Database, DatabaseError, UnixTime};
+use crate::apartments::ApartmentId;
+use crate::database::UnixTime;
+use crate::{Database, DatabaseError};
 
 pub type ResidentId = i32;
 pub type Gender = i32;
@@ -88,4 +90,16 @@ impl Database {
             })
             .map_err(DatabaseError::from)
     }
+}
+
+pub(crate) fn get_residents_of(
+    connection: &Connection,
+    apartment: ApartmentId,
+) -> Result<Vec<ResidentId>, Error> {
+    const QUERY_RESIDENTS: &str = "select id from Residents where apartment_id = ?;";
+
+    connection
+        .prepare(QUERY_RESIDENTS)?
+        .query_map([apartment], |row| row.get(0))?
+        .collect()
 }

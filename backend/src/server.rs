@@ -1,5 +1,6 @@
 use std::convert::Infallible;
 use std::future::ready;
+use std::sync::Arc;
 
 use http::StatusCode;
 
@@ -7,6 +8,7 @@ use log::{error, warn};
 use warp::Filter;
 use warp::filters::cookie::cookie;
 use warp::filters::header::header;
+use warp::filters::{method, path};
 use warp::reject::Rejection;
 use warp::reply::{Html, Reply, WithStatus, html, with_header, with_status};
 
@@ -21,7 +23,7 @@ pub const API_ROOT_URL: &str = "api";
 
 #[derive(Clone)]
 pub struct Server {
-    config: ServerConfig,
+    config: Arc<ServerConfig>,
     pub database: Database,
     pub users: AuthenticatedUsers,
 }
@@ -29,7 +31,7 @@ pub struct Server {
 impl Server {
     pub fn new(config: ServerConfig, database: Database) -> Self {
         Self {
-            config,
+            config: Arc::new(config),
             database,
             users: AuthenticatedUsers::new(),
         }
@@ -47,8 +49,18 @@ impl Server {
             .or(self.clone().user_handles())
             .or(self.clone().apartment_handles())
             .or(self.clone().resident_handles())
+            .or(self.clone().frontend_elements())
             .or(self.clone().process_authentication())
             .or(self.request_authentication())
+    }
+
+    fn frontend_elements(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
+        let index = path::end()
+            .and(method::get())
+            .and(warp::fs::file(self.config.frontend_path.join("index.html")));
+        let assets = warp::fs::dir(self.config.frontend_path.clone());
+
+        index.or(assets)
     }
 
     fn process_authentication(

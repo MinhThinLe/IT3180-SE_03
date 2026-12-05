@@ -1,0 +1,207 @@
+use std::collections::HashSet;
+
+use rusqlite::{Connection, params};
+use serde::{Deserialize, Serialize};
+
+use crate::apartments::get_all_apartment_ids;
+use crate::database::UnixTime;
+use crate::{ApartmentId, Database, DatabaseError};
+
+pub type FeeTypeId = i32;
+
+#[derive(Serialize)]
+pub struct Fee {
+    amount: i64,
+    paid: bool,
+    optional: bool,
+    name: String,
+    created_at: UnixTime,
+    due_on: UnixTime,
+}
+
+#[derive(Deserialize, Debug)]
+#[serde(rename_all = "kebab-case")]
+pub struct FeeAdditionRequest {
+    amount: i64,
+    #[serde(rename = "for")]
+    for_apartments: Option<Vec<ApartmentId>>,
+    name: String,
+    optional: bool,
+    due_on: UnixTime,
+}
+
+#[derive(Deserialize)]
+pub struct FeeDeletionRequest {
+    name: String,
+}
+
+#[derive(Deserialize, Debug)]
+#[serde(rename_all = "kebab-case")]
+pub struct FeeModificationRequest {
+    name: String,
+    apartment_id: ApartmentId,
+    paid: bool,
+}
+
+impl Database {
+    /// Add fee records to the database
+    ///
+    /// # Errors
+    ///
+    /// Will return an error if any of the underlying SQLite calls fail
+    ///
+    /// # Panics
+    ///
+    /// Will cause a panic if all writes succeed but committing them fail
+    pub async fn add_fee(&self, request: FeeAdditionRequest) -> Result<(), DatabaseError> {
+        const QUERY: &str = "insert into Fees
+            (amount, paid, optional, due_on, type_id, apartment_id) values
+            (?     , ?   , ?       , ?     , ?      , ?           );";
+        let mut database = self.connection.lock().await;
+        let apartment_ids = get_all_apartment_ids(&database)?;
+
+        let apartment_ids = match request.for_apartments {
+            Some(ids) if ids.iter().all(|id| apartment_ids.contains(id)) => deduplicate(ids),
+            Some(_) => Err(DatabaseError::NoRowsAltered)?,
+            None => apartment_ids,
+        };
+
+        if apartment_ids.is_empty() {
+            Err(DatabaseError::NoRowsAltered)?;
+        }
+
+        let type_id = add_fee_type(&database, &request.name)?;
+
+        let transaction = database.transaction().map_err(DatabaseError::from)?;
+        let mut statement = transaction.prepare(QUERY).expect("Invalid SQL");
+
+        for apartment in &apartment_ids {
+            statement.execute(params![
+                request.amount,
+                false,
+                request.optional,
+                request.due_on,
+                type_id,
+                apartment
+            ])?;
+        }
+
+        drop(statement);
+
+        transaction.commit().expect("Unable to commit");
+
+        Ok(())
+    }
+
+    /// Delete fee entries from the database
+    ///
+    /// # Errors
+    ///
+    /// Will return an error if any of the underlying SQLite calls fail
+    pub async fn delete_fees(&self, to_delete: FeeDeletionRequest) -> Result<(), DatabaseError> {
+        const DELETE_FEES: &str = "delete from Fees where type_id = (?);";
+        const DELETE_FEE_TYPE: &str = "delete from FeeTypes where name = ?";
+
+        let database = self.connection.lock().await;
+        let fee_type = get_fee_type(&database, &to_delete.name)?;
+
+        database.execute(DELETE_FEES, [fee_type])?;
+        database.execute(DELETE_FEE_TYPE, [to_delete.name])?;
+
+        Ok(())
+    }
+
+    /// Modify a fee record in the database if and only if its new value is set to `Option::Some`,
+    /// returning the number of fields modified, which differs from the number of rows modified in
+    /// that modifying the same row twice counts as modifying 2 fields
+    ///
+    /// # Errors
+    ///
+    /// Will return an error if any of the underlying SQLite calls fail
+    ///
+    /// # Panics
+    ///
+    /// Will panic if all writes succeeded but committing them fail
+    pub async fn modify_fee(&self, request: FeeModificationRequest) -> Result<(), DatabaseError> {
+        const MODIFY_STATUS: &str =
+            "update Fees set paid = ? where type_id = ? and apartment_id = ?";
+
+        let database = self.connection.lock().await;
+        let type_id = get_fee_type(&database, &request.name)?;
+
+        let modified = database.execute(
+            MODIFY_STATUS,
+            params![request.paid, type_id, request.apartment_id],
+        )?;
+        if modified == 0 {
+            Err(DatabaseError::NoRowsAltered)?;
+        }
+
+        Ok(())
+    }
+
+    /// Get every fee records of an apartment given its ID
+    ///
+    /// # Errors
+    ///
+    /// Will return an error if any underlying calls to sqlite fails
+    #[allow(
+        clippy::missing_panics_doc,
+        reason = "Should only panic with invalid SQL"
+    )]
+    pub async fn get_apartment_fees(
+        &self,
+        apartment_id: ApartmentId,
+    ) -> Result<Vec<Fee>, DatabaseError> {
+        const QUERY: &str = "
+            select
+                amount,
+                paid,
+                optional,
+                FeeTypes.name,
+                created_at,
+                due_on
+            from Fees
+            join FeeTypes on FeeTypes.id = Fees.type_id
+            where apartment_id = ?;
+        ";
+
+        let database = self.connection.lock().await;
+        let mut statement = database.prepare(QUERY).expect("Invalid SQL");
+        statement
+            .query_map(params![apartment_id], |row| {
+                Ok(Fee {
+                    amount: row.get(0)?,
+                    paid: row.get(1)?,
+                    optional: row.get(2)?,
+                    name: row.get(3)?,
+                    created_at: row.get(4)?,
+                    due_on: row.get(5)?,
+                })
+            })?
+            .map(|item| item.map_err(DatabaseError::from))
+            .collect()
+    }
+}
+
+fn add_fee_type(connection: &Connection, fee_name: &str) -> Result<FeeTypeId, DatabaseError> {
+    const INSERT_QUERY: &str = "insert into FeeTypes (name) values (?)";
+
+    connection.execute(INSERT_QUERY, [fee_name])?;
+    Ok(get_fee_type(connection, fee_name).expect("Bro I just added it to the database"))
+}
+
+fn get_fee_type(connection: &Connection, fee_name: &str) -> Result<FeeTypeId, DatabaseError> {
+    const QUERY: &str = "select id from FeeTypes where name = ?";
+    connection
+        .query_one(QUERY, [fee_name], |row| row.get(0))
+        .map_err(|_| DatabaseError::NoRowsAltered)
+}
+
+fn deduplicate(input: Vec<i32>) -> Vec<i32> {
+    input
+        .into_iter()
+        .collect::<HashSet<_>>()
+        .into_iter()
+        .collect()
+}
