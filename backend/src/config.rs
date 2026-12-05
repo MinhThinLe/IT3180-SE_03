@@ -15,6 +15,7 @@ use crate::logger::Logger;
 #[derive(Clone, Debug)]
 pub struct ServerConfig {
     pub listen_address: SocketAddr,
+    pub frontend_path: PathBuf,
 }
 
 pub struct Users(Vec<User>);
@@ -52,13 +53,19 @@ impl TryFrom<&Table> for Configuration {
 impl TryFrom<&Table> for ServerConfig {
     type Error = String;
     fn try_from(value: &Table) -> Result<Self, Self::Error> {
-        let listen_adress = get_string(value, "listen_address")
-            .map_err(|reason| format!("`server.listen_address` {reason}"))?;
+        let listen_address = get_string(value, "listen_address")
+            .map_err(|reason| format!("`server.listen_address` {reason}"))?
+            .parse()
+            .map_err(|err| format!("Could not parse `server.listen_address` due to {err}"))?;
+
+        let frontend_path = get_string(value, "frontend_path")
+            .map_err(|reason| format!("`server.frontend_path` {reason}"))?
+            .parse()
+            .map_err(|err| format!("Could not parse `server.frontend_path` due to {err}"))?;
 
         Ok(Self {
-            listen_address: listen_adress
-                .parse()
-                .map_err(|err| format!("Could not parse `server.listen_address` due to {err}"))?,
+            listen_address,
+            frontend_path,
         })
     }
 }
@@ -107,7 +114,7 @@ impl Configuration {
 
         let Ok(content) = fs::read_to_string(&config_path).await else {
             error!(
-                "Unable to read config content from {}",
+                "Unable to read config content from {}, either create one at `/etc/bluemoon/config.toml` or supply one with the flag `--config-file`",
                 config_path.display()
             );
             exit(1);
@@ -180,6 +187,7 @@ mod test {
     fn test_server_config_parsing() {
         const SERVER_CONFIG_1: &str = r#"
             listen_address = "0.0.0.0:8080"
+            frontend_path = "path/to/frontend"
         "#;
         const SERVER_CONFIG_2: &str = r#"
         "#;
@@ -190,6 +198,10 @@ mod test {
         assert_eq!(
             config.listen_address,
             SocketAddr::V4(SocketAddrV4::new(Ipv4Addr::UNSPECIFIED, 8080))
+        );
+        assert_eq!(
+            config.frontend_path,
+            PathBuf::from("path/to/frontend")
         );
 
         let table = SERVER_CONFIG_2.parse::<Table>().unwrap();

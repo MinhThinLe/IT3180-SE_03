@@ -1,35 +1,60 @@
-# Backend Bluemoon
+# Bluemoon backend
 
-Backend viết bằng Rust, dùng SQLite. Cài [Rust toolchain](https://rustup.rs/) trước khi chạy.
+## Phát triển
+
+Công cụ sử dụng
+
+LSP: [Rust analyzer](https://rustup.rs)\
+Formatter: [Rustfmt](https://rustup.rs)\
+Linter: [Clippy](https://rustup.rs)
+
+## Hướng dẫn chạy
+
+Bước 0: Cài đặt Rust toolchain tại [rustup](https://rustup.rs/)
+Bước 0.5: Cài đặt SQLite (nếu bạn không dùng Windows)
+Bước 1: `cargo run` (sẽ lỗi do không có tệp cấu hình, đọc tiếp để biết cách tạo nó)
+Bước 2: Lợi nhuận
+
+## Hướng dẫn cấu hình 
+
+Bước 0: Tạo 1 file bất kỳ có (hoặc không có, chỉ giúp cho editor của bạn có thể tô màu cú pháp) đuôi .toml có cấu trúc sau.
 
 Từ thư mục gốc của dự án, tạo file `backend/config.local.toml` với nội dung sau. Thay giá trị trong dấu `<...>` bằng mã băm của mật khẩu bạn chọn theo [hướng dẫn tạo tài khoản](docs/authentication-guide.md):
 
 ```toml
 [server]
-listen_address = "127.0.0.1:3030"
+listen_address = "0.0.0.0:3030" # Địa chỉ:cổng
+frontend_path = "./path/to/frontend/dir" # Đường dẫn đến thư mục chứa tài nguyên frontend
 
 [database]
-path = "./bluemoon.db"
+path = "./bluemoon.db" # Đường dẫn đến cơ sở dữ liệu, sẽ được tự động tạo
 
 [users]
-admin = "<SHA-256 của mật khẩu, mã hóa Base64>"
+# Tùy chọn, tuy nhiên, nếu cơ sở dữ liệu không chứa người dùng nào (chạy lần đầu), bạn sẽ không có cách nào truy cập vào dịch vụ.
+admin = "hashed, trust" # Mật khẩu đã băm bằng SHA256 và mã hóa với Base64, đọc tiếp để biết cách khởi tạo giá trị này.
 ```
 
-Sau đó chạy:
+Để có giá trị mật khẩu đã hash, liên hệ tài liệu [sau](docs/authentication-guide.md)\
+TLDR:
 
-```bash
-cd backend
-cargo run -- --config-file config.local.toml
+Linux:
+```sh
+printf "password" | openssl sha256 -binary | base64 -
 ```
 
-Đường dẫn database tương đối được tính từ thư mục đang chạy lệnh, trong ví dụ là `backend`. Backend sẽ tạo file SQLite nếu chưa có, nhưng database mới chưa có căn hộ hoặc khoản thu để demo. Hãy dùng database demo đã chuẩn bị hoặc nhập dữ liệu phù hợp trước buổi trình bày. Giữ file cấu hình local và file SQLite chứa dữ liệu riêng ở máy của bạn. Xem thêm [chi tiết cấu hình](../docs/server-configuration.md).
+Windows:
+```powershell
+$demoPassword = "password"
+$sha256 = [Security.Cryptography.SHA256]::Create()
+[Convert]::ToBase64String($sha256.ComputeHash([Text.Encoding]::UTF8.GetBytes($demoPassword)))
+```
 
-Giữ terminal backend đang chạy, rồi mở terminal khác để [chạy frontend](../frontend/RUN.md). Vite chuyển tiếp `/api` tới `127.0.0.1:3030`.
+Thay `password` bằng mật khẩu của bạn
 
-Kiểm tra backend trong thư mục `backend`:
+---
 
-```bash
-cargo fmt --check
-cargo test
-cargo clippy --all
+Sau khi đã có tệp cấu hình, cung cấp nó cho máy chủ bằng cách viết tệp này vào `/etc/bluemoon/config.toml`. Trường hợp bạn không dùng hệ điều hành tuân theo FHS, hoặc chỉ đơn giản là không muốn phải viết vào cấu hình hệ thống, sử dụng cờ `--config-file`.
+
+```sh
+cargo run -- --config-file (tệp vừa tạo)
 ```

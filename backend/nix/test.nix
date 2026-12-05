@@ -11,6 +11,7 @@ pkgs.testers.runNixOSTest {
                 settings = {
                     server = {
                         listen_address = "0.0.0.0:3030";
+                        frontend_path = "/var/lib/bluemoon/assets/";
                     };
                     database = {
                         path = "/var/lib/bluemoon/test.db3";
