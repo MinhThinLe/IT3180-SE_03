@@ -221,7 +221,7 @@ impl Database {
 fn create_list_users_query(request: &UserListingRequest) -> String {
     const QUERY: &str = "
             select
-                id,
+                Users.id,
                 username,
                 display_name,
                 Roles.name,
@@ -272,7 +272,7 @@ mod test {
 
         let expected = "
             select
-                id,
+                Users.id,
                 username,
                 display_name,
                 Roles.name,
@@ -288,7 +288,7 @@ mod test {
         let query = create_list_users_query(&request);
         let expected = "
             select
-                id,
+                Users.id,
                 username,
                 display_name,
                 Roles.name,
@@ -305,7 +305,7 @@ mod test {
         let query = create_list_users_query(&request);
         let expected = "
             select
-                id,
+                Users.id,
                 username,
                 display_name,
                 Roles.name,
@@ -322,7 +322,7 @@ mod test {
         let query = create_list_users_query(&request);
         let expected = "
             select
-                id,
+                Users.id,
                 username,
                 display_name,
                 Roles.name,
