@@ -1,45 +1,63 @@
 use rusqlite::{Connection, params};
 use serde::Deserialize;
 
-use crate::{ApartmentId, Database, Result, users::UserId};
+use crate::{ApartmentId, Database, Result};
 
 pub type VehicleTypeId = u32;
+pub type VehicleId = u32;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "kebab-case")]
-pub struct VehicleAdditionRequest {
-    apartment: Option<ApartmentId>,
+pub struct Vehicle {
+    #[serde(skip_deserializing)]
+    pub requested_by: Box<str>,
+    pub apartment: Option<ApartmentId>,
+    #[serde(skip_deserializing)]
+    #[allow(
+        dead_code,
+        reason = "For use when implementing `/api/vehicle/requests`"
+    )]
+    id: VehicleId,
     #[serde(rename = "type")]
-    type_name: String,
-    license_plate: Option<String>,
-    brand: Option<String>,
+    type_name: Box<str>,
+    license_plate: Option<Box<str>>,
+    brand: Option<Box<str>>,
     manufactured_year: Option<i32>,
-    #[serde(skip)]
-    pub requested_by: UserId,
+    #[serde(skip_deserializing)]
+    #[allow(
+        dead_code,
+        reason = "For use when implementing `/api/vehicles/{apartment-id}`"
+    )]
+    parking_fee: i64,
 }
 
 impl Database {
-    pub async fn request_vehicle_addition(&self, request: VehicleAdditionRequest) -> Result<()> {
+    pub async fn request_vehicle_addition(&self, request: Vehicle) -> Result<()> {
         const QUERY: &str = "
             insert into Vehicles
-            (license_plate, brand, manufactured_year, requested_by, apartment_id, type_id) values
-            (?            , ?    , ?                , ?           , ?           , ?      );
+            (license_plate, brand, manufactured_year, apartment_id, requested_by,  type_id, approved) values
+            (?            , ?    , ?                , ?           , ?           , ?      , ?       );
             ";
+
+        let requested_user = self.get_user(&request.requested_by).await?;
+        let requested_by = requested_user.id;
+        let approved = matches!(requested_user.role.as_str(), "admin");
 
         let database = self.connection.lock().await;
         let type_id = get_vehicle_type_id(&database, &request.type_name)?;
 
-        database.execute(
+        dbg!(database.execute(
             QUERY,
             params![
                 request.license_plate,
                 request.brand,
                 request.manufactured_year,
-                request.requested_by,
                 request.apartment,
-                type_id
+                requested_by,
+                type_id,
+                approved,
             ],
-        )?;
+        ))?;
 
         Ok(())
     }

@@ -51,6 +51,7 @@ impl Server {
             .or(self.clone().resident_handles())
             .or(self.clone().vehicle_handles())
             .or(self.clone().process_authentication())
+            .or(self.clone().request_authentication())
             .or(self.frontend_elements())
     }
 
@@ -73,6 +74,20 @@ impl Server {
                     .users
                     .process_authentication_handle(item, server.database)
             })
+    }
+
+    fn request_authentication(
+        self,
+    ) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
+        self.inject().and_then(Self::request_authentication_handle)
+    }
+
+    async fn request_authentication_handle(self) -> Result<impl Reply, Rejection> {
+        let reply_content = html("SIGN IN");
+        let reply = with_status(reply_content, StatusCode::UNAUTHORIZED);
+        let reply = with_header(reply, "WWW-Authenticate", "Basic, charset=\"UTF-8\"");
+
+        ready(Ok(reply)).await
     }
 
     pub fn privilege(self) -> impl Filter<Extract = (PrivilegeLevel,), Error = Rejection> + Clone {
@@ -120,7 +135,6 @@ pub async fn handle_rejection(err: Rejection) -> Result<impl Reply, Rejection> {
 }
 
 fn handle_database_error(db_err: &DatabaseError) -> WithStatus<Html<&'static str>> {
-    error!("{db_err:?}");
     let (code, message) = match db_err {
         DatabaseError::NoRowsAltered => (StatusCode::NOT_FOUND, "No rows changed"),
         DatabaseError::ConstraintViolation => (StatusCode::BAD_REQUEST, "Invalid input supplied"),
