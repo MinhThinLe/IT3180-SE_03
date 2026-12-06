@@ -68,3 +68,16 @@ if [ $? != 0 ]; then
     echo Deleting a vehicle failed
     exit 1
 fi
+
+curl -f localhost:3030/api/vehicle/request/approve \
+    --cookie "$cookie" \
+    --header "Content-Type: application/json" \
+    --data '{
+        "id": 1,
+        "approve": false
+    }'
+
+if [ $? == 0 ]; then
+    echo Deleting a vehicle twice should fail
+    exit 1
+fi
