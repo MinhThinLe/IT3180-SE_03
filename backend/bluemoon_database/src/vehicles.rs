@@ -116,14 +116,16 @@ impl Database {
     }
 
     pub async fn approve_vehicle(&self, vehicle: VehicleApprovalRequest) -> Result<()> {
-        const QUERY: &str = "
-            update Vehicles set approved = ? where id = ?;
-        ";
-        let rows_changed = self
-            .connection
-            .lock()
-            .await
-            .execute(QUERY, params![vehicle.approve, vehicle.id])?;
+        const APPROVE_QUERY: &str = "update Vehicles set approved = true where id = ?;";
+        const DELETE_QUERY: &str = " delete from Vehicles                where id = ?;";
+
+        let query = if vehicle.approve {
+            APPROVE_QUERY
+        } else {
+            DELETE_QUERY
+        };
+
+        let rows_changed = self.connection.lock().await.execute(query, [vehicle.id])?;
 
         (rows_changed != 0).ok_or(DatabaseError::NoRowsAltered)?;
 
