@@ -8,17 +8,33 @@ Bố cục thích ứng với desktop, tablet và điện thoại. Các trạng 
 
 ## Công nghệ và cấu trúc
 
-Frontend sử dụng HTML, CSS và JavaScript thuần, không cần React, Vite hoặc thư viện npm runtime.
+Frontend sử dụng HTML, CSS và JavaScript thuần, không sử dụng React hoặc Vite.
 
 ```text
 frontend/
-├── index.html       # Điểm vào ứng dụng
-├── build.mjs        # Tạo bản frontend tĩnh trong backend/static
+├── index.html
+├── build.mjs
+├── eslint.config.js
+├── .prettierrc.json
+├── tests/
+│   └── api.test.js
 └── src/
-    ├── api.js       # Gọi API cùng origin và xử lý cookie phiên/lỗi HTTP
-    ├── main.js      # Điều hướng, giao diện, trạng thái và tương tác
-    └── styles.css   # Kiểu giao diện responsive
+    ├── api.js
+    ├── main.js
+    └── styles.css
 ```
+
+## Công cụ phát triển
+
+- **ESLint 10.x** (`eslint` từ `10.16.0`): linter cho JavaScript.
+- **`@eslint/js` 10.x** (từ `10.0.1`): cung cấp cấu hình JavaScript khuyến nghị cho ESLint.
+- **Prettier 3:** formatter và format checker.
+- **Node.js Test Runner (`node:test`):** test runner cho unit test.
+- **Minifier:** chưa sử dụng; đây là thành phần tùy chọn và không cần thiết với cách build sao chép file tĩnh hiện tại.
+
+ESLint 10 sử dụng Flat Config và không còn hỗ trợ `.eslintrc`. Dự án đã có `eslint.config.js` theo định dạng Flat Config.
+
+Node.js cần đáp ứng một trong các điều kiện: `20.19.0+` trên nhánh 20.x, `22.13.0+` trên nhánh 22.x hoặc `24.0.0+`. Node.js 21.x và 23.x không nằm trong các phiên bản được ESLint 10 hỗ trợ.
 
 ## Nguyên tắc tích hợp
 
@@ -28,10 +44,16 @@ frontend/
 - Dữ liệu khoản thu được truy vấn theo căn hộ đang chọn. Không tải toàn bộ khoản thu của tòa nhà chỉ để dựng một danh sách tổng hợp; số liệu thống kê tổng hợp có thể được kết nối với API riêng khi backend cung cấp.
 - Tài khoản cư dân cần có liên kết `belongs-to` tới hồ sơ cư dân hợp lệ để backend tra cứu căn hộ. Khi tạo tài khoản cư dân, giao diện yêu cầu mã hồ sơ cư dân có sẵn.
 
-## Build
+## Các lệnh npm
 
-Chạy
-- `npm.cmd run build` nếu bạn dùng Windows
-- `npm run build` nếu bạn dùng bất cứ hệ điều hành nào tốt hơn
+Chạy trong thư mục `frontend`:
 
-Kết quả build có thể được tìm thấy tại `dist`.
+- `npm install`: cài/cập nhật dependency phát triển và lockfile.
+- `npm ci`: cài dependency đúng theo `package-lock.json` đã commit.
+- `npm run lint`: kiểm tra mã nguồn bằng ESLint.
+- `npm run format`: định dạng mã bằng Prettier.
+- `npm run format:check`: kiểm tra định dạng mà không sửa file.
+- `npm test`: chạy unit test bằng `node:test`.
+- `npm run build`: sao chép frontend vào `dist/`.
+
+Trên Windows có thể dùng các lệnh `npm.cmd` tương ứng.
