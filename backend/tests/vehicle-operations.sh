@@ -56,7 +56,7 @@ if [ "$vehicles" != '{"requests":[]}' ]; then
     exit 1
 fi
 
-curl -f localhost:3030/api/vehicle/approve \
+curl -f localhost:3030/api/vehicle/request/approve \
     --cookie "$cookie" \
     --header "Content-Type: application/json" \
     --data '{
@@ -64,7 +64,7 @@ curl -f localhost:3030/api/vehicle/approve \
         "approve": false
     }'
 
-if [ $? != 0 ];
+if [ $? != 0 ]; then
     echo Deleting a vehicle failed
     exit 1
 fi
