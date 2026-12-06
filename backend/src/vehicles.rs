@@ -6,7 +6,7 @@ use warp::{Filter, path};
 use serde_json::json;
 
 use bluemoon_authentication::{AuthenticationError, AuthenticationToken, PrivilegeLevel};
-use bluemoon_database::{Vehicle, VehicleAdditionRequest};
+use bluemoon_database::{Vehicle, VehicleAdditionRequest, VehicleApprovalRequest};
 
 use crate::server::{API_ROOT_URL, Server, auth_token, handle_rejection};
 
@@ -16,6 +16,7 @@ impl Server {
     ) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
         self.clone()
             .vehicle_addition()
+            .or(self.clone().approve_vehicle())
             .or(self.list_vehicle_requests())
     }
 
@@ -40,6 +41,16 @@ impl Server {
             .and(self.privilege())
             .and_then(Self::list_vehicle_requests_handle)
             .recover(handle_rejection)
+    }
+
+    fn approve_vehicle(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
+        method::post()
+            .and(path(API_ROOT_URL))
+            .and(path!("vehicle" / "request" / "approve"))
+            .and(self.clone().inject())
+            .and(self.privilege())
+            .and(warp::body::json::<VehicleApprovalRequest>())
+            .and_then(Self::approve_vehicle_handle)
     }
 
     async fn vehicle_addition_handle(
@@ -73,5 +84,19 @@ impl Server {
 
         let vehicle_requests = self.database.list_vehicle_requests().await?;
         Ok(json(&json!({ "requests": vehicle_requests})))
+    }
+
+    async fn approve_vehicle_handle(
+        self,
+        privilege: PrivilegeLevel,
+        request: VehicleApprovalRequest,
+    ) -> Result<impl Reply, Rejection> {
+        if privilege != PrivilegeLevel::Admin {
+            Err(AuthenticationError::UnderAuthenticated)?;
+        }
+
+        self.database.approve_vehicle(request).await?;
+
+        Ok("Approve OK")
     }
 }

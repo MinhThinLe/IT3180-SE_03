@@ -16,6 +16,12 @@ pub struct VehicleAdditionRequest {
     pub vehicle: Vehicle,
 }
 
+#[derive(Deserialize)]
+pub struct VehicleApprovalRequest {
+    id: VehicleId,
+    approve: bool,
+}
+
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub struct Vehicle {
@@ -107,6 +113,21 @@ impl Database {
             })?
             .map(|item| item.map_err(DatabaseError::from))
             .collect::<Result<Vec<VehicleAdditionRequest>>>()
+    }
+
+    pub async fn approve_vehicle(&self, vehicle: VehicleApprovalRequest) -> Result<()> {
+        const QUERY: &str = "
+            update Vehicles set approved = ? where id = ?;
+        ";
+        let rows_changed = self
+            .connection
+            .lock()
+            .await
+            .execute(QUERY, params![vehicle.approve, vehicle.id])?;
+
+        (rows_changed != 0).ok_or(DatabaseError::NoRowsAltered)?;
+
+        Ok(())
     }
 }
 
