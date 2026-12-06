@@ -6,7 +6,7 @@ use warp::{Filter, path};
 use serde_json::json;
 
 use bluemoon_authentication::{AuthenticationError, AuthenticationToken, PrivilegeLevel};
-use bluemoon_database::Vehicle;
+use bluemoon_database::{Vehicle, VehicleAdditionRequest, VehicleApprovalRequest};
 
 use crate::server::{API_ROOT_URL, Server, auth_token, handle_rejection};
 
@@ -16,6 +16,7 @@ impl Server {
     ) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
         self.clone()
             .vehicle_addition()
+            .or(self.clone().approve_vehicle())
             .or(self.list_vehicle_requests())
     }
 
@@ -42,17 +43,30 @@ impl Server {
             .recover(handle_rejection)
     }
 
+    fn approve_vehicle(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
+        method::post()
+            .and(path(API_ROOT_URL))
+            .and(path!("vehicle" / "request" / "approve"))
+            .and(self.clone().inject())
+            .and(self.privilege())
+            .and(warp::body::json::<VehicleApprovalRequest>())
+            .and_then(Self::approve_vehicle_handle)
+    }
+
     async fn vehicle_addition_handle(
         self,
         auth_token: AuthenticationToken,
-        mut request: Vehicle,
+        vehicle: Vehicle,
     ) -> Result<impl Reply, Rejection> {
         let privilege = self.users.authenticated_as(&auth_token).await?;
         if privilege != PrivilegeLevel::Admin && privilege != PrivilegeLevel::Resident {
             Err(AuthenticationError::UnderAuthenticated)?;
         }
 
-        request.requested_by = self.users.get_username_of(&auth_token).await?;
+        let request = VehicleAdditionRequest {
+            requested_by: self.users.get_username_of(&auth_token).await?,
+            vehicle,
+        };
 
         self.database.request_vehicle_addition(request).await?;
 
@@ -69,5 +83,19 @@ impl Server {
 
         let vehicle_requests = self.database.list_vehicle_requests().await?;
         Ok(json(&json!({ "requests": vehicle_requests})))
+    }
+
+    async fn approve_vehicle_handle(
+        self,
+        privilege: PrivilegeLevel,
+        request: VehicleApprovalRequest,
+    ) -> Result<impl Reply, Rejection> {
+        if privilege != PrivilegeLevel::Admin {
+            Err(AuthenticationError::UnderAuthenticated)?;
+        }
+
+        self.database.approve_vehicle(request).await?;
+
+        Ok("Approve OK")
     }
 }

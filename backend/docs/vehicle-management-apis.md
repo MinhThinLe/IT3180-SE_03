@@ -10,9 +10,8 @@ Tất cả các ký pháp sắp được sử dụng đã được mô tả tron
 | ---------- | ----------------------------------------------------------------- | ------------ | ---------------------------------------- |
 | ✅         | [`api/vehicle/request/new`](#Tạo-yêu-cầu-thêm-phương-tiện)        | `POST`       | Tạo yêu cầu thêm một phương tiện         |
 | ✅         | [`api/vehicle/requests/`](#Liệt-yêu-cầu-thêm-phương-tiện)         | `GET`        | Liệt kê các yêu cầu thêm phương tiện     |
-| ❌         | [`api/vehicle/request/{id}`](#Phê-duyệt-yêu-cầu-thêm-phương-tiện) | `POST`       | Phê duyệt yêu cầu thêm phương tiện       |
+| ✅         | [`api/vehicle/request/{id}`](#Phê-duyệt-yêu-cầu-thêm-phương-tiện) | `POST`       | Phê duyệt yêu cầu thêm phương tiện       |
 | ❌         | [`api/vehicle/{apartment-id}`](#Lấy-danh-sách-phương-tiện)        | `GET`        | Lấy danh sách phương tiện của một căn hộ |
-| ❌         | [`api/vehicle/delete`](#Xóa-phương-tiện)                          | `DELETE`     | Xóa một phương tiện                      |
 
 # Tạo yêu cầu thêm phương tiện
 
@@ -85,17 +84,18 @@ Request: {
 
 ## Yêu cầu
 
-| Trường       | Thông tin                   |
-| ------------ | --------------------------- |
-| Mức xác thực | `Admin`                     |
-| Phương thức  | `POST`                      |
-| Endpoint     | `/api/vehicle/request/{id}` |
+| Trường       | Thông tin                      |
+| ------------ | ------------------------------ |
+| Mức xác thực | `Admin`                        |
+| Phương thức  | `POST`                         |
+| Endpoint     | `/api/vehicle/request/approve` |
 
 ## Thân yêu cầu
 
-| Trường    | Kiểu dữ liệu | Ghi chú |
-| --------- | ------------ | ------- |
-| `approve` | `bool`       |         |
+| Trường    | Kiểu dữ liệu | Ghi chú               |
+| --------- | ------------ | --------------------- |
+| `id`      | `integer`    | id phương tiện hợp lệ |
+| `approve` | `bool`       |                       |
 
 ## Thất bại
 
@@ -143,29 +143,3 @@ Vehicle: {
 | Trường   | Kiểu dữ liệu  |
 | -------- | ------------- |
 | vehicles | \[`Vehicle`\] |
-
-# Xóa phương tiện
-
-## Yêu cầu
-
-| Trường       | Thông tin             |
-| ------------ | --------------------- |
-| Mức xác thực | `Admin`               |
-| Phương thức  | `DELETE`              |
-| Endpoint     | `/api/vehicle/delete` |
-
-## Thân yêu cầu
-
-| Trường | Kiểu dữ liệu | Ghi chú               |
-| ------ | ------------ | --------------------- |
-| `id`   | `integer`    | ID phương tiện hợp lệ |
-
-## Thất bại
-
-| Lý do thất bại     | Phản hồi |
-| ------------------ | -------- |
-| `id` không tồn tại | HTTP 404 |
-
-## Thân phản hồi
-
-Không sử dụng
