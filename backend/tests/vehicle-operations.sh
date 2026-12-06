@@ -55,3 +55,16 @@ if [ "$vehicles" != '{"requests":[]}' ]; then
     echo Vehicle requests added by an admin should be approved automatically
     exit 1
 fi
+
+curl -f localhost:3030/api/vehicle/approve \
+    --cookie "$cookie" \
+    --header "Content-Type: application/json" \
+    --data '{
+        "id": 1,
+        "approve": false
+    }'
+
+if [ $? != 0 ];
+    echo Deleting a vehicle failed
+    exit 1
+fi

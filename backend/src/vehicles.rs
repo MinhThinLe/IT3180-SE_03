@@ -66,7 +66,6 @@ impl Server {
         let request = VehicleAdditionRequest {
             requested_by: self.users.get_username_of(&auth_token).await?,
             vehicle,
-            id: u32::default(),
         };
 
         self.database.request_vehicle_addition(request).await?;

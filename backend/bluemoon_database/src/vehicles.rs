@@ -9,8 +9,6 @@ pub type VehicleId = u32;
 #[derive(Deserialize, Serialize)]
 #[serde(rename_all = "kebab-case")]
 pub struct VehicleAdditionRequest {
-    #[serde(skip_deserializing)]
-    pub id: VehicleId,
     pub requested_by: Box<str>,
     #[serde(flatten)]
     pub vehicle: Vehicle,
@@ -25,6 +23,8 @@ pub struct VehicleApprovalRequest {
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub struct Vehicle {
+    #[serde(skip_deserializing)]
+    pub id: VehicleId,
     apartment: ApartmentId,
     #[serde(rename = "type")]
     type_name: Box<str>,
@@ -101,8 +101,8 @@ impl Database {
             .query_map((), |row| {
                 Ok(VehicleAdditionRequest {
                     requested_by: row.get(0)?,
-                    id: row.get(1)?,
                     vehicle: Vehicle {
+                        id: row.get(1)?,
                         apartment: row.get(2)?,
                         brand: row.get(3)?,
                         license_plate: row.get(4)?,
@@ -115,6 +115,14 @@ impl Database {
             .collect::<Result<Vec<VehicleAdditionRequest>>>()
     }
 
+    /// "Approves" a vehicle addition request, if `VehicleApprovalRequest.approve` is set to true,
+    /// the coressponding vehicle's approval status will be set to true. Otherwise, it will be
+    /// deleted from the database, this kinda doubles as a deletion method for vehicles.
+    ///
+    /// # Errors
+    ///
+    /// Will return a `DatabaseError` if any of the underlying SQLite calls fail. Mostly if the
+    /// associsated id isn't found in the database.
     pub async fn approve_vehicle(&self, vehicle: VehicleApprovalRequest) -> Result<()> {
         const APPROVE_QUERY: &str = "update Vehicles set approved = true where id = ?;";
         const DELETE_QUERY: &str = " delete from Vehicles                where id = ?;";
