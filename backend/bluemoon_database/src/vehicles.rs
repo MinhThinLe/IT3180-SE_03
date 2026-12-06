@@ -65,6 +65,13 @@ impl Database {
         Ok(())
     }
 
+    /// Lists every vehicle addition requests. Under the hood, this just lists every Vehicle record
+    /// that has its `approved` field set to false
+    ///
+    /// # Errors
+    ///
+    /// Will return a `DatabaseError` if any of the underlying SQLite calls fail, though I'm not
+    /// sure this could fail in normal working conditions
     pub async fn list_vehicle_requests(&self) -> Result<Vec<Vehicle>> {
         const QUERY: &str = "
             select
