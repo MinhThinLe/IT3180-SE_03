@@ -49,3 +49,9 @@ if [ $? == 0 ]; then
     echo Adding a vehicle type that doesnt exist should fail
     exit 1
 fi
+
+vehicles=$(curl -f localhost:3030/api/vehicle/requests --cookie "$cookie")
+if [ "$vehicles" != '{"requests":[]}' ]; then
+    echo Vehicle requests added by an admin should be approved automatically
+    exit 1
+fi

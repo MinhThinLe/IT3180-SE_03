@@ -1,15 +1,6 @@
-session_token=$(
-    curl localhost:3030 \
-        -H "Authorization: Basic YWRtaW46cGFzc3dvcmQK" \
-        -i 2> /dev/null | grep "Session-Token"
-    )
+. $1
 
-if [[ $session_token == "" ]]; then
-    echo Server down
-    exit 1
-fi
-
-admin_cookie=$(echo $session_token | sed "s/set-cookie: //" | tr -d '[:space:]')
+admin_cookie=$(sign-in "admin:password")
 
 curl -f localhost:3030/api/user/new \
     --cookie "$admin_cookie" \
@@ -27,25 +18,7 @@ if [ $? != 0 ]; then
     exit 1
 fi
 
-credential=$(echo "John:password123" | base64 -)
-
-session_token=$(
-    curl localhost:3030 \
-        -H "Authorization: Basic $credential" \
-        -i 2> /dev/null | grep "Session-Token"
-    )
-
-if [ $? != 0 ]; then
-    echo Failed to sign in with the new account
-    exit 1
-fi
-
-if [[ $session_token == "" ]]; then
-    echo Server down
-    exit 1
-fi
-
-cookie=$(echo $session_token | sed "s/set-cookie: //" | tr -d '[:space:]')
+cookie=$(sign-in "John:password123")
 
 role=$(curl -f localhost:3030/api/role \
     --cookie $cookie 2> /dev/null)
@@ -86,3 +59,5 @@ if [ $? == 0 ]; then
     echo User was deleted, cookie should be invalidated
     exit 1
 fi
+
+
