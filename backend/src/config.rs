@@ -86,6 +86,7 @@ impl TryFrom<&Table> for Users {
                         role: "admin".to_string(),
                         belongs_to: None,
                         salt: String::new(),
+                        id: u32::default(),
                     })
                 })
                 .collect(),
