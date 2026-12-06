@@ -15,4 +15,4 @@ pub use database::{Database, DatabaseConfig, DatabaseError};
 pub use fees::{FeeAdditionRequest, FeeDeletionRequest, FeeModificationRequest};
 pub use residents::{Resident, ResidentId};
 pub use users::{User, UserAdditionRequest, UserDeletetionRequest, UserListingRequest};
-pub use vehicles::Vehicle;
+pub use vehicles::{Vehicle, VehicleAdditionRequest};

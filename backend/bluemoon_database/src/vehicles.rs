@@ -8,23 +8,23 @@ pub type VehicleId = u32;
 
 #[derive(Deserialize, Serialize)]
 #[serde(rename_all = "kebab-case")]
-pub struct Vehicle {
+pub struct VehicleAdditionRequest {
     #[serde(skip_deserializing)]
+    pub id: VehicleId,
     pub requested_by: Box<str>,
-    pub apartment: Option<ApartmentId>,
-    #[serde(skip_deserializing)]
-    id: VehicleId,
+    #[serde(flatten)]
+    pub vehicle: Vehicle,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub struct Vehicle {
+    apartment: ApartmentId,
     #[serde(rename = "type")]
     type_name: Box<str>,
     license_plate: Option<Box<str>>,
     brand: Option<Box<str>>,
-    manufactured_year: Option<i32>,
-    #[serde(skip_deserializing)]
-    #[allow(
-        dead_code,
-        reason = "For use when implementing `/api/vehicles/{apartment-id}`"
-    )]
-    parking_fee: Option<i64>,
+    manufactured_year: Option<u32>,
 }
 
 impl Database {
@@ -35,7 +35,7 @@ impl Database {
     ///
     /// Will return an error if any of the underlying SQLite calls fail (mostly due to constraints
     /// violation)
-    pub async fn request_vehicle_addition(&self, request: Vehicle) -> Result<()> {
+    pub async fn request_vehicle_addition(&self, request: VehicleAdditionRequest) -> Result<()> {
         const QUERY: &str = "
             insert into Vehicles
             (license_plate, brand, manufactured_year, apartment_id, requested_by,  type_id, approved) values
@@ -47,15 +47,15 @@ impl Database {
         let approved = matches!(requested_user.role.as_str(), "admin");
 
         let database = self.connection.lock().await;
-        let type_id = get_vehicle_type_id(&database, &request.type_name)?;
+        let type_id = get_vehicle_type_id(&database, &request.vehicle.type_name)?;
 
         database.execute(
             QUERY,
             params![
-                request.license_plate,
-                request.brand,
-                request.manufactured_year,
-                request.apartment,
+                request.vehicle.license_plate,
+                request.vehicle.brand,
+                request.vehicle.manufactured_year,
+                request.vehicle.apartment,
                 requested_by,
                 type_id,
                 approved,
@@ -72,16 +72,16 @@ impl Database {
     ///
     /// Will return a `DatabaseError` if any of the underlying SQLite calls fail, though I'm not
     /// sure this could fail in normal working conditions
-    pub async fn list_vehicle_requests(&self) -> Result<Vec<Vehicle>> {
+    pub async fn list_vehicle_requests(&self) -> Result<Vec<VehicleAdditionRequest>> {
         const QUERY: &str = "
             select
-                Vehicles.id,
                 Users.display_name as requested_by,
-                VehicleTypes.name as type,
+                Vehicles.id,
+                apartment_id,
                 brand,
                 license_plate,
                 manufactured_year,
-                apartment_id
+                VehicleTypes.name as type
             from Vehicles
             join Users on Users.id = Vehicles.requested_by
             join VehicleTypes on type_id = VehicleTypes.id
@@ -93,19 +93,20 @@ impl Database {
             .await
             .prepare(QUERY)?
             .query_map((), |row| {
-                Ok(Vehicle {
-                    id: row.get(0)?,
-                    requested_by: row.get(1)?,
-                    type_name: row.get(2)?,
-                    brand: row.get(3)?,
-                    license_plate: row.get(4)?,
-                    manufactured_year: row.get(5)?,
-                    apartment: row.get(6)?,
-                    parking_fee: None,
+                Ok(VehicleAdditionRequest {
+                    requested_by: row.get(0)?,
+                    id: row.get(1)?,
+                    vehicle: Vehicle {
+                        apartment: row.get(2)?,
+                        brand: row.get(3)?,
+                        license_plate: row.get(4)?,
+                        manufactured_year: row.get(5)?,
+                        type_name: row.get(6)?,
+                    },
                 })
             })?
             .map(|item| item.map_err(DatabaseError::from))
-            .collect::<Result<Vec<Vehicle>>>()
+            .collect::<Result<Vec<VehicleAdditionRequest>>>()
     }
 }
 

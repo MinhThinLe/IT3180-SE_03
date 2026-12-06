@@ -6,7 +6,7 @@ use warp::{Filter, path};
 use serde_json::json;
 
 use bluemoon_authentication::{AuthenticationError, AuthenticationToken, PrivilegeLevel};
-use bluemoon_database::Vehicle;
+use bluemoon_database::{Vehicle, VehicleAdditionRequest};
 
 use crate::server::{API_ROOT_URL, Server, auth_token, handle_rejection};
 
@@ -45,14 +45,18 @@ impl Server {
     async fn vehicle_addition_handle(
         self,
         auth_token: AuthenticationToken,
-        mut request: Vehicle,
+        vehicle: Vehicle,
     ) -> Result<impl Reply, Rejection> {
         let privilege = self.users.authenticated_as(&auth_token).await?;
         if privilege != PrivilegeLevel::Admin && privilege != PrivilegeLevel::Resident {
             Err(AuthenticationError::UnderAuthenticated)?;
         }
 
-        request.requested_by = self.users.get_username_of(&auth_token).await?;
+        let request = VehicleAdditionRequest {
+            requested_by: self.users.get_username_of(&auth_token).await?,
+            vehicle,
+            id: u32::default(),
+        };
 
         self.database.request_vehicle_addition(request).await?;
 
