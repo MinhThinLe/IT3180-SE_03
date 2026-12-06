@@ -1,22 +1,18 @@
 use rusqlite::{Connection, params};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
-use crate::{ApartmentId, Database, Result};
+use crate::{ApartmentId, Database, DatabaseError, Result};
 
 pub type VehicleTypeId = u32;
 pub type VehicleId = u32;
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Serialize)]
 #[serde(rename_all = "kebab-case")]
 pub struct Vehicle {
     #[serde(skip_deserializing)]
     pub requested_by: Box<str>,
     pub apartment: Option<ApartmentId>,
     #[serde(skip_deserializing)]
-    #[allow(
-        dead_code,
-        reason = "For use when implementing `/api/vehicle/requests`"
-    )]
     id: VehicleId,
     #[serde(rename = "type")]
     type_name: Box<str>,
@@ -28,7 +24,7 @@ pub struct Vehicle {
         dead_code,
         reason = "For use when implementing `/api/vehicles/{apartment-id}`"
     )]
-    parking_fee: i64,
+    parking_fee: Option<i64>,
 }
 
 impl Database {
@@ -67,6 +63,49 @@ impl Database {
         )?;
 
         Ok(())
+    }
+
+    /// Lists every vehicle addition requests. Under the hood, this just lists every Vehicle record
+    /// that has its `approved` field set to false
+    ///
+    /// # Errors
+    ///
+    /// Will return a `DatabaseError` if any of the underlying SQLite calls fail, though I'm not
+    /// sure this could fail in normal working conditions
+    pub async fn list_vehicle_requests(&self) -> Result<Vec<Vehicle>> {
+        const QUERY: &str = "
+            select
+                Vehicles.id,
+                Users.display_name as requested_by,
+                VehicleTypes.name as type,
+                brand,
+                license_plate,
+                manufactured_year,
+                apartment_id
+            from Vehicles
+            join Users on Users.id = Vehicles.requested_by
+            join VehicleTypes on type_id = VehicleTypes.id
+            where approved = false;
+        ";
+
+        self.connection
+            .lock()
+            .await
+            .prepare(QUERY)?
+            .query_map((), |row| {
+                Ok(Vehicle {
+                    id: row.get(0)?,
+                    requested_by: row.get(1)?,
+                    type_name: row.get(2)?,
+                    brand: row.get(3)?,
+                    license_plate: row.get(4)?,
+                    manufactured_year: row.get(5)?,
+                    apartment: row.get(6)?,
+                    parking_fee: None,
+                })
+            })?
+            .map(|item| item.map_err(DatabaseError::from))
+            .collect::<Result<Vec<Vehicle>>>()
     }
 }
 
