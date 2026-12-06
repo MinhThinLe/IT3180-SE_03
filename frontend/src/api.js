@@ -15,7 +15,11 @@ async function readPayload(response) {
   if (!text) return null
   const contentType = response.headers.get('content-type') || ''
   if (contentType.includes('application/json')) {
-    try { return JSON.parse(text) } catch { return text }
+    try {
+      return JSON.parse(text)
+    } catch {
+      return text
+    }
   }
   return text
 }
@@ -47,9 +51,13 @@ export async function apiRequest(path, { method = 'GET', body, headers = {} } = 
       404: 'Không tìm thấy dữ liệu yêu cầu.',
       409: 'Tên đăng nhập hoặc dữ liệu đã tồn tại.',
     }
-    const message = typeof payload === 'string' && payload.trim()
-      ? payload.trim()
-      : payload?.message || payload?.error?.message || fallback[response.status] || `Yêu cầu thất bại (${response.status}).`
+    const message =
+      typeof payload === 'string' && payload.trim()
+        ? payload.trim()
+        : payload?.message ||
+          payload?.error?.message ||
+          fallback[response.status] ||
+          `Yêu cầu thất bại (${response.status}).`
     if (response.status === 401) window.dispatchEvent(new Event('bluemoon:unauthorized'))
     throw new ApiError(message, response.status, payload)
   }
@@ -76,14 +84,17 @@ export const api = {
   role: () => apiRequest('/role'),
   roles: () => apiRequest('/roles').then((data) => data?.roles || []),
   logout: () => apiRequest('/logout', { method: 'POST' }),
-  apartments: (floor) => apiRequest(`/apartments/${Number(floor)}`).then((data) => data?.apartments || []),
-  apartmentFees: (apartmentId) => apiRequest(`/apartment/${Number(apartmentId)}/fee`).then((data) => data?.fees || []),
+  apartments: (floor) =>
+    apiRequest(`/apartments/${Number(floor)}`).then((data) => data?.apartments || []),
+  apartmentFees: (apartmentId) =>
+    apiRequest(`/apartment/${Number(apartmentId)}/fee`).then((data) => data?.fees || []),
   apartmentInfo: (apartmentId) => apiRequest(`/apartment/${Number(apartmentId)}/info`),
   createFee: (payload) => apiRequest('/fee/new', { method: 'POST', body: payload }),
-  updateFeeStatus: ({ name, apartmentId, paid }) => apiRequest('/fee/edit', {
-    method: 'POST',
-    body: { name, 'apartment-id': Number(apartmentId), paid: Boolean(paid) },
-  }),
+  updateFeeStatus: ({ name, apartmentId, paid }) =>
+    apiRequest('/fee/edit', {
+      method: 'POST',
+      body: { name, 'apartment-id': Number(apartmentId), paid: Boolean(paid) },
+    }),
   users: (filters = {}) => {
     const body = {}
     if (filters.username) body.username = filters.username

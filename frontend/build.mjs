@@ -9,6 +9,9 @@ await rm(outputDir, { recursive: true, force: true })
 await mkdir(outputDir, { recursive: true })
 await cp(resolve(frontendDir, 'src'), resolve(outputDir, 'src'), { recursive: true })
 await cp(resolve(frontendDir, 'public'), outputDir, { recursive: true })
-await writeFile(resolve(outputDir, 'index.html'), await readFile(resolve(frontendDir, 'index.html')))
+await writeFile(
+  resolve(outputDir, 'index.html'),
+  await readFile(resolve(frontendDir, 'index.html')),
+)
 
 process.stdout.write(`Frontend copied to ${outputDir}\n`)

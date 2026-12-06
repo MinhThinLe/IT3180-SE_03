@@ -33,7 +33,12 @@ const state = {
   showCreateUser: false,
   userFormError: '',
   feeFormError: '',
-  feeFormDraft: { name: '', amount: '', dueOn: localDateInput(new Date(Date.now() + 7 * 86400000)), optional: false },
+  feeFormDraft: {
+    name: '',
+    amount: '',
+    dueOn: localDateInput(new Date(Date.now() + 7 * 86400000)),
+    optional: false,
+  },
 }
 
 const ROLE_INFO = {
@@ -62,29 +67,51 @@ const NAVIGATION = {
 
 const TITLES = {
   overview: ['TỔNG QUAN HỆ THỐNG', 'Tổng quan', 'Theo dõi nhanh tình hình quản lý chung cư.'],
-  fees: ['TÀI CHÍNH', 'Quản lý khoản thu', 'Tạo khoản thu mới và quản lý các loại khoản thu của tòa nhà.'],
-  apartments: ['DANH SÁCH CĂN HỘ', 'Căn hộ', 'Tra cứu căn hộ và thông tin khoản thu theo từng căn.'],
+  fees: [
+    'TÀI CHÍNH',
+    'Quản lý khoản thu',
+    'Tạo khoản thu mới và quản lý các loại khoản thu của tòa nhà.',
+  ],
+  apartments: [
+    'DANH SÁCH CĂN HỘ',
+    'Căn hộ',
+    'Tra cứu căn hộ và thông tin khoản thu theo từng căn.',
+  ],
   ledger: ['TÀI CHÍNH', 'Sổ khoản thu', 'Theo dõi trạng thái các khoản thu theo căn hộ.'],
-  users: ['QUẢN TRỊ HỆ THỐNG', 'Tài khoản', 'Quản lý tài khoản và vai trò được cấp quyền truy cập.'],
-  'my-apartment': ['THÔNG TIN CƯ DÂN', 'Căn hộ của tôi', 'Thông tin căn hộ gắn với tài khoản đang đăng nhập.'],
+  users: [
+    'QUẢN TRỊ HỆ THỐNG',
+    'Tài khoản',
+    'Quản lý tài khoản và vai trò được cấp quyền truy cập.',
+  ],
+  'my-apartment': [
+    'THÔNG TIN CƯ DÂN',
+    'Căn hộ của tôi',
+    'Thông tin căn hộ gắn với tài khoản đang đăng nhập.',
+  ],
 }
 
 const ICONS = {
   moon: '<path d="M20.3 14.2A8.4 8.4 0 0 1 9.8 3.7 8.5 8.5 0 1 0 20.3 14.2Z"/><path d="M16 3v4M14 5h4"/>',
   grid: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>',
-  receipt: '<path d="M7 3.5h10a2 2 0 0 1 2 2v15l-3-1.8-3 1.8-3-1.8-3 1.8v-15a2 2 0 0 1 2-2Z"/><path d="M9 8h6M9 12h6M9 16h3"/>',
-  building: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h2M14 7h2M8 11h2M14 11h2M8 15h2M14 15h2M10 21v-3h4v3"/>',
-  users: '<path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20"/><circle cx="10" cy="8" r="3.5"/><path d="M20 20v-1.5a3.5 3.5 0 0 0-2.6-3.38M16.4 4.7a3.5 3.5 0 0 1 0 6.6"/>',
+  receipt:
+    '<path d="M7 3.5h10a2 2 0 0 1 2 2v15l-3-1.8-3 1.8-3-1.8-3 1.8v-15a2 2 0 0 1 2-2Z"/><path d="M9 8h6M9 12h6M9 16h3"/>',
+  building:
+    '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h2M14 7h2M8 11h2M14 11h2M8 15h2M14 15h2M10 21v-3h4v3"/>',
+  users:
+    '<path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20"/><circle cx="10" cy="8" r="3.5"/><path d="M20 20v-1.5a3.5 3.5 0 0 0-2.6-3.38M16.4 4.7a3.5 3.5 0 0 1 0 6.6"/>',
   chart: '<path d="M4 19.5h16M6.5 16V10M12 16V5M17.5 16v-8"/>',
-  logout: '<path d="M10 17l5-5-5-5M15 12H3.5"/><path d="M12 4h6a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/>',
+  logout:
+    '<path d="M10 17l5-5-5-5M15 12H3.5"/><path d="M12 4h6a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/>',
   chevron: '<path d="m9 18 6-6-6-6"/>',
   down: '<path d="m7 10 5 5 5-5"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   search: '<circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.2 4.2"/>',
-  refresh: '<path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9a7 7 0 0 1 11.7-2L20 12M4 12l2.7 5a7 7 0 0 0 11.7-2"/>',
+  refresh:
+    '<path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9a7 7 0 0 1 11.7-2L20 12M4 12l2.7 5a7 7 0 0 0 11.7-2"/>',
   check: '<path d="m5 12 4.2 4.2L19 6.5"/>',
   close: '<path d="m6 6 12 12M18 6 6 18"/>',
-  calendar: '<rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M7.5 3v4M16.5 3v4M3.5 10h17"/>',
+  calendar:
+    '<rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M7.5 3v4M16.5 3v4M3.5 10h17"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
   shield: '<path d="M12 3 19 6v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3Z"/><path d="m9 12 2 2 4-4"/>',
   wallet: '<rect x="3" y="5" width="18" height="15" rx="2"/><path d="M3 8h18M16 14h2"/>',
@@ -98,18 +125,29 @@ function icon(name, size = 20) {
 }
 
 function esc(value) {
-  return String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char])
+  return String(value ?? '').replace(
+    /[&<>"']/g,
+    (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char],
+  )
 }
 
 function money(value) {
-  return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(Number(value || 0))
+  return new Intl.NumberFormat('vi-VN', {
+    style: 'currency',
+    currency: 'VND',
+    maximumFractionDigits: 0,
+  }).format(Number(value || 0))
 }
 
 function dateLabel(unixSeconds) {
   if (!unixSeconds) return '—'
   const date = new Date(Number(unixSeconds) * 1000)
   if (Number.isNaN(date.getTime())) return '—'
-  return new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(date)
+  return new Intl.DateTimeFormat('vi-VN', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  }).format(date)
 }
 
 function localDateInput(date = new Date()) {
@@ -205,7 +243,9 @@ async function handleLogin(event) {
     const role = String(session?.role || '').toLowerCase()
     if (!['admin', 'accountant', 'resident'].includes(role)) {
       await api.logout().catch(() => {})
-      renderLogin('Tài khoản này chưa có giao diện quản trị. Vui lòng sử dụng tài khoản Admin, Kế toán hoặc Cư dân.')
+      renderLogin(
+        'Tài khoản này chưa có giao diện quản trị. Vui lòng sử dụng tài khoản Admin, Kế toán hoặc Cư dân.',
+      )
       return
     }
     state.username = username
@@ -215,7 +255,11 @@ async function handleLogin(event) {
     render()
     loadDashboard()
   } catch (error) {
-    renderLogin(error instanceof ApiError && error.status === 403 ? 'Tên đăng nhập hoặc mật khẩu không đúng.' : error.message)
+    renderLogin(
+      error instanceof ApiError && error.status === 403
+        ? 'Tên đăng nhập hoặc mật khẩu không đúng.'
+        : error.message,
+    )
   }
 }
 
@@ -224,7 +268,12 @@ function renderShell() {
   const navItems = NAVIGATION[state.role] || []
   const [eyebrow, title, subtitle] = TITLES[state.page] || TITLES.overview
   const pageContent = renderCurrentPage()
-  const today = new Intl.DateTimeFormat('vi-VN', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' }).format(new Date())
+  const today = new Intl.DateTimeFormat('vi-VN', {
+    weekday: 'long',
+    day: '2-digit',
+    month: 'long',
+    year: 'numeric',
+  }).format(new Date())
 
   appRoot.innerHTML = `
     <div class="app-shell ${state.mobileNavOpen ? 'nav-open' : ''}">
@@ -281,7 +330,8 @@ function renderCurrentPage() {
 }
 
 function renderOverview() {
-  if (state.loading && !state.dashboard.loaded) return loadingBlock('Đang tổng hợp dữ liệu hệ thống…')
+  if (state.loading && !state.dashboard.loaded)
+    return loadingBlock('Đang tổng hợp dữ liệu hệ thống…')
   if (state.role === 'resident') {
     const apartment = state.residentApartment
     return `
@@ -311,7 +361,19 @@ function renderOverview() {
       <section class="panel dashboard-panel"><div class="panel-heading"><div><h2>Truy cập nhanh</h2><p>Các chức năng thường dùng theo vai trò của bạn</p></div></div><div class="quick-actions">${quickAction('building', 'Tra cứu căn hộ', 'Xem danh sách và thông tin căn hộ', 'apartments')}${state.role === 'admin' ? quickAction('receipt', 'Quản lý khoản thu', 'Tạo hoặc xóa loại khoản thu', 'fees') : quickAction('chart', state.role === 'accountant' ? 'Cập nhật sổ khoản thu' : 'Xem báo cáo khoản thu', state.role === 'accountant' ? 'Theo dõi và cập nhật trạng thái thu' : 'Đối chiếu dữ liệu thu theo căn hộ', 'ledger')}${state.role === 'admin' ? quickAction('users', 'Quản lý tài khoản', 'Cấp quyền truy cập cho nhân sự', 'users') : ''}</div></section>
       <section class="panel dashboard-panel"><div class="panel-heading"><div><h2>Phân quyền hiện tại</h2><p>Những thao tác tài khoản có thể thực hiện</p></div><span class="role-pill role-${esc(state.role)}">${esc(currentRoleInfo().label)}</span></div><div class="permission-list">${permissionLine('Xem danh sách căn hộ', true)}${permissionLine('Xem khoản thu theo căn hộ', true)}${permissionLine('Cập nhật trạng thái thu', state.role === 'accountant')}${permissionLine('Tạo và xóa khoản thu', state.role === 'admin')}${permissionLine('Quản lý tài khoản', state.role === 'admin')}</div></section>
     </div>
-    <section class="panel floor-summary"><div class="panel-heading"><div><h2>Tổng quan theo tầng</h2><p>Số căn hộ được ghi nhận ở từng tầng</p></div><button class="button button-secondary button-small" data-page="apartments">Xem danh sách ${icon('chevron', 15)}</button></div><div class="floor-bars">${Array.from({ length: TOTAL_FLOORS }, (_, index) => index + 1).filter((floor) => state.floors.has(floor) && state.floors.get(floor).length).map((floor) => { const count = state.floors.get(floor).length; const max = Math.max(1, ...Array.from(state.floors.values()).map((items) => items.length)); return `<button class="floor-bar-item" data-action="jump-floor" data-floor="${floor}" title="Tầng ${floor}: ${count} căn hộ"><span class="floor-bar-count">${count}</span><span class="floor-bar-track"><span style="height:${Math.max(8, count / max * 100)}%"></span></span><span class="floor-bar-label">Tầng ${floor}</span></button>` }).join('') || '<div class="empty-state compact-empty"><span class="empty-icon">' + icon('building', 22) + '</span><strong>Chưa có dữ liệu căn hộ</strong><p>Hãy kiểm tra dữ liệu Apartments trong cơ sở dữ liệu.</p></div>'}</div></section>
+    <section class="panel floor-summary"><div class="panel-heading"><div><h2>Tổng quan theo tầng</h2><p>Số căn hộ được ghi nhận ở từng tầng</p></div><button class="button button-secondary button-small" data-page="apartments">Xem danh sách ${icon('chevron', 15)}</button></div><div class="floor-bars">${
+      Array.from({ length: TOTAL_FLOORS }, (_, index) => index + 1)
+        .filter((floor) => state.floors.has(floor) && state.floors.get(floor).length)
+        .map((floor) => {
+          const count = state.floors.get(floor).length
+          const max = Math.max(1, ...Array.from(state.floors.values()).map((items) => items.length))
+          return `<button class="floor-bar-item" data-action="jump-floor" data-floor="${floor}" title="Tầng ${floor}: ${count} căn hộ"><span class="floor-bar-count">${count}</span><span class="floor-bar-track"><span style="height:${Math.max(8, (count / max) * 100)}%"></span></span><span class="floor-bar-label">Tầng ${floor}</span></button>`
+        })
+        .join('') ||
+      '<div class="empty-state compact-empty"><span class="empty-icon">' +
+        icon('building', 22) +
+        '</span><strong>Chưa có dữ liệu căn hộ</strong><p>Hãy kiểm tra dữ liệu Apartments trong cơ sở dữ liệu.</p></div>'
+    }</div></section>
     ${pending ? `<div class="alert alert-warning">${icon('info', 18)}<span>Một số tầng chưa tải được dữ liệu (${pending} yêu cầu lỗi). Bạn có thể thử tải lại trang tổng quan.</span></div>` : ''}`
 }
 
@@ -367,20 +429,24 @@ function renderFloorStepper(value) {
 
 function renderApartmentsPage(isLedger) {
   const floorApartments = state.floors.get(Number(state.selectedFloor)) || []
-  const selected = floorApartments.find((item) => Number(item.id) === Number(state.selectedApartmentId))
+  const selected = floorApartments.find(
+    (item) => Number(item.id) === Number(state.selectedApartmentId),
+  )
   const isAccountant = state.role === 'accountant'
   return `
     <section class="panel apartment-browser"><div class="apartment-browser-head"><div><h2>${isLedger ? 'Chọn căn hộ để xem khoản thu' : 'Danh sách căn hộ'}</h2><p>${isLedger ? (isAccountant ? 'Chọn căn hộ để đối chiếu và cập nhật trạng thái thu.' : 'Chọn căn hộ để xem dữ liệu phục vụ kiểm tra, đối chiếu.') : 'Lọc theo tầng để xem các căn hộ đã được khai báo.'}</p></div><div class="floor-select"><span>Nhập tầng hoặc nhấn +/−</span>${renderFloorStepper(state.selectedFloor)}</div></div>
       ${state.loading && !state.floors.has(Number(state.selectedFloor)) ? loadingBlock('Đang tải danh sách căn hộ…') : floorApartments.length ? `<div class="apartment-grid">${floorApartments.map((item) => `<button type="button" class="apartment-card ${Number(item.id) === Number(state.selectedApartmentId) ? 'selected' : ''}" data-action="select-apartment" data-id="${Number(item.id)}"><span class="apartment-card-icon">${icon('home', 20)}</span><span class="apartment-card-id">${esc(item.id)}</span><span class="apartment-card-meta">${Number(item.area).toLocaleString('vi-VN')} m²</span><span class="apartment-card-type">${esc(item.type || item['type-name'] || item.type_name || 'Căn hộ')}</span></button>`).join('')}</div>` : `<div class="empty-state"><span class="empty-icon">${icon('building', 25)}</span><strong>Không có căn hộ ở tầng ${state.selectedFloor}</strong><p>Hãy chọn tầng khác hoặc kiểm tra dữ liệu trong cơ sở dữ liệu.</p></div>`}
     </section>
-    ${state.selectedApartmentId ? renderApartmentDetail(selected, isLedger) : `<div class="detail-placeholder"><span class="placeholder-icon">${icon('home', 23)}</span><strong>Chưa chọn căn hộ</strong><p>Chọn một căn hộ ở phía trên để xem thông tin chi tiết và các khoản thu.</p></div>`}`
+    ${state.selectedApartmentId ? renderApartmentDetail(selected) : `<div class="detail-placeholder"><span class="placeholder-icon">${icon('home', 23)}</span><strong>Chưa chọn căn hộ</strong><p>Chọn một căn hộ ở phía trên để xem thông tin chi tiết và các khoản thu.</p></div>`}`
 }
 
 function renderMyApartmentPage() {
   const apartment = state.residentApartment
   if (state.residentApartmentLoading) return loadingBlock('Đang tải thông tin căn hộ…')
-  if (state.residentApartmentError) return `<div class="alert alert-error">${icon('alert', 18)}<span>${esc(state.residentApartmentError)}</span><button class="text-button" data-action="retry-page">Thử lại</button></div>`
-  if (!apartment) return '<div class="empty-state"><strong>Chưa có thông tin căn hộ</strong><p>Tài khoản hiện chưa được liên kết với hồ sơ cư dân.</p></div>'
+  if (state.residentApartmentError)
+    return `<div class="alert alert-error">${icon('alert', 18)}<span>${esc(state.residentApartmentError)}</span><button class="text-button" data-action="retry-page">Thử lại</button></div>`
+  if (!apartment)
+    return '<div class="empty-state"><strong>Chưa có thông tin căn hộ</strong><p>Tài khoản hiện chưa được liên kết với hồ sơ cư dân.</p></div>'
   const residents = Array.isArray(apartment.residents) ? apartment.residents : []
   return `<section class="panel apartment-detail"><div class="panel-heading"><div><span class="eyebrow">THÔNG TIN HỘ GIA ĐÌNH</span><h2>Căn hộ ${esc(apartment.id)}</h2><p>Thông tin căn hộ được liên kết với tài khoản cư dân.</p></div><button class="icon-button" type="button" data-action="refresh-resident-apartment" aria-label="Tải lại">${icon('refresh', 18)}</button></div>
     <div class="metric-grid"><article class="metric-card"><div class="metric-card-top"><span>Diện tích</span><span class="metric-icon metric-blue">${icon('home', 20)}</span></div><strong class="metric-value">${Number(apartment.area || 0).toLocaleString('vi-VN')} m²</strong><p>Diện tích căn hộ</p></article><article class="metric-card"><div class="metric-card-top"><span>Loại căn hộ</span><span class="metric-icon metric-green">${icon('building', 20)}</span></div><strong class="metric-value">${esc(apartment.type || apartment['type-name'] || '—')}</strong><p>Mô hình căn hộ</p></article><article class="metric-card"><div class="metric-card-top"><span>Phí dịch vụ</span><span class="metric-icon metric-amber">${icon('receipt', 20)}</span></div><strong class="metric-value">${money(apartment['service-rate'] ?? apartment.service_rate ?? 0)}</strong><p>Đơn giá dịch vụ do backend cung cấp</p></article></div>
@@ -389,31 +455,79 @@ function renderMyApartmentPage() {
   </section>`
 }
 
-function renderApartmentDetail(apartment, isLedger) {
+function renderApartmentDetail(apartment) {
   const roleCanEdit = state.role === 'accountant'
   const title = apartment ? `Căn hộ ${apartment.id}` : `Căn hộ ${state.selectedApartmentId}`
   return `<section class="panel apartment-detail"><div class="panel-heading"><div><span class="eyebrow">CHI TIẾT CĂN HỘ</span><h2>${esc(title)}</h2><p>${apartment ? `${Number(apartment.area).toLocaleString('vi-VN')} m² · ${esc(apartment.type || apartment['type-name'] || apartment.type_name || 'Căn hộ')}` : 'Thông tin khoản thu của căn hộ đang chọn.'}</p></div><button class="icon-button" type="button" data-action="refresh-apartment" aria-label="Tải lại khoản thu">${icon('refresh', 18)}</button></div>
-    ${state.feesLoading ? loadingBlock('Đang tải khoản thu…') : state.apartmentFeesError ? `<div class="alert alert-error">${icon('alert', 17)}<span>${esc(state.apartmentFeesError)}</span></div>` : state.apartmentFees.length ? `<div class="table-wrap"><table class="data-table fee-data-table"><thead><tr><th>Khoản thu</th><th>Hạn nộp</th><th>Tính chất</th><th class="align-right">Số tiền</th><th>Trạng thái</th>${roleCanEdit ? '<th class="align-right">Thao tác</th>' : ''}</tr></thead><tbody>${state.apartmentFees.map((fee) => { const isPaid = Boolean(fee.paid); const key = `${fee.name}-${state.selectedApartmentId}`; return `<tr><td><strong>${esc(fee.name)}</strong><small class="table-subtext">Tạo ngày ${dateLabel(fee['created-at'] || fee.created_at)}</small></td><td>${dateLabel(fee['due-on'] || fee.due_on)}</td><td>${fee.optional ? '<span class="tag tag-neutral">Tự nguyện</span>' : '<span class="tag tag-blue">Bắt buộc</span>'}</td><td class="align-right amount-cell">${money(fee.amount)}</td><td><span class="status-pill ${isPaid ? 'status-paid' : 'status-pending'}"><span></span>${isPaid ? 'Đã thu' : 'Chưa thu'}</span></td>${roleCanEdit ? `<td class="align-right"><button class="button ${isPaid ? 'button-secondary' : 'button-primary'} button-small" data-action="toggle-paid" data-name="${esc(fee.name)}" data-paid="${isPaid ? 'false' : 'true'}" ${state.actionBusy === key ? 'disabled' : ''}>${state.actionBusy === key ? 'Đang lưu…' : isPaid ? 'Hoàn tác' : 'Xác nhận thu'}</button></td>` : ''}</tr>` }).join('')}</tbody></table></div><div class="table-footnote">${roleCanEdit ? 'Thay đổi trạng thái sẽ được lưu trực tiếp vào hệ thống.' : 'Chế độ chỉ xem: dữ liệu không thể chỉnh sửa bằng tài khoản này.'}</div>` : '<div class="empty-state"><span class="empty-icon">' + icon('wallet', 25) + '</span><strong>Chưa có khoản thu</strong><p>Căn hộ này hiện chưa có khoản thu được ghi nhận.</p></div>'}
+    ${
+      state.feesLoading
+        ? loadingBlock('Đang tải khoản thu…')
+        : state.apartmentFeesError
+          ? `<div class="alert alert-error">${icon('alert', 17)}<span>${esc(state.apartmentFeesError)}</span></div>`
+          : state.apartmentFees.length
+            ? `<div class="table-wrap"><table class="data-table fee-data-table"><thead><tr><th>Khoản thu</th><th>Hạn nộp</th><th>Tính chất</th><th class="align-right">Số tiền</th><th>Trạng thái</th>${roleCanEdit ? '<th class="align-right">Thao tác</th>' : ''}</tr></thead><tbody>${state.apartmentFees
+                .map((fee) => {
+                  const isPaid = Boolean(fee.paid)
+                  const key = `${fee.name}-${state.selectedApartmentId}`
+                  return `<tr><td><strong>${esc(fee.name)}</strong><small class="table-subtext">Tạo ngày ${dateLabel(fee['created-at'] || fee.created_at)}</small></td><td>${dateLabel(fee['due-on'] || fee.due_on)}</td><td>${fee.optional ? '<span class="tag tag-neutral">Tự nguyện</span>' : '<span class="tag tag-blue">Bắt buộc</span>'}</td><td class="align-right amount-cell">${money(fee.amount)}</td><td><span class="status-pill ${isPaid ? 'status-paid' : 'status-pending'}"><span></span>${isPaid ? 'Đã thu' : 'Chưa thu'}</span></td>${roleCanEdit ? `<td class="align-right"><button class="button ${isPaid ? 'button-secondary' : 'button-primary'} button-small" data-action="toggle-paid" data-name="${esc(fee.name)}" data-paid="${isPaid ? 'false' : 'true'}" ${state.actionBusy === key ? 'disabled' : ''}>${state.actionBusy === key ? 'Đang lưu…' : isPaid ? 'Hoàn tác' : 'Xác nhận thu'}</button></td>` : ''}</tr>`
+                })
+                .join(
+                  '',
+                )}</tbody></table></div><div class="table-footnote">${roleCanEdit ? 'Thay đổi trạng thái sẽ được lưu trực tiếp vào hệ thống.' : 'Chế độ chỉ xem: dữ liệu không thể chỉnh sửa bằng tài khoản này.'}</div>`
+            : '<div class="empty-state"><span class="empty-icon">' +
+              icon('wallet', 25) +
+              '</span><strong>Chưa có khoản thu</strong><p>Căn hộ này hiện chưa có khoản thu được ghi nhận.</p></div>'
+    }
   </section>`
 }
 
 function optionsFloor(selected) {
-  return Array.from({ length: TOTAL_FLOORS }, (_, index) => index + 1).map((floor) => `<option value="${floor}" ${Number(floor) === Number(selected) ? 'selected' : ''}>Tầng ${floor}</option>`).join('')
+  return Array.from({ length: TOTAL_FLOORS }, (_, index) => index + 1)
+    .map(
+      (floor) =>
+        `<option value="${floor}" ${Number(floor) === Number(selected) ? 'selected' : ''}>Tầng ${floor}</option>`,
+    )
+    .join('')
 }
 
 function renderUsersPage() {
   const users = state.users
-  const roleOptions = [{ value: '', label: 'Tất cả vai trò' }, ...state.roles.filter((role) => ['admin', 'accountant', 'resident'].includes(String(role).toLowerCase())).map((role) => ({ value: role, label: ROLE_INFO[String(role).toLowerCase()]?.label || role }))]
+  const roleOptions = [
+    { value: '', label: 'Tất cả vai trò' },
+    ...state.roles
+      .filter((role) => ['admin', 'accountant', 'resident'].includes(String(role).toLowerCase()))
+      .map((role) => ({
+        value: role,
+        label: ROLE_INFO[String(role).toLowerCase()]?.label || role,
+      })),
+  ]
   return `
     <div class="users-toolbar"><div class="search-field">${icon('search', 18)}<input id="user-search" type="search" placeholder="Tìm theo tên đăng nhập…" value="${esc(state.userFilters.username)}"></div><select id="user-role-filter" aria-label="Lọc theo vai trò">${roleOptions.map((item) => `<option value="${esc(item.value)}" ${state.userFilters.role === item.value ? 'selected' : ''}>${esc(item.label)}</option>`).join('')}</select><button class="button button-secondary" type="button" data-action="refresh-users">${icon('refresh', 17)} Tải lại</button><button class="button button-primary" type="button" data-action="show-create-user">${icon('plus', 18)} Tạo tài khoản</button></div>
     <section class="panel users-panel"><div class="panel-heading"><div><h2>Danh sách tài khoản</h2><p>${state.usersLoading ? 'Đang cập nhật danh sách…' : `${users.length} tài khoản phù hợp với bộ lọc`}</p></div><span class="panel-step">${users.length.toString().padStart(2, '0')}</span></div>
-      ${state.usersLoading && !users.length ? loadingBlock('Đang tải danh sách tài khoản…') : users.length ? `<div class="table-wrap"><table class="data-table"><thead><tr><th>Người dùng</th><th>Tên đăng nhập</th><th>Vai trò</th><th class="align-right">Thao tác</th></tr></thead><tbody>${users.map((user) => { const role = String(user.role || '').toLowerCase(); const roleInfo = ROLE_INFO[role] || { label: role, initials: 'BM' }; const isCurrentUser = user.username === state.username; return `<tr><td><div class="user-cell"><span class="avatar avatar-small">${esc(roleInfo.initials)}</span><span><strong>${esc(user['display-name'] || user.display_name || user.username)}</strong><small>${esc(user.username)}${isCurrentUser ? ' · Đang đăng nhập' : ''}</small></span></div></td><td>${esc(user.username)}</td><td><span class="role-pill role-${esc(role)}">${esc(roleInfo.label)}</span></td><td class="align-right">${isCurrentUser ? '<span class="current-user-note">Tài khoản hiện tại</span>' : `<button class="button button-quiet-danger button-small" type="button" data-action="delete-user" data-username="${esc(user.username)}">${icon('close', 15)} Xóa tài khoản</button>`}</td></tr>` }).join('')}</tbody></table></div>` : '<div class="empty-state"><span class="empty-icon">' + icon('users', 25) + '</span><strong>Không tìm thấy tài khoản</strong><p>Hãy thay đổi từ khóa hoặc bộ lọc vai trò.</p></div>'}
+      ${
+        state.usersLoading && !users.length
+          ? loadingBlock('Đang tải danh sách tài khoản…')
+          : users.length
+            ? `<div class="table-wrap"><table class="data-table"><thead><tr><th>Người dùng</th><th>Tên đăng nhập</th><th>Vai trò</th><th class="align-right">Thao tác</th></tr></thead><tbody>${users
+                .map((user) => {
+                  const role = String(user.role || '').toLowerCase()
+                  const roleInfo = ROLE_INFO[role] || { label: role, initials: 'BM' }
+                  const isCurrentUser = user.username === state.username
+                  return `<tr><td><div class="user-cell"><span class="avatar avatar-small">${esc(roleInfo.initials)}</span><span><strong>${esc(user['display-name'] || user.display_name || user.username)}</strong><small>${esc(user.username)}${isCurrentUser ? ' · Đang đăng nhập' : ''}</small></span></div></td><td>${esc(user.username)}</td><td><span class="role-pill role-${esc(role)}">${esc(roleInfo.label)}</span></td><td class="align-right">${isCurrentUser ? '<span class="current-user-note">Tài khoản hiện tại</span>' : `<button class="button button-quiet-danger button-small" type="button" data-action="delete-user" data-username="${esc(user.username)}">${icon('close', 15)} Xóa tài khoản</button>`}</td></tr>`
+                })
+                .join('')}</tbody></table></div>`
+            : '<div class="empty-state"><span class="empty-icon">' +
+              icon('users', 25) +
+              '</span><strong>Không tìm thấy tài khoản</strong><p>Hãy thay đổi từ khóa hoặc bộ lọc vai trò.</p></div>'
+      }
     </section>
     ${state.showCreateUser ? renderCreateUserModal() : ''}`
 }
 
 function renderCreateUserModal() {
-  const roles = state.roles.filter((role) => ['admin', 'accountant', 'resident'].includes(String(role).toLowerCase()))
+  const roles = state.roles.filter((role) =>
+    ['admin', 'accountant', 'resident'].includes(String(role).toLowerCase()),
+  )
   return `<div class="modal-backdrop" data-action="close-user-modal"><section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="create-user-title" data-modal-content><div class="modal-heading"><div><span class="eyebrow">CẤP QUYỀN TRUY CẬP</span><h2 id="create-user-title">Tạo tài khoản mới</h2><p>Thông tin đăng nhập sẽ được lưu trong cơ sở dữ liệu.</p></div><button class="icon-button" type="button" data-action="close-user-modal" aria-label="Đóng">${icon('close', 19)}</button></div>
     ${state.userFormError ? `<div class="alert alert-error">${icon('alert', 17)}<span>${esc(state.userFormError)}</span></div>` : ''}
     <form id="create-user-form" class="form-stack">
@@ -441,7 +555,11 @@ async function loadAllFloors() {
   const workers = Array.from({ length: 6 }, async () => {
     while (cursor < floors.length) {
       const floor = floors[cursor++]
-      try { await getFloor(floor) } catch { failures += 1 }
+      try {
+        await getFloor(floor)
+      } catch {
+        failures += 1
+      }
     }
   })
   await Promise.all(workers)
@@ -476,7 +594,12 @@ async function loadDashboard() {
       loadAllFloors(),
       state.role === 'admin' ? api.users() : Promise.resolve([]),
     ])
-    state.dashboard = { users, apartments: floorResult.apartments, loaded: true, partialErrors: floorResult.failures }
+    state.dashboard = {
+      users,
+      apartments: floorResult.apartments,
+      loaded: true,
+      partialErrors: floorResult.failures,
+    }
   } catch (error) {
     state.pageError = error.message
   } finally {
@@ -523,7 +646,10 @@ async function loadSelectedFloor({ force = false } = {}) {
   try {
     await getFloor(floor, { force })
     const apartments = state.floors.get(floor) || []
-    if (state.selectedApartmentId && !apartments.some((item) => Number(item.id) === Number(state.selectedApartmentId))) {
+    if (
+      state.selectedApartmentId &&
+      !apartments.some((item) => Number(item.id) === Number(state.selectedApartmentId))
+    ) {
       state.selectedApartmentId = null
       state.apartmentFees = []
     }
@@ -531,7 +657,8 @@ async function loadSelectedFloor({ force = false } = {}) {
     state.pageError = error.message
   } finally {
     state.loading = false
-    if (state.selectedApartmentId && (state.page === 'apartments' || state.page === 'ledger')) await loadApartmentFees({ renderAfter: false })
+    if (state.selectedApartmentId && (state.page === 'apartments' || state.page === 'ledger'))
+      await loadApartmentFees({ renderAfter: false })
     if (state.page === 'apartments' || state.page === 'ledger') render()
   }
 }
@@ -552,10 +679,11 @@ async function loadApartmentFees({ renderAfter = true } = {}) {
   }
 }
 
-
 async function loadUsers({ renderStart = true, restoreSearch = false } = {}) {
   const searchWasFocused = restoreSearch || document.activeElement?.id === 'user-search'
-  const searchPosition = searchWasFocused ? document.querySelector('#user-search')?.selectionStart : null
+  const searchPosition = searchWasFocused
+    ? document.querySelector('#user-search')?.selectionStart
+    : null
   state.usersLoading = true
   state.pageError = ''
   if (renderStart) render()
@@ -572,7 +700,8 @@ async function loadUsers({ renderStart = true, restoreSearch = false } = {}) {
       if (searchWasFocused) {
         const search = document.querySelector('#user-search')
         search?.focus()
-        if (search && typeof searchPosition === 'number') search.setSelectionRange(searchPosition, searchPosition)
+        if (search && typeof searchPosition === 'number')
+          search.setSelectionRange(searchPosition, searchPosition)
       }
     }
   }
@@ -604,14 +733,23 @@ async function handleAction(actionElement, event) {
     state.userFormError = ''
     render()
   } else if (action === 'close-user-modal') {
-    if (actionElement.classList.contains('modal-backdrop') && actionElement.querySelector('[data-modal-content]')?.contains(event.target)) return
+    if (
+      actionElement.classList.contains('modal-backdrop') &&
+      actionElement.querySelector('[data-modal-content]')?.contains(event.target)
+    )
+      return
     state.showCreateUser = false
     render()
   } else if (action === 'refresh-users') {
     await loadUsers()
   } else if (action === 'delete-user') {
     const username = actionElement.dataset.username
-    if (!window.confirm(`Xóa tài khoản “${username}”? Tài khoản sẽ không thể đăng nhập sau khi bị xóa.`)) return
+    if (
+      !window.confirm(
+        `Xóa tài khoản “${username}”? Tài khoản sẽ không thể đăng nhập sau khi bị xóa.`,
+      )
+    )
+      return
     state.actionBusy = `user-${username}`
     render()
     try {
@@ -628,8 +766,13 @@ async function handleAction(actionElement, event) {
     if (Number.isInteger(step)) await updateSelectedFloor(state.selectedFloor + step)
   } else if (action === 'toggle-floor-apartments') {
     const items = state.floors.get(Number(state.feeFormFloor)) || []
-    const allSelected = items.length > 0 && items.every((item) => state.selectedApartmentIds.has(Number(item.id)))
-    items.forEach((item) => allSelected ? state.selectedApartmentIds.delete(Number(item.id)) : state.selectedApartmentIds.add(Number(item.id)))
+    const allSelected =
+      items.length > 0 && items.every((item) => state.selectedApartmentIds.has(Number(item.id)))
+    items.forEach((item) =>
+      allSelected
+        ? state.selectedApartmentIds.delete(Number(item.id))
+        : state.selectedApartmentIds.add(Number(item.id)),
+    )
     render()
   } else if (action === 'select-apartment') {
     state.selectedApartmentId = Number(actionElement.dataset.id)
@@ -648,7 +791,11 @@ async function handleAction(actionElement, event) {
     render()
     try {
       await api.updateFeeStatus({ name, apartmentId: state.selectedApartmentId, paid })
-      showToast(paid ? `Đã cập nhật trạng thái “${name}” thành đã thu.` : `Đã hoàn tác trạng thái “${name}”.`)
+      showToast(
+        paid
+          ? `Đã cập nhật trạng thái “${name}” thành đã thu.`
+          : `Đã hoàn tác trạng thái “${name}”.`,
+      )
       await loadApartmentFees({ renderAfter: false })
     } catch (error) {
       showToast(error.message, 'error')
@@ -671,7 +818,9 @@ async function handleCreateFee(event) {
   const name = String(values.get('name') || '').trim()
   const amount = Number(values.get('amount'))
   const dueOn = String(values.get('dueOn') || '')
-  const selectedIds = [...form.querySelectorAll('input[name="apartmentIds"]:checked')].map((item) => Number(item.value))
+  const selectedIds = [...form.querySelectorAll('input[name="apartmentIds"]:checked')].map((item) =>
+    Number(item.value),
+  )
   if (!name || !Number.isSafeInteger(amount) || amount <= 0 || !dueOn) {
     state.feeFormError = 'Vui lòng nhập đầy đủ tên khoản thu, số tiền hợp lệ và hạn nộp.'
     render()
@@ -702,7 +851,12 @@ async function handleCreateFee(event) {
     await api.createFee(payload)
     state.feeFormScope = 'all'
     state.selectedApartmentIds.clear()
-    state.feeFormDraft = { name: '', amount: '', dueOn: localDateInput(new Date(Date.now() + 7 * 86400000)), optional: false }
+    state.feeFormDraft = {
+      name: '',
+      amount: '',
+      dueOn: localDateInput(new Date(Date.now() + 7 * 86400000)),
+      optional: false,
+    }
     showToast(`Đã tạo khoản thu “${name}” thành công.`)
   } catch (error) {
     state.feeFormError = error.message
@@ -723,11 +877,19 @@ async function handleCreateUser(event) {
   const role = String(values.get('role') || '').toLowerCase()
   const belongsToRaw = String(values.get('belongsTo') || '').trim()
   const belongsTo = belongsToRaw ? Number(belongsToRaw) : null
-  const validResidentLink = role !== 'resident' || (Number.isSafeInteger(belongsTo) && belongsTo > 0)
-  if (!username || !displayName || password.length < 6 || !['admin', 'accountant', 'resident'].includes(role) || !validResidentLink) {
-    state.userFormError = role === 'resident' && !validResidentLink
-      ? 'Tài khoản Cư dân cần mã hồ sơ cư dân hợp lệ đã tồn tại trong cơ sở dữ liệu.'
-      : 'Vui lòng kiểm tra lại thông tin và chọn vai trò hợp lệ.'
+  const validResidentLink =
+    role !== 'resident' || (Number.isSafeInteger(belongsTo) && belongsTo > 0)
+  if (
+    !username ||
+    !displayName ||
+    password.length < 6 ||
+    !['admin', 'accountant', 'resident'].includes(role) ||
+    !validResidentLink
+  ) {
+    state.userFormError =
+      role === 'resident' && !validResidentLink
+        ? 'Tài khoản Cư dân cần mã hồ sơ cư dân hợp lệ đã tồn tại trong cơ sở dữ liệu.'
+        : 'Vui lòng kiểm tra lại thông tin và chọn vai trò hợp lệ.'
     render()
     return
   }
@@ -735,12 +897,19 @@ async function handleCreateUser(event) {
   state.userFormError = ''
   render()
   try {
-    await api.createUser({ username, password, 'display-name': displayName, role, 'belongs-to': role === 'resident' ? belongsTo : null })
+    await api.createUser({
+      username,
+      password,
+      'display-name': displayName,
+      role,
+      'belongs-to': role === 'resident' ? belongsTo : null,
+    })
     state.showCreateUser = false
     showToast(`Đã tạo tài khoản ${username}.`)
     await loadUsers()
   } catch (error) {
-    state.userFormError = error.status === 409 ? 'Tên đăng nhập đã được sử dụng. Hãy chọn tên khác.' : error.message
+    state.userFormError =
+      error.status === 409 ? 'Tên đăng nhập đã được sử dụng. Hãy chọn tên khác.' : error.message
   } finally {
     state.formBusy = false
     if (state.page === 'users') render()
@@ -774,18 +943,29 @@ function handleInputChange(event) {
     target.value = String(floor)
     updateSelectedFloor(floor)
   }
-  if (['name', 'amount', 'dueOn'].includes(target.name)) state.feeFormDraft[target.name] = target.value
+  if (['name', 'amount', 'dueOn'].includes(target.name))
+    state.feeFormDraft[target.name] = target.value
   if (target.name === 'optional') state.feeFormDraft.optional = target.checked
   if (target.name === 'scope') {
     state.feeFormScope = target.value
     if (target.value === 'selected') {
-      getFloor(state.feeFormFloor).then(() => render()).catch((error) => { state.pageError = error.message; render() })
+      getFloor(state.feeFormFloor)
+        .then(() => render())
+        .catch((error) => {
+          state.pageError = error.message
+          render()
+        })
     } else render()
   }
   if (target.name === 'feeFloor') {
     state.feeFormFloor = Number(target.value)
     state.selectedApartmentIds.clear()
-    getFloor(state.feeFormFloor, { force: true }).then(() => render()).catch((error) => { state.pageError = error.message; render() })
+    getFloor(state.feeFormFloor, { force: true })
+      .then(() => render())
+      .catch((error) => {
+        state.pageError = error.message
+        render()
+      })
   }
   if (target.name === 'apartmentIds') {
     const id = Number(target.value)
@@ -802,11 +982,15 @@ function handleInputChange(event) {
 
 function handleTextInput(event) {
   const target = event.target
-  if (['name', 'amount', 'dueOn'].includes(target.name)) state.feeFormDraft[target.name] = target.value
+  if (['name', 'amount', 'dueOn'].includes(target.name))
+    state.feeFormDraft[target.name] = target.value
   if (target.id === 'user-search') {
     state.userFilters.username = target.value
     window.clearTimeout(handleTextInput.searchTimer)
-    handleTextInput.searchTimer = window.setTimeout(() => loadUsers({ renderStart: false, restoreSearch: true }), 320)
+    handleTextInput.searchTimer = window.setTimeout(
+      () => loadUsers({ renderStart: false, restoreSearch: true }),
+      320,
+    )
   }
 }
 
