@@ -70,6 +70,7 @@ Không thể thất bại
 Request: {
     id: `integer`
     requested-by: `string` (tên hiển thị của người dùng đã yêu cầu)
+    apartment: `integer`
     type: `string`
     brand: `string`
     license-plate: `string`

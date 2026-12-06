@@ -127,7 +127,7 @@ fn handle_database_error(db_err: &DatabaseError) -> WithStatus<Html<&'static str
             "The requested content could not be found",
         ),
         DatabaseError::SQLite(db_err) => {
-            error!("Database error: {db_err:?}");
+            error!("Database error: {db_err}");
             (StatusCode::INTERNAL_SERVER_ERROR, "Database error")
         }
     };
