@@ -32,8 +32,6 @@ pub struct Vehicle {
     license_plate: Option<Box<str>>,
     brand: Option<Box<str>>,
     manufactured_year: Option<u32>,
-    #[serde(skip_deserializing)]
-    parking_fee: i64,
 }
 
 impl Database {
@@ -111,8 +109,6 @@ impl Database {
                         license_plate: row.get(4)?,
                         manufactured_year: row.get(5)?,
                         type_name: row.get(6)?,
-
-                        parking_fee: 0, // Since it's still a request bruh
                     },
                 })
             })?
@@ -158,8 +154,7 @@ impl Database {
                 VehicleTypes.name,
                 license_plate,
                 brand,
-                manufactured_year,
-                parking_fee
+                manufactured_year
             from Vehicles
             join VehicleTypes on Vehicles.type_id = VehicleTypes.id
             where approved = true and apartment_id = ?;
@@ -176,7 +171,6 @@ impl Database {
                     license_plate: row.get(2)?,
                     brand: row.get(3)?,
                     manufactured_year: row.get(4)?,
-                    parking_fee: row.get(5)?,
 
                     apartment: 0,
                 })

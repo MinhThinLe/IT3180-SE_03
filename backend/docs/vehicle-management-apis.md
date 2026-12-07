@@ -137,7 +137,6 @@ Vehicle: {
     license-plate: `string`
     brand: `string`
     manufactured-year: `string`
-    parking-fee: `integer`
 }
 
 | Trường   | Kiểu dữ liệu  |
