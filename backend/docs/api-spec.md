@@ -18,6 +18,7 @@ Với mọi yêu cầu, nếu như mức xác thực không thỏa mãn (ví d�
 
 | Đã cài đặt | Base URL                                                                       | Loại yêu cầu | Mô tả                             | Yêu cầu quyền        |
 | ---------- | ------------------------------------------------------------------------------ | ------------ | --------------------------------- | -------------------- |
+| ✅         | [`/api/fee/status`](./fee-status-api.md) | GET | Theo dõi tình trạng thu phí | `Admin`/`Accountant` |
 | ✅         | [`/api/fee/new`](#Tạo-khoản-thu)                                               | POST         | Tạo khoản thu mới                 | `Admin`              |
 | ✅         | [`/api/fee/delete`](#Xóa-khoản-thu)                                            | DELETE       | Xóa một khoản thu                 | `Admin`              |
 | ✅         | [`/api/fee/edit`](#Sửa-khoản-thu)                                              | POST         | Sửa một khoản thu                 | `Accountant`         |

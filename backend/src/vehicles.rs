@@ -17,7 +17,35 @@ impl Server {
         self.clone()
             .vehicle_addition()
             .or(self.clone().approve_vehicle())
-            .or(self.list_vehicle_requests())
+            .or(self.clone().list_vehicle_requests())
+            .or(self.list_vehicles())
+    }
+
+    fn list_vehicles(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
+        method::get()
+            .and(path(API_ROOT_URL))
+            .and(path!("vehicles" / i32))
+            .and(self.inject())
+            .and(auth_token())
+            .and_then(Self::list_vehicles_handle)
+            .recover(handle_rejection)
+    }
+
+    async fn list_vehicles_handle(
+        apartment_id: i32,
+        self_: Self,
+        token: AuthenticationToken,
+    ) -> Result<impl Reply, Rejection> {
+        let apartment_id = match self_.users.authenticated_as(&token).await? {
+            PrivilegeLevel::Admin => apartment_id,
+            PrivilegeLevel::Resident => {
+                let username = self_.users.get_username_of(&token).await?;
+                self_.database.get_apartment_id_of(username).await?
+            }
+            PrivilegeLevel::Accountant => Err(AuthenticationError::UnderAuthenticated)?,
+        };
+        let vehicles = self_.database.list_vehicles(apartment_id).await?;
+        Ok(json(&json!({ "vehicles": vehicles })))
     }
 
     fn vehicle_addition(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
@@ -51,6 +79,7 @@ impl Server {
             .and(self.privilege())
             .and(warp::body::json::<VehicleApprovalRequest>())
             .and_then(Self::approve_vehicle_handle)
+            .recover(handle_rejection)
     }
 
     async fn vehicle_addition_handle(

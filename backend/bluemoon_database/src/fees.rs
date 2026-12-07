@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 
 use rusqlite::{Connection, params};
 use serde::{Deserialize, Serialize};
@@ -17,6 +17,17 @@ pub struct Fee {
     name: String,
     created_at: UnixTime,
     due_on: UnixTime,
+}
+
+/// Collection status for apartments assigned to a fee with the same metadata.
+#[derive(Serialize)]
+pub struct FeeStatus {
+    type_id: FeeTypeId,
+    name: String,
+    due_on: UnixTime,
+    optional: bool,
+    paid_apartment_ids: Vec<ApartmentId>,
+    unpaid_apartment_ids: Vec<ApartmentId>,
 }
 
 #[derive(Deserialize, Debug)]
@@ -44,6 +55,49 @@ pub struct FeeModificationRequest {
 }
 
 impl Database {
+    /// Lists collection status for apartments assigned to each fee.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if any underlying SQLite call fails.
+    pub async fn get_fee_status(&self) -> Result<Vec<FeeStatus>, DatabaseError> {
+        const QUERY: &str = "
+            select distinct FeeTypes.id, FeeTypes.name, Fees.due_on, Fees.optional,
+                Fees.apartment_id, Fees.paid
+            from Fees
+            join FeeTypes on FeeTypes.id = Fees.type_id
+            order by FeeTypes.id, Fees.due_on, Fees.optional, Fees.apartment_id;
+        ";
+        let database = self.connection.lock().await;
+        let mut statement = database.prepare(QUERY)?;
+        let mut rows = statement.query([])?;
+        let mut groups = BTreeMap::new();
+
+        while let Some(row) = rows.next()? {
+            let type_id: FeeTypeId = row.get(0)?;
+            let due_on: UnixTime = row.get(2)?;
+            let optional: bool = row.get(3)?;
+            let status = groups
+                .entry((type_id, due_on, optional))
+                .or_insert(FeeStatus {
+                    type_id,
+                    name: row.get(1)?,
+                    due_on,
+                    optional,
+                    paid_apartment_ids: Vec::new(),
+                    unpaid_apartment_ids: Vec::new(),
+                });
+            let apartment_id = row.get(4)?;
+            if row.get::<_, bool>(5)? {
+                status.paid_apartment_ids.push(apartment_id);
+            } else {
+                status.unpaid_apartment_ids.push(apartment_id);
+            }
+        }
+
+        Ok(groups.into_values().collect())
+    }
+
     /// Add fee records to the database
     ///
     /// # Errors

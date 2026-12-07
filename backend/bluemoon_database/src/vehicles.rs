@@ -25,7 +25,7 @@ pub struct VehicleApprovalRequest {
 pub struct Vehicle {
     #[serde(skip_deserializing)]
     pub id: VehicleId,
-    apartment: ApartmentId,
+    apartment: Option<ApartmentId>,
     #[serde(rename = "type")]
     type_name: Box<str>,
     license_plate: Option<Box<str>>,
@@ -33,7 +33,54 @@ pub struct Vehicle {
     manufactured_year: Option<u32>,
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub struct ApprovedVehicle {
+    id: VehicleId,
+    #[serde(rename = "type")]
+    type_name: Box<str>,
+    license_plate: Option<Box<str>>,
+    brand: Option<Box<str>>,
+    manufactured_year: Option<u32>,
+    parking_fee: i64,
+}
+
 impl Database {
+    /// Lists approved vehicles belonging to an existing apartment.
+    ///
+    /// # Errors
+    ///
+    /// Returns `NotFound` for an unknown apartment or an error from SQLite.
+    pub async fn list_vehicles(&self, apartment_id: ApartmentId) -> Result<Vec<ApprovedVehicle>> {
+        const QUERY: &str = "
+            select Vehicles.id, VehicleTypes.name, license_plate, brand,
+                manufactured_year, parking_fee
+            from Vehicles join VehicleTypes on Vehicles.type_id = VehicleTypes.id
+            where apartment_id = ? and approved = true
+            order by Vehicles.id;
+        ";
+        let database = self.connection.lock().await;
+        database.query_one(
+            "select id from Apartments where id = ?",
+            [apartment_id],
+            |_| Ok(()),
+        )?;
+        database
+            .prepare(QUERY)?
+            .query_map([apartment_id], |row| {
+                Ok(ApprovedVehicle {
+                    id: row.get(0)?,
+                    type_name: row.get(1)?,
+                    license_plate: row.get(2)?,
+                    brand: row.get(3)?,
+                    manufactured_year: row.get(4)?,
+                    parking_fee: row.get(5)?,
+                })
+            })?
+            .map(|item| item.map_err(DatabaseError::from))
+            .collect()
+    }
+
     /// Makes a vehicle addition request, will be approved automatically if the user is authorized
     /// as an admin.
     ///
@@ -52,8 +99,28 @@ impl Database {
         let requested_by = requested_user.id;
         let approved = matches!(requested_user.role.as_str(), "admin");
 
+        let apartment_id = if approved {
+            request
+                .vehicle
+                .apartment
+                .ok_or(DatabaseError::ConstraintViolation)?
+        } else {
+            self.get_apartment_id_of(request.requested_by).await?
+        };
         let database = self.connection.lock().await;
-        let type_id = get_vehicle_type_id(&database, &request.vehicle.type_name)?;
+        database.query_one(
+            "select id from Apartments where id = ?",
+            [apartment_id],
+            |_| Ok(()),
+        )?;
+        let type_id =
+            get_vehicle_type_id(&database, &request.vehicle.type_name).map_err(|error| {
+                if matches!(error, DatabaseError::NotFound) {
+                    DatabaseError::ConstraintViolation
+                } else {
+                    error
+                }
+            })?;
 
         database.execute(
             QUERY,
@@ -61,7 +128,7 @@ impl Database {
                 request.vehicle.license_plate,
                 request.vehicle.brand,
                 request.vehicle.manufactured_year,
-                request.vehicle.apartment,
+                apartment_id,
                 requested_by,
                 type_id,
                 approved,

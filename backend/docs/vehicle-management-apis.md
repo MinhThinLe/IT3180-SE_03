@@ -10,8 +10,8 @@ Tất cả các ký pháp sắp được sử dụng đã được mô tả tron
 | ---------- | ----------------------------------------------------------------- | ------------ | ---------------------------------------- |
 | ✅         | [`api/vehicle/request/new`](#Tạo-yêu-cầu-thêm-phương-tiện)        | `POST`       | Tạo yêu cầu thêm một phương tiện         |
 | ✅         | [`api/vehicle/requests/`](#Liệt-yêu-cầu-thêm-phương-tiện)         | `GET`        | Liệt kê các yêu cầu thêm phương tiện     |
-| ✅         | [`api/vehicle/request/{id}`](#Phê-duyệt-yêu-cầu-thêm-phương-tiện) | `POST`       | Phê duyệt yêu cầu thêm phương tiện       |
-| ❌         | [`api/vehicle/{apartment-id}`](#Lấy-danh-sách-phương-tiện)        | `GET`        | Lấy danh sách phương tiện của một căn hộ |
+| ✅         | [`api/vehicle/request/approve`](#Phê-duyệt-yêu-cầu-thêm-phương-tiện) | `POST`       | Phê duyệt yêu cầu thêm phương tiện       |
+| ✅         | [`api/vehicles/{apartment-id}`](#Lấy-danh-sách-phương-tiện)        | `GET`        | Lấy danh sách phương tiện của một căn hộ |
 
 # Tạo yêu cầu thêm phương tiện
 
@@ -29,7 +29,7 @@ Tất cả các ký pháp sắp được sử dụng đã được mô tả tron
 | ------------------- | ------------ | -------------------------------------------------------------------- |
 | `apartment`         | `integer`    | ID căn hộ hợp lệ, chỉ bắt buộc nếu đang xác thực với tư cách `Admin` |
 | `type`              | `string`     | "bike", "motorbike" hoặc "car"                                       |
-| `liscense-plate`    | `string`     | Tùy chọn                                                             |
+| `license-plate`    | `string`     | Tùy chọn                                                             |
 | `brand`             | `string`     | Tùy chọn                                                             |
 | `manufactured-year` | `integer`    | Tùy chọn                                                             |
 
@@ -136,10 +136,12 @@ Vehicle: {
     type: `string`
     license-plate: `string`
     brand: `string`
-    manufactured-year: `string`
+    manufactured-year: `integer`
     parking-fee: `integer`
 }
 
 | Trường   | Kiểu dữ liệu  |
 | -------- | ------------- |
 | vehicles | \[`Vehicle`\] |
+
+Chỉ xe đã được phê duyệt xuất hiện trong danh sách phương tiện. Các trường tùy chọn chưa có dữ liệu trả `null`. Căn hộ tồn tại chưa có xe trả `{"vehicles":[]}`. Resident tạo xe luôn dùng căn hộ gắn với tài khoản, bỏ qua trường `apartment` nếu gửi; Admin phải gửi trường này (thiếu trả 400).
