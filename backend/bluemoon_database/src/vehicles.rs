@@ -145,6 +145,12 @@ impl Database {
         Ok(())
     }
 
+    /// Get every approved vehicles of an apartment
+    ///
+    /// # Errors
+    ///
+    /// Will return a `DatabaseError` if any of the underlying SQLite calls fail though I'm
+    /// not sure how this could fail.
     pub async fn get_vehicles_of(&self, apartment: ApartmentId) -> Result<Vec<Vehicle>> {
         const QUERY: &str = "
             select
