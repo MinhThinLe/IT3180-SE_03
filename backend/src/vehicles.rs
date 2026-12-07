@@ -6,7 +6,7 @@ use warp::{Filter, path};
 use serde_json::json;
 
 use bluemoon_authentication::{AuthenticationError, AuthenticationToken, PrivilegeLevel};
-use bluemoon_database::{Vehicle, VehicleAdditionRequest, VehicleApprovalRequest};
+use bluemoon_database::{ApartmentId, Vehicle, VehicleAdditionRequest, VehicleApprovalRequest};
 
 use crate::server::{API_ROOT_URL, Server, auth_token, handle_rejection};
 
@@ -17,6 +17,7 @@ impl Server {
         self.clone()
             .vehicle_addition()
             .or(self.clone().approve_vehicle())
+            .or(self.clone().get_vehicles())
             .or(self.list_vehicle_requests())
     }
 
@@ -51,6 +52,17 @@ impl Server {
             .and(self.privilege())
             .and(warp::body::json::<VehicleApprovalRequest>())
             .and_then(Self::approve_vehicle_handle)
+            .recover(handle_rejection)
+    }
+
+    fn get_vehicles(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
+        method::get()
+            .and(path(API_ROOT_URL))
+            .and(self.inject())
+            .and(auth_token())
+            .and(path!("vehicles" / ApartmentId))
+            .and_then(Self::get_vehicles_handle)
+            .recover(handle_rejection)
     }
 
     async fn vehicle_addition_handle(
@@ -97,5 +109,26 @@ impl Server {
         self.database.approve_vehicle(request).await?;
 
         Ok("Approve OK")
+    }
+
+    async fn get_vehicles_handle(
+        self,
+        auth_token: AuthenticationToken,
+        apartment: ApartmentId,
+    ) -> Result<impl Reply, Rejection> {
+        let apartment = match self.users.authenticated_as(&auth_token).await? {
+            PrivilegeLevel::Resident => {
+                let username = self.users.get_username_of(&auth_token).await?;
+                self.database.get_apartment_id_of(username).await?
+            }
+            PrivilegeLevel::Admin => apartment,
+            _other @ PrivilegeLevel::Accountant => {
+                return Err(AuthenticationError::UnderAuthenticated.into());
+            }
+        };
+
+        let vehicles = self.database.get_vehicles_of(apartment).await?;
+
+        Ok(json(&json!({ "vehicles": vehicles })))
     }
 }

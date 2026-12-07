@@ -25,6 +25,7 @@ pub struct VehicleApprovalRequest {
 pub struct Vehicle {
     #[serde(skip_deserializing)]
     pub id: VehicleId,
+    #[serde(skip_serializing)]
     apartment: ApartmentId,
     #[serde(rename = "type")]
     type_name: Box<str>,
@@ -138,6 +139,44 @@ impl Database {
         (rows_changed != 0).ok_or(DatabaseError::NoRowsAltered)?;
 
         Ok(())
+    }
+
+    /// Get every approved vehicles of an apartment
+    ///
+    /// # Errors
+    ///
+    /// Will return a `DatabaseError` if any of the underlying SQLite calls fail though I'm
+    /// not sure how this could fail.
+    pub async fn get_vehicles_of(&self, apartment: ApartmentId) -> Result<Vec<Vehicle>> {
+        const QUERY: &str = "
+            select
+                Vehicles.id,
+                VehicleTypes.name,
+                license_plate,
+                brand,
+                manufactured_year
+            from Vehicles
+            join VehicleTypes on Vehicles.type_id = VehicleTypes.id
+            where approved = true and apartment_id = ?;
+        ";
+
+        self.connection
+            .lock()
+            .await
+            .prepare(QUERY)?
+            .query_map([apartment], |row| {
+                Ok(Vehicle {
+                    id: row.get(0)?,
+                    type_name: row.get(1)?,
+                    license_plate: row.get(2)?,
+                    brand: row.get(3)?,
+                    manufactured_year: row.get(4)?,
+
+                    apartment: 0,
+                })
+            })?
+            .map(|item| item.map_err(DatabaseError::from))
+            .collect()
     }
 }
 

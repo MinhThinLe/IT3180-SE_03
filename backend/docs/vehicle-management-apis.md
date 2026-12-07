@@ -11,7 +11,7 @@ Tất cả các ký pháp sắp được sử dụng đã được mô tả tron
 | ✅         | [`api/vehicle/request/new`](#Tạo-yêu-cầu-thêm-phương-tiện)        | `POST`       | Tạo yêu cầu thêm một phương tiện         |
 | ✅         | [`api/vehicle/requests/`](#Liệt-yêu-cầu-thêm-phương-tiện)         | `GET`        | Liệt kê các yêu cầu thêm phương tiện     |
 | ✅         | [`api/vehicle/request/{id}`](#Phê-duyệt-yêu-cầu-thêm-phương-tiện) | `POST`       | Phê duyệt yêu cầu thêm phương tiện       |
-| ❌         | [`api/vehicle/{apartment-id}`](#Lấy-danh-sách-phương-tiện)        | `GET`        | Lấy danh sách phương tiện của một căn hộ |
+| ✅         | [`api/vehicle/{apartment-id}`](#Lấy-danh-sách-phương-tiện)        | `GET`        | Lấy danh sách phương tiện của một căn hộ |
 
 # Tạo yêu cầu thêm phương tiện
 
@@ -137,7 +137,6 @@ Vehicle: {
     license-plate: `string`
     brand: `string`
     manufactured-year: `string`
-    parking-fee: `integer`
 }
 
 | Trường   | Kiểu dữ liệu  |
