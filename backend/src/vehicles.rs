@@ -122,7 +122,9 @@ impl Server {
                 self.database.get_apartment_id_of(username).await?
             }
             PrivilegeLevel::Admin => apartment,
-            _other @ PrivilegeLevel::Accountant => return Err(AuthenticationError::UnderAuthenticated.into()),
+            _other @ PrivilegeLevel::Accountant => {
+                return Err(AuthenticationError::UnderAuthenticated.into());
+            }
         };
 
         let vehicles = self.database.get_vehicles_of(apartment).await?;
