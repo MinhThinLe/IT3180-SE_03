@@ -18,7 +18,7 @@ Với mọi yêu cầu, nếu như mức xác thực không thỏa mãn (ví d�
 
 | Đã cài đặt | Base URL                                                                       | Loại yêu cầu | Mô tả                             | Yêu cầu quyền        |
 | ---------- | ------------------------------------------------------------------------------ | ------------ | --------------------------------- | -------------------- |
-| ✅         | [`/api/fee/status`](./fee-status-api.md) | GET | Theo dõi tình trạng thu phí | `Admin`/`Accountant` |
+| ✅         | [`/api/fee/status`](#Theo-dõi-tình-trạng-thu-phí) | GET | Theo dõi tình trạng thu phí | `Admin`/`Accountant`/`Resident` |
 | ✅         | [`/api/fee/new`](#Tạo-khoản-thu)                                               | POST         | Tạo khoản thu mới                 | `Admin`              |
 | ✅         | [`/api/fee/delete`](#Xóa-khoản-thu)                                            | DELETE       | Xóa một khoản thu                 | `Admin`              |
 | ✅         | [`/api/fee/edit`](#Sửa-khoản-thu)                                              | POST         | Sửa một khoản thu                 | `Accountant`         |
@@ -41,6 +41,49 @@ Với mọi yêu cầu, nếu như mức xác thực không thỏa mãn (ví d�
 | `datetime`         | Giờ UNIX                           |
 | \[`kiểu dữ liệu`\] | Mảng một chiều chứa `kiểu dữ liệu` |
 | `{ key: type }`    | Từ điển với khóa và kiểu của khóa  |
+
+# Theo dõi tình trạng thu phí
+
+## Yêu cầu
+
+| Trường | Thông tin |
+| --- | --- |
+| Mức xác thực | `Admin` / `Accountant` / `Resident` |
+| Phương thức | `GET` |
+| Endpoint | `/api/fee/status` |
+
+Không có thân yêu cầu. `Admin` và `Accountant` xem tất cả khoản phí. `Resident` chỉ xem các khoản phí được gán cho căn hộ gắn với tài khoản; cả hai danh sách ID cũng chỉ chứa căn hộ đó. Client không được chọn căn hộ khác qua query string.
+
+## Thân phản hồi
+
+```json
+{
+  "fees": [
+    {
+      "name": "Phí dịch vụ",
+      "due_on": 1796688000,
+      "optional": false,
+      "paid_apartment_ids": [101],
+      "unpaid_apartment_ids": [102]
+    }
+  ]
+}
+```
+
+- `name` xác định khoản phí; không công khai ID nội bộ.
+- `due_on`: thời gian UNIX tính bằng giây; `optional = true`: tự nguyện.
+- Số hộ đã/chưa nộp là độ dài hai mảng ID; chỉ tính căn hộ được gán khoản phí.
+- Nhóm theo tên, hạn nộp và tính tự nguyện; sắp xếp theo bộ ba này, ID trong mỗi mảng tăng dần. Dữ liệu cũ có metadata khác nhau được trả thành các nhóm riêng.
+- Không có khoản phí phù hợp: HTTP 200 với `{"fees":[]}`.
+
+## Thất bại
+
+| Lý do | Phản hồi |
+| --- | --- |
+| Thiếu cookie | HTTP 400 theo bộ lọc cookie hiện tại |
+| Token không hợp lệ hoặc đã đăng xuất | HTTP 401 |
+| Resident chưa gắn với căn hộ | HTTP 404 |
+| Lỗi database | HTTP 500 |
 
 # Tạo khoản thu
 

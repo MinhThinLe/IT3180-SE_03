@@ -43,5 +43,7 @@ pkgs.testers.runNixOSTest {
         output = node1.succeed("${../tests/apartment-listing.sh}")
         output = node1.succeed("${../tests/resident-operations.sh} ${../tests/utils.sh}")
         output = node1.succeed("${../tests/vehicle-operations.sh} ${../tests/utils.sh}")
+        node1.succeed("${pkgs.sqlite}/bin/sqlite3 /var/lib/bluemoon/test.db3 'insert into Apartments (id, area, type_id) select 102, area, type_id from Apartments where id = 101;'")
+        output = node1.succeed("${../tests/fee-status.sh} ${../tests/utils.sh}")
     '';
 }

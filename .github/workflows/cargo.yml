@@ -30,12 +30,6 @@ jobs:
         cd backend
         cargo test --all
 
-    - name: Check fee and vehicle APIs
-      run: |
-        cd backend
-        cargo build --locked
-        python3 tests/fee-vehicle-apis.py target/debug/backend
-
     - name: Build
       run: |
         cd backend

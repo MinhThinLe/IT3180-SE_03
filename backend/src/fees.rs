@@ -6,12 +6,12 @@ use warp::path;
 use warp::reject::Rejection;
 use warp::reply::{Reply, with_status};
 
-use bluemoon_authentication::{AuthenticationError, PrivilegeLevel};
+use bluemoon_authentication::{AuthenticationError, AuthenticationToken, PrivilegeLevel};
 use bluemoon_database::{
     DatabaseError, FeeAdditionRequest, FeeDeletionRequest, FeeModificationRequest,
 };
 
-use crate::server::{API_ROOT_URL, Server, handle_rejection};
+use crate::server::{API_ROOT_URL, Server, auth_token, handle_rejection};
 
 impl Server {
     pub fn fee_handles(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
@@ -26,18 +26,21 @@ impl Server {
         method::get()
             .and(path(API_ROOT_URL))
             .and(path!("fee" / "status"))
-            .and(self.clone().inject())
-            .and(self.privilege())
+            .and(self.inject())
+            .and(auth_token())
             .and_then(Self::fee_status_handle)
             .recover(handle_rejection)
     }
 
-    async fn fee_status_handle(self, privilege: PrivilegeLevel) -> Result<impl Reply, Rejection> {
-        if privilege != PrivilegeLevel::Admin && privilege != PrivilegeLevel::Accountant {
-            Err(AuthenticationError::UnderAuthenticated)?;
-        }
-
-        let fees = self.database.get_fee_status().await?;
+    async fn fee_status_handle(self, token: AuthenticationToken) -> Result<impl Reply, Rejection> {
+        let apartment = match self.users.authenticated_as(&token).await? {
+            PrivilegeLevel::Resident => {
+                let username = self.users.get_username_of(&token).await?;
+                Some(self.database.get_apartment_id_of(username).await?)
+            }
+            PrivilegeLevel::Admin | PrivilegeLevel::Accountant => None,
+        };
+        let fees = self.database.get_fee_status(apartment).await?;
         Ok(warp::reply::json(&serde_json::json!({ "fees": fees })))
     }
 

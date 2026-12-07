@@ -1,30 +1,40 @@
-# Hoàn thành API — #110 và #114
+# API trạng thái phí — báo cáo sau review PR #121
 
-## Đã làm
+## Phạm vi hoàn thành
 
-- **#110:** `GET /api/fee/status` trả tên, hạn, tính tự nguyện và ID căn hộ đã/chưa nộp. Chỉ Admin/Accountant được xem. [Contract](../backend/docs/fee-status-api.md).
-- **#114:** hoàn thiện `GET /api/vehicles/{apartment-id}` với xe đã duyệt và phí gửi xe; Resident chỉ xem căn hộ của mình. Hoàn thiện tạo yêu cầu bằng căn hộ gắn với tài khoản và xử lý lỗi phê duyệt. Ba API tạo/xem yêu cầu/phê duyệt đã có trên main; PR hoàn thiện phần còn thiếu và kiểm tra cả luồng. [Contract](../backend/docs/vehicle-management-apis.md).
+- **#110:** `GET /api/fee/status` trả tên, hạn, tính tự nguyện và ID căn hộ đã/chưa nộp. Không lộ `type_id` nội bộ.
+- Admin/Accountant xem toàn bộ; Resident chỉ thấy phí được gán cho căn hộ của mình và ID căn hộ đó trong hai mảng.
+- Query theo mẫu `query_map` của repo, không dùng BTreeMap. Giữ schema hiện tại; nhóm theo tên, hạn và tính tự nguyện để không gộp sai dữ liệu cũ.
+- Contract nằm ngay trong [api-spec.md](../backend/docs/api-spec.md#theo-dõi-tình-trạng-thu-phí), đã bỏ tài liệu API phí riêng.
+- **#114 đã được main xử lý qua #111/#116/#117/#118/#120, tài liệu qua #122.** PR này đã bỏ các thay đổi phương tiện trùng lặp và dùng nguyên phần phương tiện từ main.
 
-## Kiểm tra
+## Kiểm tra lại
 
-`cargo build --locked`, `cargo clippy --all --locked`, `cargo test --all --locked`, `cargo fmt --all --check` và script HTTP trên database/server tạm. Script kiểm tra 50 phản hồi HTTP cùng nội dung: nhóm phí, cập nhật paid, quyền truy cập, xe chờ duyệt, duyệt/từ chối, dữ liệu rỗng và lỗi đầu vào/database. CI chạy script này sau khi build.
+Đã chạy thành công trên Windows: build, lint, format, 3 test Rust và 29 kiểm tra HTTP bằng shell script trên database tạm. Kiểm tra Nix chạy trong CI Linux.
 
-Chạy lại từ `backend`:
+Từ `backend`:
 
 ```sh
-cargo build --locked
-python tests/fee-vehicle-apis.py target/debug/backend.exe
-# Linux: python3 tests/fee-vehicle-apis.py target/debug/backend
+cargo fmt --all --check
+cargo clippy --all --locked
+cargo test --all --locked
+nix flake check -L
 ```
 
-## Nếu được hỏi
+Test HTTP là [tests/fee-status.sh](../backend/tests/fee-status.sh), đã đăng ký trong `nix/test.nix`; không thêm bước Python trong cargo workflow. Có thể chạy trực tiếp bằng Bash/curl với backend dùng database thử nghiệm có căn hộ 101, 102, tài khoản `admin:password` và chưa có phí:
 
-**Số hộ đã/chưa nộp tính thế nào?** Lấy độ dài hai mảng ID; chỉ tính căn hộ đã được gán khoản phí. Cờ `Fees.paid` do API sửa phí cập nhật, chưa phải lịch sử giao dịch thanh toán.
+```sh
+FEE_TEST_HOST_URL=http://localhost:3030 bash tests/fee-status.sh tests/utils.sh
+```
 
-**Vì sao chưa chuyển metadata sang FeeTypes?** Đây là phần tùy chọn của issue. Giữ schema để tương thích database hiện có. API nhóm theo `(type_id, due_on, optional)` để không làm mất thông tin nếu dữ liệu cũ khác metadata; migration cần quyết định cách hợp nhất riêng.
+Script tạo tài khoản mẫu, kiểm tra dữ liệu rỗng, hai loại phí, cập nhật đã/chưa nộp, không lộ ID phí, token sai, Resident chưa gắn căn hộ và không rò thông tin căn hộ khác. Test tạo dữ liệu; chỉ chạy trên database thử nghiệm.
 
-**Resident truyền ID căn hộ khác thì sao?** Cả tạo và xem xe đều lấy căn hộ từ tài khoản Resident; ID do client gửi không quyết định phạm vi dữ liệu. Admin được chỉ định căn hộ; Accountant không có quyền quản lý xe theo contract.
+## Giải thích khi được hỏi
 
-**Xe chưa duyệt có xuất hiện không?** Chỉ xuất hiện trong danh sách yêu cầu cho Admin. Khi được duyệt mới vào danh sách xe; từ chối xóa yêu cầu. Xe do Admin tạo được duyệt ngay.
+**Nhận diện khoản phí bằng gì?** Dùng tên phí duy nhất như các API tạo/sửa/xóa hiện có; ID căn hộ vẫn là định danh tự nhiên cần cho danh sách đã/chưa nộp.
 
-**Có thay đổi frontend/database thực không?** Không. Kiểm tra dùng database tạm riêng; frontend có thể nối vào contract đã ghi trong tài liệu.
+**Cư dân xem được gì?** Cùng endpoint nhưng server lấy căn hộ từ session. Query string không thể mở rộng phạm vi; căn hộ không được gán phí sẽ không thấy phí đó hoặc thông tin hộ khác.
+
+**Có chuyển metadata sang FeeTypes không?** Chưa; đây là phần tùy chọn. Database cũ vẫn dùng được; dữ liệu khác hạn/tính tự nguyện được giữ thành nhóm riêng.
+
+**Trạng thái nộp có phải giao dịch ngân hàng không?** Không; đây là cờ `Fees.paid` do API sửa phí cập nhật, chưa phải lịch sử giao dịch hay đối soát.
