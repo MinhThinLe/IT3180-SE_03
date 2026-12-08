@@ -35,7 +35,7 @@ cleanup() {
         curl -sS --request DELETE "$HOST_URL/api/fee/delete" --cookie "$admin_cookie" \
             --header 'Content-Type: application/json' --data "{\"name\":\"$name\"}" >/dev/null || true
     done
-    for name in status_accountant status_resident status_unlinked; do
+    for name in status_accountant status_resident; do
         curl -sS --request DELETE "$HOST_URL/api/user/delete" --cookie "$admin_cookie" \
             --header 'Content-Type: application/json' --data "{\"username\":\"$name\"}" >/dev/null || true
     done
@@ -53,33 +53,37 @@ accountant_cookie=$(sign-in "status_accountant:password")
 request POST /api/user/new "$admin_cookie" 201 \
     "{\"username\":\"status_resident\",\"password\":\"password\",\"display-name\":\"Status resident\",\"role\":\"resident\",\"belongs-to\":$resident_id}"
 resident_cookie=$(sign-in "status_resident:password")
-request POST /api/user/new "$admin_cookie" 201 \
-    '{"username":"status_unlinked","password":"password","display-name":"Unlinked","role":"resident"}'
-unlinked_cookie=$(sign-in "status_unlinked:password")
 
 request GET /api/fee/status '' 400
 request GET /api/fee/status 'Session-Token=invalid' 401
-request GET /api/fee/status "$unlinked_cookie" 404
-for cookie in "$admin_cookie" "$accountant_cookie" "$resident_cookie"; do
+request GET /api/fee/status "$resident_cookie" 403
+request GET '/api/fee/status?apartment-id=101' "$resident_cookie" 403
+for cookie in "$admin_cookie" "$accountant_cookie"; do
     request GET /api/fee/status "$cookie" 200
     expect_json '{"fees":[]}'
 done
+request GET /api/apartment/102/fee "$resident_cookie" 200
+expect_json '{"fees":[]}'
 request POST /api/fee/new "$admin_cookie" 200 \
     '{"name":"Status required","amount":100,"optional":false,"due-on":1000,"for":[102,101,101]}'
+# The newer fee has an earlier due date: sorting must use creation time, not its deadline.
+sleep 1
 request POST /api/fee/new "$admin_cookie" 200 \
-    '{"name":"Status voluntary","amount":50,"optional":true,"due-on":2000,"for":[102]}'
+    '{"name":"Status voluntary","amount":50,"optional":true,"due-on":500,"for":[102]}'
 request GET /api/fee/status "$admin_cookie" 200
-expect_json '{"fees":[{"due_on":1000,"name":"Status required","optional":false,"paid_apartment_ids":[],"unpaid_apartment_ids":[101,102]},{"due_on":2000,"name":"Status voluntary","optional":true,"paid_apartment_ids":[],"unpaid_apartment_ids":[102]}]}'
+expect_json '{"fees":[{"due-on":500,"name":"Status voluntary","optional":true,"paid":[],"unpaid":[102]},{"due-on":1000,"name":"Status required","optional":false,"paid":[],"unpaid":[101,102]}]}'
 request POST /api/fee/edit "$accountant_cookie" 200 \
     '{"name":"Status required","apartment-id":101,"paid":true}'
 for cookie in "$admin_cookie" "$accountant_cookie"; do
     request GET /api/fee/status "$cookie" 200
-    expect_json '{"fees":[{"due_on":1000,"name":"Status required","optional":false,"paid_apartment_ids":[101],"unpaid_apartment_ids":[102]},{"due_on":2000,"name":"Status voluntary","optional":true,"paid_apartment_ids":[],"unpaid_apartment_ids":[102]}]}'
+    expect_json '{"fees":[{"due-on":500,"name":"Status voluntary","optional":true,"paid":[],"unpaid":[102]},{"due-on":1000,"name":"Status required","optional":false,"paid":[101],"unpaid":[102]}]}'
 done
-request GET /api/fee/status "$resident_cookie" 200
-expect_json '{"fees":[{"due_on":1000,"name":"Status required","optional":false,"paid_apartment_ids":[101],"unpaid_apartment_ids":[]}]}'
-request GET '/api/fee/status?apartment-id=102' "$resident_cookie" 200
-expect_json '{"fees":[{"due_on":1000,"name":"Status required","optional":false,"paid_apartment_ids":[101],"unpaid_apartment_ids":[]}]}'
+# Resident uses the existing apartment-fee API; supplying another ID still selects their own home.
+request GET /api/apartment/101/fee "$resident_cookie" 200
+[[ $RESPONSE == *'"name":"Status required"'* && $RESPONSE == *'"paid":true'* && $RESPONSE != *'"name":"Status voluntary"'* ]]
+own_fees=$RESPONSE
+request GET /api/apartment/102/fee "$resident_cookie" 200
+expect_json "$own_fees"
 request POST /api/fee/edit "$resident_cookie" 403 \
     '{"name":"Status required","apartment-id":101,"paid":false}'
 request POST /api/fee/edit "$accountant_cookie" 200 \
@@ -87,15 +91,15 @@ request POST /api/fee/edit "$accountant_cookie" 200 \
 request POST /api/fee/edit "$accountant_cookie" 200 \
     '{"name":"Status voluntary","apartment-id":102,"paid":true}'
 request GET /api/fee/status "$admin_cookie" 200
-expect_json '{"fees":[{"due_on":1000,"name":"Status required","optional":false,"paid_apartment_ids":[101,102],"unpaid_apartment_ids":[]},{"due_on":2000,"name":"Status voluntary","optional":true,"paid_apartment_ids":[102],"unpaid_apartment_ids":[]}]}'
+expect_json '{"fees":[{"due-on":500,"name":"Status voluntary","optional":true,"paid":[102],"unpaid":[]},{"due-on":1000,"name":"Status required","optional":false,"paid":[101,102],"unpaid":[]}]}'
 request POST /api/fee/edit "$accountant_cookie" 200 \
     '{"name":"Status required","apartment-id":101,"paid":false}'
-request GET /api/fee/status "$resident_cookie" 200
-expect_json '{"fees":[{"due_on":1000,"name":"Status required","optional":false,"paid_apartment_ids":[],"unpaid_apartment_ids":[101]}]}'
+request GET /api/apartment/102/fee "$resident_cookie" 200
+[[ $RESPONSE == *'"paid":false'* && $RESPONSE != *'"name":"Status voluntary"'* ]]
 request DELETE /api/fee/delete "$admin_cookie" 200 '{"name":"Status required"}'
-request GET /api/fee/status "$resident_cookie" 200
+request GET /api/apartment/102/fee "$resident_cookie" 200
 expect_json '{"fees":[]}'
 request DELETE /api/fee/delete "$admin_cookie" 200 '{"name":"Status voluntary"}'
 request GET /api/fee/status "$admin_cookie" 200
 expect_json '{"fees":[]}'
-printf 'PASS: %s HTTP checks for fee status, payment updates and Resident apartment isolation\n' "$checks"
+printf 'PASS: %s HTTP checks for fee status, newest-first order and apartment-fee access\n' "$checks"

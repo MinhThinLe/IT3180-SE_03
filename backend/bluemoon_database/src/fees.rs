@@ -19,14 +19,15 @@ pub struct Fee {
     due_on: UnixTime,
 }
 
-/// Collection status for apartments assigned to a fee with the same metadata.
+/// Collection status of a fee across its assigned apartments.
 #[derive(Serialize)]
+#[serde(rename_all = "kebab-case")]
 pub struct FeeStatus {
     name: String,
     due_on: UnixTime,
     optional: bool,
-    paid_apartment_ids: Vec<ApartmentId>,
-    unpaid_apartment_ids: Vec<ApartmentId>,
+    paid: Vec<ApartmentId>,
+    unpaid: Vec<ApartmentId>,
 }
 
 #[derive(Deserialize, Debug)]
@@ -54,39 +55,30 @@ pub struct FeeModificationRequest {
 }
 
 impl Database {
-    /// Lists collection status, optionally restricted to one apartment.
+    /// Lists fee collection status, newest first.
     ///
     /// # Errors
     ///
     /// Returns an error if any underlying SQLite call fails.
-    pub async fn get_fee_status(
-        &self,
-        apartment: Option<ApartmentId>,
-    ) -> Result<Vec<FeeStatus>, DatabaseError> {
+    pub async fn get_fee_status(&self) -> Result<Vec<FeeStatus>, DatabaseError> {
         const QUERY: &str = "
-            select distinct FeeTypes.id, FeeTypes.name, due_on, optional
-            from Fees
-            join FeeTypes on FeeTypes.id = Fees.type_id
-            where (? is null or apartment_id = ?)
-            order by FeeTypes.name, due_on, optional;
+            select FeeTypes.id, FeeTypes.name, max(Fees.due_on), max(Fees.optional)
+            from FeeTypes
+            join Fees on Fees.type_id = FeeTypes.id
+            group by FeeTypes.id
+            order by max(Fees.created_at) desc, FeeTypes.id desc;
         ";
         let database = self.connection.lock().await;
         database
             .prepare(QUERY)?
-            .query_map(params![apartment, apartment], |row| {
+            .query_map([], |row| {
                 let type_id = row.get(0)?;
-                let due_on = row.get(2)?;
-                let optional = row.get(3)?;
                 Ok(FeeStatus {
                     name: row.get(1)?,
-                    due_on,
-                    optional,
-                    paid_apartment_ids: get_fee_apartments(
-                        &database, type_id, due_on, optional, true, apartment,
-                    )?,
-                    unpaid_apartment_ids: get_fee_apartments(
-                        &database, type_id, due_on, optional, false, apartment,
-                    )?,
+                    due_on: row.get(2)?,
+                    optional: row.get(3)?,
+                    paid: get_payment_status(&database, type_id, true)?,
+                    unpaid: get_payment_status(&database, type_id, false)?,
                 })
             })?
             .map(|item| item.map_err(DatabaseError::from))
@@ -229,26 +221,19 @@ impl Database {
     }
 }
 
-fn get_fee_apartments(
+fn get_payment_status(
     database: &Connection,
     type_id: FeeTypeId,
-    due_on: UnixTime,
-    optional: bool,
     paid: bool,
-    apartment: Option<ApartmentId>,
 ) -> rusqlite::Result<Vec<ApartmentId>> {
     const QUERY: &str = "
-        select distinct apartment_id from Fees
-        where type_id = ? and due_on = ? and optional = ? and paid = ?
-            and (? is null or apartment_id = ?)
+        select apartment_id from Fees
+        where type_id = ? and paid = ?
         order by apartment_id;
     ";
     database
         .prepare(QUERY)?
-        .query_map(
-            params![type_id, due_on, optional, paid, apartment, apartment],
-            |row| row.get(0),
-        )?
+        .query_map(params![type_id, paid], |row| row.get(0))?
         .collect()
 }
 
