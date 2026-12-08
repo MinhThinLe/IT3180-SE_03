@@ -1,11 +1,5 @@
 WWW_ROOT="/var/lib/bluemoon/www"
 
-from_network=$(curl localhost:3030/flake.nix)
-from_fs=$(cat flake.nix)
-
-echo from network: $from_network
-echo from filesys: $from_fs
-
 received=$(curl localhost:3030/flake.nix | sha256sum -)
 read_from_fs=$(cat $WWW_ROOT/flake.nix | sha256sum -)
 

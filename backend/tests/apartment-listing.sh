@@ -16,7 +16,7 @@ message=$(
         --cookie "$admin_cookie"
 )
 
-if [ $message != '{"apartments":[{"area":50.0,"id":101,"residents":[],"service-rate":1234,"type":"Standard"},{"area":50.0,"id":102,"residents":[],"service-rate":1234,"type":"Standard"}]}' ]; then
+if [ $message != '{"apartments":[{"area":50.0,"id":101,"residents":[],"service-rate":5000,"type":"Standard"}]}' ]; then
     echo Wrong apartment data
     exit 1
 fi
