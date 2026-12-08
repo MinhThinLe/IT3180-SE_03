@@ -21,6 +21,7 @@ Với mọi yêu cầu, nếu như mức xác thực không thỏa mãn (ví d�
 | ✅         | [`/api/fee/new`](#Tạo-khoản-thu)                                               | POST         | Tạo khoản thu mới                 | `Admin`              |
 | ✅         | [`/api/fee/delete`](#Xóa-khoản-thu)                                            | DELETE       | Xóa một khoản thu                 | `Admin`              |
 | ✅         | [`/api/fee/edit`](#Sửa-khoản-thu)                                              | POST         | Sửa một khoản thu                 | `Accountant`         |
+| ✅         | [`/api/fee/status`](#Theo-dõi-tình-trạng-thu-phí)                              | GET          | Theo dõi tình trạng thu phí       | `Admin`/`Accountant` |
 | ✅         | [`/api/apartments/{floor}`](#Liệt-kê-căn-hộ)                                   | GET          | Liệt kê các căn hộ ở một tầng     | `Admin`/`Accountant` |
 | ✅         | [`/api/apartment/{apartment-id}/fee`](#Liệt-kê-các-khoản-phí-của-căn-hộ)       | GET          | Lấy các khoản phí của một căn hộ  | `Admin`/`Accountant` |
 | ✅         | [`/api/apartment/{apartment-id}/info`](#Liệt-kê-thông-tin-chi-tiết-một-căn-hộ) | GET          | Liệt kê chi tiết một căn hộ       | `Admin`/`Resident`   |
@@ -137,6 +138,32 @@ Việc sửa tên khoản thu là bất khả thi do tên của khoản thu khô
 
 Không sử dụng
 
+# Theo dõi tình trạng thu phí
+
+## Yêu cầu
+
+| Trường       | Thông tin              |
+| ------------ | ---------------------- |
+| Mức xác thực | `Admin` / `Accountant` |
+| Phương thức  | `GET`                  |
+| Endpoint     | `/api/fee/status`      |
+
+## Thân phản hồi
+
+FeeStatus {
+    name: `string`
+    due-on: `datetime`
+    optional: `bool`
+    paid: `[integer]`
+    unpaid: `[integer]`
+}
+
+| Trường | Kiểu dữ liệu    |
+| ------ | ---             |
+| `fees` | \[`FeeStatus`\] |
+
+**Lưu ý**: Sắp xếp giảm dần theo thời gian tạo.
+
 # Liệt kê căn hộ
 
 ## Yêu cầu
@@ -161,9 +188,15 @@ Không sử dụng
 
 ## Thân phản hồi
 
+Apartment {
+    id: `integer`
+    area: `float`
+    type-name: `string`
+}
+
 | Tên trường   | Kiểu dữ liệu                                              |
 | ------------ | --------------------------------------------------------- |
-| `apartments` | \[{ id: `integer`, area: `float`, type-name: `string` }\] |
+| `apartments` | \[`Apartment`\] |
 
 # Liệt kê các khoản phí của căn hộ
 

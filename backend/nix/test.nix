@@ -44,5 +44,6 @@ pkgs.testers.runNixOSTest {
         output = node1.succeed("${../tests/apartment-listing.sh}")
         output = node1.succeed("${../tests/resident-operations.sh} ${../tests/utils.sh}")
         output = node1.succeed("${../tests/vehicle-operations.sh} ${../tests/utils.sh}")
+        output = node1.succeed("${../tests/fee-status.sh} ${../tests/utils.sh}")
     '';
 }

@@ -18,7 +18,27 @@ impl Server {
         self.clone()
             .new_fee()
             .or(self.clone().delete_fee())
-            .or(self.edit_fee())
+            .or(self.clone().edit_fee())
+            .or(self.fee_status())
+    }
+
+    fn fee_status(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
+        method::get()
+            .and(path(API_ROOT_URL))
+            .and(path!("fee" / "status"))
+            .and(self.clone().inject())
+            .and(self.privilege())
+            .and_then(Self::fee_status_handle)
+            .recover(handle_rejection)
+    }
+
+    async fn fee_status_handle(self, privilege: PrivilegeLevel) -> Result<impl Reply, Rejection> {
+        if privilege != PrivilegeLevel::Admin && privilege != PrivilegeLevel::Accountant {
+            Err(AuthenticationError::UnderAuthenticated)?;
+        }
+
+        let fees = self.database.get_fee_status().await?;
+        Ok(warp::reply::json(&serde_json::json!({ "fees": fees })))
     }
 
     fn new_fee(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {

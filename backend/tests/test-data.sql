@@ -5,4 +5,4 @@ insert into ApartmentTypes
 insert into Apartments
 (id  , area, type_id) values
 (101 , 50  , 1      ),
-(202 , 55  , 1      );
+(102 , 55  , 1      );

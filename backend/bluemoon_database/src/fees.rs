@@ -19,6 +19,17 @@ pub struct Fee {
     due_on: UnixTime,
 }
 
+/// Collection status of a fee across its assigned apartments.
+#[derive(Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub struct FeeStatus {
+    name: String,
+    due_on: UnixTime,
+    optional: bool,
+    paid: Vec<ApartmentId>,
+    unpaid: Vec<ApartmentId>,
+}
+
 #[derive(Deserialize, Debug)]
 #[serde(rename_all = "kebab-case")]
 pub struct FeeAdditionRequest {
@@ -44,6 +55,38 @@ pub struct FeeModificationRequest {
 }
 
 impl Database {
+    /// Lists fee collection status, newest first.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if any underlying SQLite call fails.
+    pub async fn get_fee_status(&self) -> Result<Vec<FeeStatus>, DatabaseError> {
+        const QUERY: &str = "
+            select
+                id,
+                name,
+                due_on,
+                optional
+            from FeeTypes
+            order by FeeTypes.created_at desc, FeeTypes.id desc;
+        ";
+        let database = self.connection.lock().await;
+        database
+            .prepare(QUERY)?
+            .query_map([], |row| {
+                let type_id = row.get(0)?;
+                Ok(FeeStatus {
+                    name: row.get(1)?,
+                    due_on: row.get(2)?,
+                    optional: row.get(3)?,
+                    paid: get_payment_status(&database, type_id, true)?,
+                    unpaid: get_payment_status(&database, type_id, false)?,
+                })
+            })?
+            .map(|item| item.map_err(DatabaseError::from))
+            .collect()
+    }
+
     /// Add fee records to the database
     ///
     /// # Errors
@@ -55,13 +98,13 @@ impl Database {
     /// Will cause a panic if all writes succeed but committing them fail
     pub async fn add_fee(&self, request: FeeAdditionRequest) -> Result<(), DatabaseError> {
         const QUERY: &str = "insert into Fees
-            (amount, paid, optional, due_on, type_id, apartment_id) values
-            (?     , ?   , ?       , ?     , ?      , ?           );";
+            (amount, paid , type_id, apartment_id) values
+            (?     , false, ?      , ?           );";
         let mut database = self.connection.lock().await;
         let apartment_ids = get_all_apartment_ids(&database)?;
 
         let apartment_ids = match request.for_apartments {
-            Some(ids) if ids.iter().all(|id| apartment_ids.contains(id)) => deduplicate(ids),
+            Some(ref ids) if ids.iter().all(|id| apartment_ids.contains(id)) => deduplicate(ids),
             Some(_) => Err(DatabaseError::NoRowsAltered)?,
             None => apartment_ids,
         };
@@ -70,20 +113,13 @@ impl Database {
             Err(DatabaseError::NoRowsAltered)?;
         }
 
-        let type_id = add_fee_type(&database, &request.name)?;
+        let type_id = add_fee_type(&database, &request)?;
 
         let transaction = database.transaction().map_err(DatabaseError::from)?;
         let mut statement = transaction.prepare(QUERY)?;
 
         for apartment in &apartment_ids {
-            statement.execute(params![
-                request.amount,
-                false,
-                request.optional,
-                request.due_on,
-                type_id,
-                apartment
-            ])?;
+            statement.execute(params![request.amount, type_id, apartment])?;
         }
 
         drop(statement);
@@ -180,11 +216,33 @@ impl Database {
     }
 }
 
-fn add_fee_type(connection: &Connection, fee_name: &str) -> Result<FeeTypeId, DatabaseError> {
-    const INSERT_QUERY: &str = "insert into FeeTypes (name) values (?)";
+fn get_payment_status(
+    database: &Connection,
+    type_id: FeeTypeId,
+    paid: bool,
+) -> rusqlite::Result<Vec<ApartmentId>> {
+    const QUERY: &str = "
+        select apartment_id from Fees
+        where type_id = ? and paid = ?
+        order by apartment_id;
+    ";
+    database
+        .prepare(QUERY)?
+        .query_map(params![type_id, paid], |row| row.get(0))?
+        .collect()
+}
 
-    connection.execute(INSERT_QUERY, [fee_name])?;
-    get_fee_type(connection, fee_name)
+fn add_fee_type(
+    connection: &Connection,
+    fee: &FeeAdditionRequest,
+) -> Result<FeeTypeId, DatabaseError> {
+    const INSERT_QUERY: &str = "
+        insert into FeeTypes
+        (name, due_on, optional) values
+        (?   , ?     , ?       )";
+
+    connection.execute(INSERT_QUERY, params![fee.name, fee.due_on, fee.optional])?;
+    get_fee_type(connection, &fee.name)
 }
 
 fn get_fee_type(connection: &Connection, fee_name: &str) -> Result<FeeTypeId, DatabaseError> {
@@ -192,10 +250,11 @@ fn get_fee_type(connection: &Connection, fee_name: &str) -> Result<FeeTypeId, Da
     Ok(connection.query_one(QUERY, [fee_name], |row| row.get(0))?)
 }
 
-fn deduplicate(input: Vec<i32>) -> Vec<i32> {
+fn deduplicate(input: &[i32]) -> Vec<i32> {
     input
-        .into_iter()
-        .collect::<HashSet<_>>()
+        .iter()
+        .copied()
+        .collect::<HashSet<i32>>()
         .into_iter()
         .collect()
 }
