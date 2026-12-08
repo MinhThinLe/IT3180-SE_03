@@ -49,9 +49,6 @@ CREATE TABLE IF NOT EXISTS Fees (
     id INTEGER PRIMARY KEY,
     amount INTEGER NOT NULL CHECK (amount > 0),
     paid BOOLEAN NOT NULL,
-    optional BOOLEAN NOT NULL,
-    created_at INTEGER NOT NULL DEFAULT (unixepoch()),
-    due_on INTEGER NOT NULL,
     type_id INTEGER NOT NULL,
     apartment_id INTEGER NOT NULL,
     FOREIGN KEY (apartment_id) REFERENCES Apartments(id),
@@ -61,6 +58,7 @@ CREATE TABLE IF NOT EXISTS Fees (
 CREATE TABLE IF NOT EXISTS FeeTypes (
     id INTEGER PRIMARY KEY,
     name TEXT UNIQUE NOT NULL,
+    created_at INTEGER NOT NULL DEFAULT (unixepoch()),
     due_on INTEGER NOT NULL,
     optional BOOLEAN NOT NULL
 );

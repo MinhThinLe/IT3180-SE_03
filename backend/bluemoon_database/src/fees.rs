@@ -120,11 +120,7 @@ impl Database {
         let mut statement = transaction.prepare(QUERY)?;
 
         for apartment in &apartment_ids {
-            statement.execute(params![
-                request.amount,
-                type_id,
-                apartment
-            ])?;
+            statement.execute(params![request.amount, type_id, apartment])?;
         }
 
         drop(statement);
@@ -237,7 +233,10 @@ fn get_payment_status(
         .collect()
 }
 
-fn add_fee_type(connection: &Connection, fee: &FeeAdditionRequest) -> Result<FeeTypeId, DatabaseError> {
+fn add_fee_type(
+    connection: &Connection,
+    fee: &FeeAdditionRequest,
+) -> Result<FeeTypeId, DatabaseError> {
     const INSERT_QUERY: &str = "
         insert into FeeTypes
         (name, due_on, optional) values
