@@ -63,13 +63,12 @@ impl Database {
     pub async fn get_fee_status(&self) -> Result<Vec<FeeStatus>, DatabaseError> {
         const QUERY: &str = "
             select
-                FeeTypes.id,
+                id,
                 name,
                 due_on,
                 optional
             from FeeTypes
-            join Fees on Fees.type_id = FeeTypes.id
-            order by max(Fees.created_at) desc, FeeTypes.id desc;
+            order by FeeTypes.created_at desc, FeeTypes.id desc;
         ";
         let database = self.connection.lock().await;
         database
