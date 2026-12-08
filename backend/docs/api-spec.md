@@ -215,11 +215,11 @@ Không sử dụng
 
 | Trường       | Thông tin                            |
 | ------------ | ------------------------------------ |
-| Mức xác thực | `Admin` / `Accountant`               |
+| Mức xác thực | `Admin`/`Accountant`/`Resident`      |
 | Phương thức  | `GET`                                |
 | Endpoint     | `/api/apartment/{apartment-id}/fee`  |
 
-**Ghi chú**: `apartment-id` là id căn hộ hợp lệ
+**Ghi chú**: `apartment-id` là id căn hộ hợp lệ, nếu người dùng đang xác thực ở mức `Resident`, thông tin {apartment-id} sẽ được tự động thay thế bằng id căn hộ của người dùng này.
 
 ## Thân yêu cầu
 
@@ -233,9 +233,18 @@ Không sử dụng
 
 ## Thân phản hồi
 
-| Tên trường | Kiểu dữ liệu                                                                                                          |
-| ---------- | --------------------------------------------------------------------------------------------------------------------- |
-| `fees`     | \[{ amount: `integer`, paid: `bool`, optional: `bool`, name: `string`, created-at: `unixtime`, due-on: `unixtime` }\] |
+Fee {
+    amount: `integer`
+    paid: `bool`
+    optional: `bool`
+    name: `string`
+    created-at: `unixtime`
+    due-on: `unixtime`
+}
+
+| Tên trường | Kiểu dữ liệu |
+| ---------- | ------------ |
+| `fees`     | \[`Fee`\]    |
 
 # Liệt kê thông tin chi tiết một căn hộ
 

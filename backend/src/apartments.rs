@@ -35,8 +35,8 @@ impl Server {
     fn get_apartment_fees(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
         method::get()
             .and(path(API_ROOT_URL))
-            .and(self.clone().inject())
-            .and(self.privilege())
+            .and(self.inject())
+            .and(auth_token())
             .and(path!("apartment" / i32 / "fee"))
             .and_then(Self::get_apartment_fees_handle)
             .recover(handle_rejection)
@@ -70,12 +70,17 @@ impl Server {
 
     async fn get_apartment_fees_handle(
         self,
-        privilege: PrivilegeLevel,
+        auth_token: AuthenticationToken,
         apartment_id: ApartmentId,
     ) -> Result<impl Reply, Rejection> {
-        if privilege != PrivilegeLevel::Accountant && privilege != PrivilegeLevel::Admin {
-            Err(AuthenticationError::UnderAuthenticated)?;
-        }
+        let privilege = self.users.authenticated_as(&auth_token).await?;
+        let apartment_id = match privilege {
+            PrivilegeLevel::Resident => {
+                let username = self.users.get_username_of(&auth_token).await?;
+                self.database.get_apartment_id_of(username).await?
+            }
+            _other => apartment_id,
+        };
 
         let content = self.database.get_apartment_fees(apartment_id).await?;
 
