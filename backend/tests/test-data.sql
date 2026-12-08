@@ -1,6 +1,6 @@
 insert into ApartmentTypes
-(name      , service_rate) values
-('Standard', 50000       );
+(name       , service_rate) values
+('Standard' , 50000       );
 
 insert into Apartments
 (id  , area, type_id) values

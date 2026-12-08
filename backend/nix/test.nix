@@ -25,11 +25,12 @@ pkgs.testers.runNixOSTest {
     };
 
     testScript = ''
+        node1.succeed("mkdir -p /var/lib/bluemoon/www")
+
         node1.succeed("sqlite3 /var/lib/bluemoon/test.db3 < ${../bluemoon_database/sql/init_tables.sql}")
         node1.succeed("sqlite3 /var/lib/bluemoon/test.db3 < ${../tests/test-data.sql}")
         node1.succeed("chmod 0644 /var/lib/bluemoon/test.db3")
 
-        node1.succeed("mkdir -p /var/lib/bluemoon/www")
         node1.succeed("cp ${../flake.nix} /var/lib/bluemoon/www/flake.nix")
         node1.succeed("chown -R bluemoon /var/lib/bluemoon/")
 
