@@ -4,7 +4,7 @@ pkgs.testers.runNixOSTest {
     nodes = {
         node1 = { pkgs, ... }: {
             imports = [ inputs.self.nixosModules.default ];
-            environment.systemPackages = [ pkgs.curl ];
+            environment.systemPackages = with pkgs; [ curl sqlite ];
 
             services.bluemoon-backend = {
                 enable = true;
@@ -25,7 +25,8 @@ pkgs.testers.runNixOSTest {
     };
 
     testScript = ''
-        node1.succeed("cp ${../tests/test-db.db3} /var/lib/bluemoon/test.db3")
+        node1.succeed("sqlite3 /var/lib/bluemoon/test.db3 < ${../bluemoon_database/sql/init_tables.sql}")
+        node1.succeed("sqlite3 /var/lib/bluemoon/test.db3 < ${../tests/test-data.sql}")
         node1.succeed("chmod 0644 /var/lib/bluemoon/test.db3")
 
         node1.succeed("mkdir -p /var/lib/bluemoon/www")
