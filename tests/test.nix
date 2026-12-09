@@ -6,7 +6,7 @@ pkgs.testers.runNixOSTest {
             imports = [ inputs.self.nixosModules.default ];
             environment.systemPackages = with pkgs; [ curl sqlite ];
 
-            services.bluemoon-backend = {
+            services.bluemoon = {
                 enable = true;
                 settings = {
                     server = {
