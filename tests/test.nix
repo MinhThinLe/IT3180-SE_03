@@ -1,5 +1,5 @@
 { inputs, pkgs, }:
-pkgs.testers.runNixOSTest rec {
+pkgs.testers.runNixOSTest {
     name = "from-nixos";
     nodes = {
         node1 = { pkgs, ... }: {
@@ -34,7 +34,7 @@ pkgs.testers.runNixOSTest rec {
         node1.wait_for_unit("bluemoon")
         node1.wait_for_open_port(3030)
 
-        output = node1.succeed("${./static-routes.sh} ${nodes.node1.services.bluemoon.settings.server.frontend_path}")
+        output = node1.succeed("${./static-routes.sh} ${../frontend/index.html}")
         output = node1.succeed("${./fee-addition.sh}")
         output = node1.succeed("${./user-operations.sh} ${./utils.sh}")
         output = node1.succeed("${./apartment-listing.sh}")
