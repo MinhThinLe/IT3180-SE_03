@@ -7,23 +7,30 @@
 }:
 let
     inherit (lib)
+        mkDefault
+        mkEnableOption
         mkIf
         mkOption
         types
-        mkEnableOption
         ;
-    cfg = config.services.bluemoon-backend;
+    cfg = config.services.bluemoon;
     settingsFormat = pkgs.formats.toml { };
     settingsFile = settingsFormat.generate "config.toml" cfg.settings;
 in
 {
-    options.services.bluemoon-backend = {
+    options.services.bluemoon = {
         enable = mkEnableOption "Whether to enable the backend service for the Bluemoon comlex management software";
 
-        package = mkOption {
+        backendPackage = mkOption {
             type = types.nullOr types.package;
             default = self.packages.${pkgs.stdenv.hostPlatform.system}.default;
-            description = "The backend to use";
+            description = "The backend package to use";
+        };
+
+        frontendPackage = mkOption {
+            type = types.nullOr types.package;
+            default = self.packages.${pkgs.stdenv.hostPlatform.system}.default;
+            description = "The frontend package to use";
         };
 
         user = mkOption {
@@ -67,7 +74,7 @@ in
         };
     };
 
-    config = mkIf config.services.bluemoon-backend.enable {
+    config = mkIf config.services.bluemoon.enable {
         users.users = mkIf (cfg.user == "bluemoon") {
             ${cfg.user} = {
                 group = cfg.group;
@@ -78,9 +85,11 @@ in
             };
         };
 
+        services.bluemoon.settings.server.frontend_path = mkDefault "${cfg.frontendPackage}/bin/";
+
         users.groups."bluemoon" = { };
 
-        systemd.services.bluemoon-backend = mkIf cfg.enable {
+        systemd.services.bluemoon = mkIf cfg.enable {
             after = [ "network.target" ];
             wantedBy = [ "multi-user.target" ];
             serviceConfig = {
@@ -91,7 +100,7 @@ in
                     let
                         args = (if cfg.settings != { } then "--config-file ${settingsFile}" else "");
                     in
-                    "${lib.getExe cfg.package} ${args}";
+                    "${lib.getExe cfg.backendPackage} ${args}";
             };
         };
     };
