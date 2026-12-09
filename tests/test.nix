@@ -27,7 +27,7 @@ pkgs.testers.runNixOSTest {
     testScript = ''
         node1.succeed("mkdir -p /var/lib/bluemoon/www")
 
-        node1.succeed("${../tests/init-db.sh} ${../bluemoon_database/sql/init_tables.sql} ${../tests/test-data.sql}")
+        node1.succeed("${./init-db.sh} ${../backend/bluemoon_database/sql/init_tables.sql} ${./test-data.sql}")
         node1.succeed("chmod 0644 /var/lib/bluemoon/test.db3")
 
         node1.succeed("cp ${../flake.nix} /var/lib/bluemoon/www/flake.nix")
@@ -38,12 +38,12 @@ pkgs.testers.runNixOSTest {
         node1.wait_for_unit("bluemoon-backend")
         node1.wait_for_open_port(3030)
 
-        output = node1.succeed("${../tests/static-routes.sh}")
-        output = node1.succeed("${../tests/fee-addition.sh}")
-        output = node1.succeed("${../tests/user-operations.sh} ${../tests/utils.sh}")
-        output = node1.succeed("${../tests/apartment-listing.sh}")
-        output = node1.succeed("${../tests/resident-operations.sh} ${../tests/utils.sh}")
-        output = node1.succeed("${../tests/vehicle-operations.sh} ${../tests/utils.sh}")
-        output = node1.succeed("${../tests/fee-status.sh} ${../tests/utils.sh}")
+        output = node1.succeed("${./static-routes.sh}")
+        output = node1.succeed("${./fee-addition.sh}")
+        output = node1.succeed("${./user-operations.sh} ${./utils.sh}")
+        output = node1.succeed("${./apartment-listing.sh}")
+        output = node1.succeed("${./resident-operations.sh} ${./utils.sh}")
+        output = node1.succeed("${./vehicle-operations.sh} ${./utils.sh}")
+        output = node1.succeed("${./fee-status.sh} ${./utils.sh}")
     '';
 }

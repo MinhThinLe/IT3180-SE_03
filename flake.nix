@@ -11,16 +11,16 @@
         }) inputs.nixpkgs.legacyPackages;
 
         packages = builtins.mapAttrs (system: pkgs: {
-            default = pkgs.callPackage ./nix/package.nix { };
+            default = pkgs.callPackage ./backend/package.nix { };
         }) inputs.nixpkgs.legacyPackages;
 
         nixosModules.default = { pkgs, ... }: {
-            imports = [ ./nix/nixos-module.nix ];
+            imports = [ ./backend/nix/nixos-module.nix ];
             services.bluemoon-backend.package = inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.default;
         };
 
         checks = builtins.mapAttrs (system: pkgs: {
-            default = (import ./nix/test.nix { inherit inputs pkgs; });
+            default = (import ./tests/test.nix { inherit inputs pkgs; });
         }) inputs.nixpkgs.legacyPackages;
     };
 }

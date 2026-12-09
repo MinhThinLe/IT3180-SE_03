@@ -8,14 +8,14 @@ rustPlatform.buildRustPackage (finalAttrs: {
     pname = "backend";
     version = "0.1.0";
 
-    src = lib.cleanSource ../.;
+    src = lib.cleanSource ./.;
 
     buildInputs = [
         sqlite
     ];
 
     cargoDeps = rustPlatform.importCargoLock {
-        lockFile = ../Cargo.lock;
+        lockFile = ./Cargo.lock;
     };
 
     meta = {
