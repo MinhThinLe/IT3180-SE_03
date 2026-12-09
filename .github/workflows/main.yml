@@ -9,6 +9,11 @@ jobs:
   build:
     name: Build Nix targets
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+
     steps:
       - uses: actions/checkout@v7
       - name: Check Nix flake inputs
@@ -16,22 +21,7 @@ jobs:
       - name: Install Nix
         uses: DeterminateSystems/determinate-nix-action@v3        
       - name: Run tests
-        run: nix flake check -L ./backend
-
-  publish:
-    permissions:
-      contents: read
-      packages: write
-      id-token: write
-
-    needs: build
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - name: Check Nix flake inputs
-        uses: DeterminateSystems/flake-checker-action@main # This action
-      - name: Install Nix
-        uses: DeterminateSystems/determinate-nix-action@v3
+        run: nix flake check -L
       - name: Log in to GHCR
         uses: docker/login-action@v3
         with:
@@ -44,4 +34,3 @@ jobs:
           docker image load < result
           docker image tag bluemoon:latest ghcr.io/minhthinle/bluemoon:latest
           docker push ghcr.io/minhthinle/bluemoon:latest
-
