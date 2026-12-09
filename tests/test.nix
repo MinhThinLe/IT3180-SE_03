@@ -35,7 +35,7 @@ pkgs.testers.runNixOSTest {
 
         start_all()
 
-        node1.wait_for_unit("bluemoon-backend")
+        node1.wait_for_unit("bluemoon")
         node1.wait_for_open_port(3030)
 
         output = node1.succeed("${./static-routes.sh}")
