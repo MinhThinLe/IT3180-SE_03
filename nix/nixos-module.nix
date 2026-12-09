@@ -85,7 +85,7 @@ in
             };
         };
 
-        services.bluemoon.settings.frontend_path = mkDefault "${cfg.frontendPackage}/bin/";
+        services.bluemoon.settings.server.frontend_path = mkDefault "${cfg.frontendPackage}/bin/";
 
         users.groups."bluemoon" = { };
 
