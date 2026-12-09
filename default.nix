@@ -2,7 +2,6 @@
     dockerTools,
     backend,
     frontend,
-    bash,
 }:
 let
     defaultConfig = ''
@@ -21,7 +20,6 @@ dockerTools.buildImage {
 
     copyToRoot = [
         backend
-        bash
     ];
 
     runAsRoot = ''
