@@ -129,4 +129,41 @@ describe('api helpers', () => {
 
     assert.deepEqual(await api.roles(), ['admin', 'resident'])
   })
+
+  it('loads a resident detail by id', async () => {
+    let requestUrl
+    globalThis.fetch = async (url) => {
+      requestUrl = url
+      return createResponse({ body: '{"name":"Alice","gender":1}' })
+    }
+
+    const result = await api.residentInfo(12)
+
+    assert.equal(requestUrl, '/api/resident/12/info')
+    assert.deepEqual(result, { name: 'Alice', gender: 1 })
+  })
+
+  it('posts a new resident and keeps the plain-text response', async () => {
+    let requestUrl
+    let requestOptions
+    globalThis.fetch = async (url, options) => {
+      requestUrl = url
+      requestOptions = options
+      return createResponse({ body: 'Add resident OK', contentType: 'text/plain' })
+    }
+
+    const payload = {
+      name: 'Nguyễn Văn A',
+      gender: 0,
+      'date-of-birth': 946684800,
+      'moved-in': 1700000000,
+      apartment: 101,
+    }
+    const result = await api.createResident(payload)
+
+    assert.equal(requestUrl, '/api/resident/new')
+    assert.equal(requestOptions.method, 'POST')
+    assert.equal(requestOptions.body, JSON.stringify(payload))
+    assert.equal(result, 'Add resident OK')
+  })
 })

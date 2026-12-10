@@ -1241,6 +1241,38 @@ select:focus-visible {
 .apartment-detail .panel-heading h2 {
   font-size: 17px;
 }
+.residents-panel {
+  padding: 20px 21px;
+  margin-top: 18px;
+}
+.residents-panel .panel-heading {
+  align-items: center;
+}
+.residents-panel .panel-heading .eyebrow {
+  margin-bottom: 5px;
+}
+.residents-panel .panel-heading h2 {
+  font-size: 17px;
+}
+.residents-panel .empty-state .button {
+  margin-top: 14px;
+}
+.resident-table {
+  min-width: 760px;
+}
+.clickable-row {
+  cursor: pointer;
+}
+.clickable-row:focus-visible {
+  outline: 2px solid #9fc0e4;
+  outline-offset: -2px;
+}
+.resident-detail-table {
+  min-width: 0;
+}
+.resident-detail-table td:first-child {
+  width: 42%;
+}
 .table-wrap {
   width: 100%;
   overflow-x: auto;
