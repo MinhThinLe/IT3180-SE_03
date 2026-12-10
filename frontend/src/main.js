@@ -411,12 +411,6 @@ function renderShell() {
   const navItems = NAVIGATION[state.role] || []
   const [eyebrow, title, subtitle] = TITLES[state.page] || TITLES.overview
   const pageContent = renderCurrentPage()
-  const today = new Intl.DateTimeFormat('vi-VN', {
-    weekday: 'long',
-    day: '2-digit',
-    month: 'long',
-    year: 'numeric',
-  }).format(new Date())
 
   appRoot.innerHTML = `
     <div class="app-shell ${state.mobileNavOpen ? 'nav-open' : ''}">
@@ -571,7 +565,7 @@ function renderApartmentsPage(isLedger) {
       ${state.loading && !state.floors.has(Number(state.selectedFloor)) ? loadingBlock('Đang tải danh sách căn hộ…') : floorApartments.length ? `<div class="apartment-grid">${floorApartments.map((item) => `<button type="button" class="apartment-card ${Number(item.id) === Number(state.selectedApartmentId) ? 'selected' : ''}" data-action="select-apartment" data-id="${Number(item.id)}"><span class="apartment-card-icon">${icon('home', 20)}</span><span class="apartment-card-id">${esc(item.id)}</span><span class="apartment-card-meta">${Number(item.area).toLocaleString('vi-VN')} m²</span><span class="apartment-card-type">${esc(item.type || item['type-name'] || item.type_name || 'Căn hộ')}</span></button>`).join('')}</div>` : `<div class="empty-state"><span class="empty-icon">${icon('building', 25)}</span><strong>Không có căn hộ ở tầng ${state.selectedFloor}</strong><p>Hãy chọn tầng khác hoặc kiểm tra dữ liệu trong cơ sở dữ liệu.</p></div>`}
     </section>
     ${state.selectedApartmentId ? renderApartmentDetail(selected) : `<div class="detail-placeholder"><span class="placeholder-icon">${icon('home', 23)}</span><strong>Chưa chọn căn hộ</strong><p>Chọn một căn hộ ở phía trên để xem thông tin chi tiết và các khoản thu.</p></div>`}
-    ${state.role === 'admin' && state.selectedApartmentId ? renderApartmentResidentsPanel(selected) : ''}`
+    ${state.role === 'admin' && state.selectedApartmentId ? renderApartmentResidentsPanel() : ''}`
 }
 
 function renderMyApartmentPage() {
@@ -616,8 +610,7 @@ function renderApartmentDetail(apartment) {
   </section>`
 }
 
-function renderApartmentResidentsPanel(apartment) {
-  const count = Array.isArray(apartment?.residents) ? apartment.residents.length : 0
+function renderApartmentResidentsPanel() {
   return `<section class="panel residents-panel">
     <div class="panel-heading"><h2>Cư dân trong căn hộ</h2><button class="button button-primary button-small" type="button" data-action="show-create-resident">${icon('plus', 16)} Thêm cư dân</button></div>
     ${state.apartmentResidentsError ? `<div class="alert alert-error">${icon('alert', 17)}<span>${esc(state.apartmentResidentsError)}</span><button class="text-button" data-action="retry-apartment-residents">Thử lại</button></div>` : ''}
@@ -657,7 +650,6 @@ function renderResidentDetailModal() {
 
 function renderCreateResidentModal() {
   const draft = state.residentFormDraft
-  const apartmentId = Number(draft.apartmentId)
   return `<div class="modal-backdrop" data-action="close-resident-modal"><section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="create-resident-title" data-modal-content>
     <div class="modal-heading"><h2 id="create-resident-title">Thêm cư dân</h2><button class="icon-button" type="button" data-action="close-resident-modal" aria-label="Đóng">${icon('close', 19)}</button></div>
     ${state.residentFormError ? `<div class="alert alert-error">${icon('alert', 17)}<span>${esc(state.residentFormError)}</span></div>` : ''}
