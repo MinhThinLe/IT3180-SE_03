@@ -7,7 +7,7 @@ use warp::reject::Rejection;
 use warp::reply::{Reply, json, with_status};
 
 use bluemoon_authentication::{AuthenticationError, AuthenticationToken, PrivilegeLevel};
-use bluemoon_database::{Resident, ResidentId};
+use bluemoon_database::{Resident, ResidentId, ResidentModificationRequest};
 
 use crate::server::{API_ROOT_URL, Server, auth_token, handle_rejection};
 
@@ -17,8 +17,8 @@ impl Server {
     ) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
         self.clone()
             .add_resident()
-            .or(self.get_resident())
-            .recover(handle_rejection)
+            .or(self.clone().get_resident())
+            .or(self.edit_resident())
     }
 
     fn get_resident(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
@@ -26,8 +26,9 @@ impl Server {
             .and(self.inject())
             .and(auth_token())
             .and(path(API_ROOT_URL))
-            .and(path!("resident" / i32 / "info"))
+            .and(path!("resident" / u32 / "info"))
             .and_then(Self::get_resident_handle)
+            .recover(handle_rejection)
     }
 
     fn add_resident(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
@@ -38,6 +39,18 @@ impl Server {
             .and(self.privilege())
             .and(warp::body::json::<Resident>())
             .and_then(Self::add_resident_handle)
+            .recover(handle_rejection)
+    }
+
+    fn edit_resident(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
+        method::post()
+            .and(path(API_ROOT_URL))
+            .and(path!("resident" / "edit"))
+            .and(self.clone().inject())
+            .and(self.privilege())
+            .and(warp::body::json::<ResidentModificationRequest>())
+            .and_then(Self::edit_resident_handle)
+            .recover(handle_rejection)
     }
 
     async fn get_resident_handle(
@@ -78,5 +91,19 @@ impl Server {
         self.database.add_resident(resident).await?;
 
         Ok(with_status("Add resident OK", StatusCode::OK))
+    }
+
+    async fn edit_resident_handle(
+        self,
+        privilege: PrivilegeLevel,
+        request: ResidentModificationRequest,
+    ) -> Result<impl Reply, Rejection> {
+        if privilege != PrivilegeLevel::Admin {
+            Err(AuthenticationError::UnderAuthenticated)?;
+        }
+
+        self.database.modify_resident(request).await?;
+
+        Ok("Edit OK")
     }
 }
