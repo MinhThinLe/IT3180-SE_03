@@ -282,21 +282,22 @@ Không sử dụng
 | Tên trường      | Kiểu dữ liệu | Ghi chú                                |
 | --------------- | ------------ | -------------------------------------- |
 | `name`          | `string`     |                                        |
+| `citizen-id`    | `string`     | Tùy chọn                               |
 | `gender`        | `integer`    | 0 cho nam, 1 cho nữ                    |
 | `date-of-birth` | `datetime`   |                                        |
 | `moved-in`      | `datetime`   |                                        |
 | `moved-out`     | `datetime`   | Tùy chọn                               |
-| `spouse-of`     | `integer`    | Phải là một id cư dân hợp lệ, tùy chọn |
-| `child-of`      | `integer`    | Phải là một id cư dân hơp lệ, tùy chọn |
+| `relation`      | `string`     | "owner" hoặc "spouse" hoặc "child"     |
 | `apartment`     | `integer`    | Phải là một id căn hộ hợp lệ           |
+
+**Ghi chú**: Người dân đầu tiên được thêm vào căn hộ được mặc định là chủ hộ, bất kể `relation` có giá trị gì.
 
 ## Thất bại
 
 | Lý do thất bại                | Phản hồi |
 | ----------------------------- | -------- |
 | `gender` chưa được định nghĩa | HTTP 400 |
-| `spouse-of` không tồn tại     | HTTP 404 |
-| `child-of` không tồn tại      | HTTP 404 |
+| `relation` không hợp lệ       | HTTP 400 |
 | `apartment` không tồn tại     | HTTP 404 |
 
 ## Thân phản hồi
@@ -328,9 +329,9 @@ Không sử dụng
 | Tên trường      | Kiểu dữ liệu |
 | --------------- | ------------ |
 | `name`          | `string`     |
+| `citizen-id`    | `string`     |
 | `gender`        | `integer`    |
 | `date-of-birth` | `datetime`   |
 | `moved-in`      | `datetime`   |
 | `moved-out`     | `datetime`   |
-| `spouse-of`     | `integer`    |
-| `child-of`      | `integer`    |
+| `relation`      | `string`     |

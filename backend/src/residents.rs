@@ -70,6 +70,7 @@ impl Server {
         privilege: PrivilegeLevel,
         resident: Resident,
     ) -> Result<impl Reply, Rejection> {
+        println!("Ran");
         if privilege != PrivilegeLevel::Admin {
             Err(AuthenticationError::UnderAuthenticated)?;
         }
