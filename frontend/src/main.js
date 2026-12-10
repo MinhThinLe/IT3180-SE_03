@@ -426,33 +426,22 @@ function renderShell() {
           <span class="brand-mark">${icon('moon', 27)}</span>
           <span class="brand-copy"><strong>bluemoon</strong><small>RESIDENT PORTAL</small></span>
         </a>
-        <div class="building-switcher">
-          <span class="building-icon">${icon('building', 20)}</span>
-          <span><strong>Chung cư Bluemoon</strong><small>Cổng quản trị tòa nhà</small></span>
-          <span class="building-chevron">${icon('chevron', 16)}</span>
-        </div>
         <nav class="side-nav">
           <span class="nav-caption">KHÔNG GIAN LÀM VIỆC</span>
           ${navItems.map((item) => `<button class="nav-item ${state.page === item.id ? 'active' : ''}" type="button" data-page="${item.id}" ${state.page === item.id ? 'aria-current="page"' : ''}><span class="nav-icon">${icon(item.icon, 19)}</span><span>${esc(item.label)}</span>${state.page === item.id ? '<span class="nav-active-dot"></span>' : ''}</button>`).join('')}
         </nav>
-        <div class="sidebar-bottom">
-          <div class="support-card"><span class="support-icon">${icon('shield', 19)}</span><strong>Không gian an toàn</strong><p>Thao tác quản trị được kiểm soát theo vai trò tài khoản.</p></div>
-          <div class="sidebar-version"><span class="status-dot"></span><span>Hệ thống đang hoạt động</span><small>v1.0</small></div>
-        </div>
       </aside>
       <div class="main-column">
         <header class="topbar">
           <button class="icon-button mobile-menu-button" type="button" data-action="toggle-nav" aria-label="Mở điều hướng">${icon('grid', 20)}</button>
           <div class="breadcrumbs"><span>BLUEMOON</span>${icon('chevron', 14)}<strong>${esc(title)}</strong></div>
           <div class="topbar-right">
-            <div class="date-display">${icon('calendar', 17)}<span>${esc(today)}</span></div>
-            <div class="topbar-divider"></div>
-            <div class="user-chip"><span class="avatar">${esc(roleInfo.initials)}</span><span class="user-chip-copy"><strong>${esc(state.username || roleInfo.label)}</strong><small>${esc(roleInfo.label)}</small></span></div>
+            <div class="user-chip"><span class="avatar">${esc(roleInfo.initials)}</span><span class="user-chip-copy"><strong>${esc(state.username || roleInfo.label)}</strong></span></div>
             <button class="icon-button logout-button" type="button" data-action="logout" aria-label="Đăng xuất" title="Đăng xuất">${icon('logout', 19)}</button>
           </div>
         </header>
         <main class="page-main" id="main-content">
-          <div class="page-heading"><div><span class="eyebrow">${esc(eyebrow)}</span><h1>${esc(title)}</h1><p>${esc(subtitle)}</p></div><div class="page-heading-actions">${state.page === 'overview' ? `<span class="system-badge"><span class="status-dot"></span> Đang hoạt động</span>` : ''}</div></div>
+          <div class="page-heading"><div><span class="eyebrow">${esc(eyebrow)}</span><h1>${esc(title)}</h1><p>${esc(subtitle)}</p></div></div>
           ${state.pageError ? `<div class="alert alert-error page-alert">${icon('alert', 18)}<span>${esc(state.pageError)}</span><button class="text-button" data-action="retry-page">Thử lại</button></div>` : ''}
           ${pageContent}
         </main>
@@ -496,15 +485,14 @@ function renderOverview() {
   const floorCount = new Set(apartments.map((item) => Math.floor(Number(item.id) / 100))).size
   const pending = state.dashboard.partialErrors
   return `
-    <section class="welcome-strip"><div class="welcome-icon">${icon('home', 24)}</div><div><strong>Không gian quản trị Bluemoon</strong><p>Dữ liệu được tải trực tiếp từ máy chủ. Các chức năng hiển thị theo quyền tài khoản hiện tại.</p></div><span class="welcome-role">${esc(currentRoleInfo().label)}</span></section>
     <section class="metric-grid" aria-label="Chỉ số hệ thống">
       ${metricCard('Tổng số căn hộ', apartments.length, 'Căn hộ đã được khai báo', 'building', 'blue')}
       ${state.role === 'admin' ? metricCard('Tài khoản hệ thống', accountCount, `${roleCounts.admin || 0} quản trị · ${roleCounts.accountant || 0} kế toán · ${roleCounts.resident || 0} cư dân`, 'users', 'violet') : metricCard('Khoản thu tra cứu', '—', 'Xem dữ liệu theo từng căn hộ', 'receipt', 'green')}
       ${metricCard('Tầng có dữ liệu', floorCount, `Trên ${TOTAL_FLOORS} tầng được cấu hình`, 'chart', 'amber')}
     </section>
     <div class="dashboard-grid">
-      <section class="panel dashboard-panel"><div class="panel-heading"><div><h2>Truy cập nhanh</h2><p>Các chức năng thường dùng theo vai trò của bạn</p></div></div><div class="quick-actions">${quickAction('building', 'Tra cứu căn hộ', 'Xem danh sách và thông tin căn hộ', 'apartments')}${state.role === 'admin' ? quickAction('receipt', 'Quản lý khoản thu', 'Tạo hoặc xóa loại khoản thu', 'fees') : quickAction('chart', state.role === 'accountant' ? 'Cập nhật sổ khoản thu' : 'Xem báo cáo khoản thu', state.role === 'accountant' ? 'Theo dõi và cập nhật trạng thái thu' : 'Đối chiếu dữ liệu thu theo căn hộ', 'ledger')}${state.role === 'admin' ? quickAction('users', 'Quản lý tài khoản', 'Cấp quyền truy cập cho nhân sự', 'users') : ''}</div></section>
-      <section class="panel dashboard-panel"><div class="panel-heading"><div><h2>Phân quyền hiện tại</h2><p>Những thao tác tài khoản có thể thực hiện</p></div><span class="role-pill role-${esc(state.role)}">${esc(currentRoleInfo().label)}</span></div><div class="permission-list">${permissionLine('Xem danh sách căn hộ', true)}${permissionLine('Xem khoản thu theo căn hộ', true)}${permissionLine('Cập nhật trạng thái thu', state.role === 'accountant')}${permissionLine('Tạo và xóa khoản thu', state.role === 'admin')}${permissionLine('Quản lý tài khoản', state.role === 'admin')}</div></section>
+      <section class="panel dashboard-panel"><div class="panel-heading"><h2>Truy cập nhanh</h2></div><div class="quick-actions">${quickAction('building', 'Tra cứu căn hộ', 'Xem danh sách và thông tin căn hộ', 'apartments')}${state.role === 'admin' ? quickAction('receipt', 'Quản lý khoản thu', 'Tạo hoặc xóa loại khoản thu', 'fees') : quickAction('chart', state.role === 'accountant' ? 'Cập nhật sổ khoản thu' : 'Xem báo cáo khoản thu', state.role === 'accountant' ? 'Theo dõi và cập nhật trạng thái thu' : 'Đối chiếu dữ liệu thu theo căn hộ', 'ledger')}${state.role === 'admin' ? quickAction('users', 'Quản lý tài khoản', 'Cấp quyền truy cập cho nhân sự', 'users') : ''}</div></section>
+      <section class="panel dashboard-panel"><div class="panel-heading"><div><h2>Phân quyền hiện tại</h2></div><span class="role-pill role-${esc(state.role)}">${esc(currentRoleInfo().label)}</span></div><div class="permission-list">${permissionLine('Xem danh sách căn hộ', true)}${permissionLine('Xem khoản thu theo căn hộ', true)}${permissionLine('Cập nhật trạng thái thu', state.role === 'accountant')}${permissionLine('Tạo và xóa khoản thu', state.role === 'admin')}${permissionLine('Quản lý tài khoản', state.role === 'admin')}</div></section>
     </div>
     <section class="panel floor-summary"><div class="panel-heading"><div><h2>Tổng quan theo tầng</h2><p>Số căn hộ được ghi nhận ở từng tầng</p></div><button class="button button-secondary button-small" data-page="apartments">Xem danh sách ${icon('chevron', 15)}</button></div><div class="floor-bars">${
       Array.from({ length: TOTAL_FLOORS }, (_, index) => index + 1)
@@ -631,7 +619,7 @@ function renderApartmentDetail(apartment) {
 function renderApartmentResidentsPanel(apartment) {
   const count = Array.isArray(apartment?.residents) ? apartment.residents.length : 0
   return `<section class="panel residents-panel">
-    <div class="panel-heading"><div><span class="eyebrow">HỒ SƠ CƯ DÂN</span><h2>Cư dân trong căn hộ</h2><p>${count} cư dân được ghi nhận tại căn hộ ${esc(state.selectedApartmentId)}.</p></div><button class="button button-primary button-small" type="button" data-action="show-create-resident">${icon('plus', 16)} Thêm cư dân</button></div>
+    <div class="panel-heading"><h2>Cư dân trong căn hộ</h2><button class="button button-primary button-small" type="button" data-action="show-create-resident">${icon('plus', 16)} Thêm cư dân</button></div>
     ${state.apartmentResidentsError ? `<div class="alert alert-error">${icon('alert', 17)}<span>${esc(state.apartmentResidentsError)}</span><button class="text-button" data-action="retry-apartment-residents">Thử lại</button></div>` : ''}
     ${state.apartmentResidentsLoading ? loadingBlock('Đang tải hồ sơ cư dân…') : state.apartmentResidents.length ? renderResidentsTable(state.apartmentResidents) : `<div class="empty-state compact-empty"><span class="empty-icon">${icon('users', 22)}</span><strong>Chưa có hồ sơ cư dân</strong><p>Căn hộ này chưa được ghi nhận cư dân. Hãy thêm hồ sơ đầu tiên.</p><button class="button button-secondary button-small" type="button" data-action="show-create-resident">${icon('plus', 15)} Thêm cư dân</button></div>`}
   </section>`
@@ -671,7 +659,7 @@ function renderCreateResidentModal() {
   const draft = state.residentFormDraft
   const apartmentId = Number(draft.apartmentId)
   return `<div class="modal-backdrop" data-action="close-resident-modal"><section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="create-resident-title" data-modal-content>
-    <div class="modal-heading"><div><span class="eyebrow">HỒ SƠ CƯ DÂN</span><h2 id="create-resident-title">Thêm cư dân</h2><p>Tạo hồ sơ cư dân mới cho căn hộ đang chọn.</p></div><button class="icon-button" type="button" data-action="close-resident-modal" aria-label="Đóng">${icon('close', 19)}</button></div>
+    <div class="modal-heading"><h2 id="create-resident-title">Thêm cư dân</h2><button class="icon-button" type="button" data-action="close-resident-modal" aria-label="Đóng">${icon('close', 19)}</button></div>
     ${state.residentFormError ? `<div class="alert alert-error">${icon('alert', 17)}<span>${esc(state.residentFormError)}</span></div>` : ''}
     <form id="create-resident-form" class="form-stack">
       <label class="field"><span>Họ tên <em>*</em></span><input name="residentName" type="text" maxlength="100" placeholder="Ví dụ: Nguyễn Văn A" value="${esc(draft.name)}" required autofocus></label>
@@ -687,7 +675,6 @@ function renderCreateResidentModal() {
         <label class="field"><span>Ngày vào <em>*</em></span><input name="residentMovedIn" type="date" value="${esc(draft.movedIn)}" required></label>
         <label class="field"><span>Ngày rời (tùy chọn)</span><input name="residentMovedOut" type="date" value="${esc(draft.movedOut)}"></label>
       </div>
-      <div class="form-note">${icon('info', 16)}<span>Hồ sơ sẽ được gắn vào căn hộ <strong>${esc(apartmentId)}</strong>. Cư dân đầu tiên của căn hộ luôn được ghi nhận là chủ hộ; các hồ sơ sau chọn quan hệ với chủ hộ.</span></div>
       <div class="modal-actions"><button class="button button-secondary" type="button" data-action="close-resident-modal">Hủy</button><button class="button button-primary" type="submit" ${state.residentFormBusy ? 'disabled' : ''}>${state.residentFormBusy ? '<span class="spinner spinner-light"></span> Đang tạo…' : icon('plus', 17) + ' Tạo hồ sơ'}</button></div>
     </form>
   </section></div>`
