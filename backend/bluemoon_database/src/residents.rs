@@ -85,7 +85,7 @@ impl Database {
             Relation::Owner
         } else {
             Relation::from_str(&resident.relation)
-                .map_err(|_| DatabaseError::ConstraintViolation)?
+                .map_err(|()| DatabaseError::ConstraintViolation)?
         };
 
         database.execute(
@@ -131,7 +131,7 @@ impl Database {
             .query_one(QUERY, [resident_id], |row| {
                 let relation_id: u32 = row.get(7)?;
                 let relation = Relation::try_from(relation_id)
-                    .map_err(|_| {
+                    .map_err(|()| {
                         rusqlite::Error::InvalidColumnName(format!(
                             "relation exected to be either 0, 1 or 2, found {relation_id}"
                         ))
