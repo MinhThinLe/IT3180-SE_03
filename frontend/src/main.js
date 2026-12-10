@@ -38,6 +38,8 @@ const state = {
     dateOfBirth: '',
     movedIn: localDateInput(),
     movedOut: '',
+    citizenId: '',
+    relation: 'owner',
     apartmentId: null,
   },
   feesLoading: false,
@@ -189,13 +191,21 @@ function genderLabel(value) {
   return '—'
 }
 
-function emptyResidentDraft(apartmentId = null) {
+const RESIDENT_RELATIONS = [
+  { value: 'owner', label: 'Chủ hộ' },
+  { value: 'spouse', label: 'Vợ/Chồng' },
+  { value: 'child', label: 'Con' },
+]
+
+function emptyResidentDraft(apartmentId = null, relation = 'owner') {
   return {
     name: '',
     gender: '0',
     dateOfBirth: '',
     movedIn: localDateInput(),
     movedOut: '',
+    citizenId: '',
+    relation,
     apartmentId: apartmentId === null ? null : Number(apartmentId),
   }
 }
@@ -206,6 +216,8 @@ function updateResidentDraft(target) {
     residentDob: 'dateOfBirth',
     residentMovedIn: 'movedIn',
     residentMovedOut: 'movedOut',
+    residentCitizenId: 'citizenId',
+    residentRelation: 'relation',
   }
   if (fields[target.name]) state.residentFormDraft[fields[target.name]] = target.value
   if (target.name === 'residentGender') state.residentFormDraft.gender = target.value
@@ -215,18 +227,17 @@ function currentResidentList() {
   return state.page === 'my-apartment' ? state.householdResidents : state.apartmentResidents
 }
 
-function residentRelationLabel(resident, residents) {
-  const names = new Map(residents.map((item) => [Number(item.id), item.name]))
-  const relations = []
-  if (resident['spouse-of']) {
-    const id = Number(resident['spouse-of'])
-    relations.push(`Vợ/chồng của ${names.get(id) || `mã ${id}`}`)
-  }
-  if (resident['child-of']) {
-    const id = Number(resident['child-of'])
-    relations.push(`Con của ${names.get(id) || `mã ${id}`}`)
-  }
-  return relations.length ? relations.join(' · ') : '—'
+function residentRelationLabel(resident) {
+  const key = String(resident?.relation || '').toLowerCase()
+  return RESIDENT_RELATIONS.find((item) => item.value === key)?.label || '—'
+}
+
+function residentRelationOptions(selected) {
+  const options = RESIDENT_RELATIONS.map(
+    (item) =>
+      `<option value="${item.value}" ${item.value === selected ? 'selected' : ''}>${item.label}</option>`,
+  ).join('')
+  return selected ? options : `<option value="" selected>Chọn quan hệ</option>${options}`
 }
 
 async function fetchResidentDetails(ids) {
@@ -627,11 +638,11 @@ function renderApartmentResidentsPanel(apartment) {
 }
 
 function renderResidentsTable(residents) {
-  return `<div class="table-wrap"><table class="data-table resident-table"><thead><tr><th>Mã cư dân</th><th>Họ tên</th><th>Giới tính</th><th>Ngày sinh</th><th>Ngày vào</th><th>Quan hệ</th><th class="align-right">Thao tác</th></tr></thead><tbody>${residents
+  return `<div class="table-wrap"><table class="data-table resident-table"><thead><tr><th>Họ tên</th><th>Giới tính</th><th>Ngày sinh</th><th>Ngày vào</th><th>Quan hệ</th><th class="align-right">Thao tác</th></tr></thead><tbody>${residents
     .map((resident) => {
       const id = Number(resident.id)
       const movedOut = resident['moved-out']
-      return `<tr class="clickable-row" data-action="open-resident-detail" data-id="${id}" tabindex="0" aria-label="Xem chi tiết cư dân ${esc(resident.name)}"><td><strong>${esc(id)}</strong></td><td>${esc(resident.name)}${movedOut ? `<small class="table-subtext">Đã rời ngày ${dateLabel(movedOut)}</small>` : ''}</td><td>${esc(genderLabel(resident.gender))}</td><td>${dateLabel(resident['date-of-birth'])}</td><td>${dateLabel(resident['moved-in'])}</td><td>${esc(residentRelationLabel(resident, residents))}</td><td class="align-right"><button class="button button-secondary button-small" type="button" data-action="open-resident-detail" data-id="${id}">Xem ${icon('chevron', 14)}</button></td></tr>`
+      return `<tr class="clickable-row" data-action="open-resident-detail" data-id="${id}" tabindex="0" aria-label="Xem chi tiết cư dân ${esc(resident.name)}"><td>${esc(resident.name)}${movedOut ? `<small class="table-subtext">Đã rời ngày ${dateLabel(movedOut)}</small>` : ''}</td><td>${esc(genderLabel(resident.gender))}</td><td>${dateLabel(resident['date-of-birth'])}</td><td>${dateLabel(resident['moved-in'])}</td><td>${esc(residentRelationLabel(resident))}</td><td class="align-right"><button class="button button-secondary button-small" type="button" data-action="open-resident-detail" data-id="${id}">Xem ${icon('chevron', 14)}</button></td></tr>`
     })
     .join('')}</tbody></table></div>`
 }
@@ -639,19 +650,18 @@ function renderResidentsTable(residents) {
 function renderResidentDetailModal() {
   const resident = state.selectedResident
   if (!resident) return ''
-  const residents = currentResidentList()
   const apartmentId =
     state.page === 'my-apartment' ? state.residentApartment?.id : state.selectedApartmentId
   return `<div class="modal-backdrop" data-action="close-resident-detail"><section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="resident-detail-title" data-modal-content>
-    <div class="modal-heading"><div><span class="eyebrow">HỒ SƠ CƯ DÂN</span><h2 id="resident-detail-title">${esc(resident.name)}</h2><p>Mã cư dân ${esc(resident.id)}${apartmentId ? ` · Căn hộ ${esc(apartmentId)}` : ''}</p></div><button class="icon-button" type="button" data-action="close-resident-detail" aria-label="Đóng">${icon('close', 19)}</button></div>
+    <div class="modal-heading"><div><span class="eyebrow">HỒ SƠ CƯ DÂN</span><h2 id="resident-detail-title">${esc(resident.name)}</h2>${apartmentId ? `<p>Căn hộ ${esc(apartmentId)}</p>` : ''}</div><button class="icon-button" type="button" data-action="close-resident-detail" aria-label="Đóng">${icon('close', 19)}</button></div>
     <div class="table-wrap"><table class="data-table resident-detail-table"><tbody>
-      <tr><td><strong>Mã cư dân</strong></td><td>${esc(resident.id)}</td></tr>
       <tr><td><strong>Họ tên</strong></td><td>${esc(resident.name)}</td></tr>
+      <tr><td><strong>CCCD</strong></td><td>${resident['citizen-id'] ? esc(resident['citizen-id']) : '—'}</td></tr>
       <tr><td><strong>Giới tính</strong></td><td>${esc(genderLabel(resident.gender))}</td></tr>
       <tr><td><strong>Ngày sinh</strong></td><td>${dateLabel(resident['date-of-birth'])}</td></tr>
       <tr><td><strong>Ngày vào</strong></td><td>${dateLabel(resident['moved-in'])}</td></tr>
       <tr><td><strong>Ngày rời</strong></td><td>${resident['moved-out'] ? dateLabel(resident['moved-out']) : 'Chưa rời'}</td></tr>
-      <tr><td><strong>Quan hệ</strong></td><td>${esc(residentRelationLabel(resident, residents))}</td></tr>
+      <tr><td><strong>Quan hệ</strong></td><td>${esc(residentRelationLabel(resident))}</td></tr>
     </tbody></table></div>
     <div class="modal-actions"><button class="button button-secondary" type="button" data-action="close-resident-detail">Đóng</button></div>
   </section></div>`
@@ -666,6 +676,10 @@ function renderCreateResidentModal() {
     <form id="create-resident-form" class="form-stack">
       <label class="field"><span>Họ tên <em>*</em></span><input name="residentName" type="text" maxlength="100" placeholder="Ví dụ: Nguyễn Văn A" value="${esc(draft.name)}" required autofocus></label>
       <div class="form-row">
+        <label class="field"><span>CCCD (tùy chọn)</span><input name="residentCitizenId" type="text" maxlength="20" inputmode="numeric" placeholder="Ví dụ: 012345678901" value="${esc(draft.citizenId)}"></label>
+        <label class="field"><span>Quan hệ với chủ hộ <em>*</em></span><select name="residentRelation" required>${residentRelationOptions(draft.relation)}</select></label>
+      </div>
+      <div class="form-row">
         <label class="field"><span>Giới tính <em>*</em></span><select name="residentGender" required><option value="0" ${draft.gender === '0' ? 'selected' : ''}>Nam</option><option value="1" ${draft.gender === '1' ? 'selected' : ''}>Nữ</option></select></label>
         <label class="field"><span>Ngày sinh <em>*</em></span><input name="residentDob" type="date" max="${localDateInput()}" value="${esc(draft.dateOfBirth)}" required></label>
       </div>
@@ -673,7 +687,7 @@ function renderCreateResidentModal() {
         <label class="field"><span>Ngày vào <em>*</em></span><input name="residentMovedIn" type="date" value="${esc(draft.movedIn)}" required></label>
         <label class="field"><span>Ngày rời (tùy chọn)</span><input name="residentMovedOut" type="date" value="${esc(draft.movedOut)}"></label>
       </div>
-      <div class="form-note">${icon('info', 16)}<span>Hồ sơ sẽ được gắn vào căn hộ <strong>${esc(apartmentId)}</strong>. Bản này chưa hỗ trợ nhập quan hệ vợ/chồng hoặc con cái.</span></div>
+      <div class="form-note">${icon('info', 16)}<span>Hồ sơ sẽ được gắn vào căn hộ <strong>${esc(apartmentId)}</strong>. Cư dân đầu tiên của căn hộ luôn được ghi nhận là chủ hộ; các hồ sơ sau chọn quan hệ với chủ hộ.</span></div>
       <div class="modal-actions"><button class="button button-secondary" type="button" data-action="close-resident-modal">Hủy</button><button class="button button-primary" type="submit" ${state.residentFormBusy ? 'disabled' : ''}>${state.residentFormBusy ? '<span class="spinner spinner-light"></span> Đang tạo…' : icon('plus', 17) + ' Tạo hồ sơ'}</button></div>
     </form>
   </section></div>`
@@ -1059,7 +1073,11 @@ async function handleAction(actionElement, event) {
     await loadResidentApartment()
   } else if (action === 'show-create-resident') {
     if (state.role !== 'admin' || !state.selectedApartmentId) return
-    state.residentFormDraft = emptyResidentDraft(state.selectedApartmentId)
+    const hasResidents = state.apartmentResidents.length > 0
+    state.residentFormDraft = emptyResidentDraft(
+      state.selectedApartmentId,
+      hasResidents ? '' : 'owner',
+    )
     state.residentFormError = ''
     state.showCreateResident = true
     render()
@@ -1249,18 +1267,21 @@ async function handleCreateResident(event) {
   const dateOfBirth = dateInputToUnix(values.get('residentDob'))
   const movedIn = dateInputToUnix(values.get('residentMovedIn'))
   const movedOut = dateInputToUnix(values.get('residentMovedOut'))
+  const citizenId = String(values.get('residentCitizenId') || '').trim()
+  const relation = String(values.get('residentRelation') || '').trim()
   const apartment = Number(state.residentFormDraft.apartmentId)
   if (
     !name ||
     !Number.isInteger(gender) ||
     ![0, 1].includes(gender) ||
+    !RESIDENT_RELATIONS.some((item) => item.value === relation) ||
     dateOfBirth === null ||
     movedIn === null ||
     !Number.isSafeInteger(apartment) ||
     apartment <= 0
   ) {
     state.residentFormError =
-      'Vui lòng nhập đầy đủ họ tên, giới tính, ngày sinh và ngày vào hợp lệ.'
+      'Vui lòng nhập đầy đủ họ tên, giới tính, quan hệ, ngày sinh và ngày vào hợp lệ.'
     render()
     return
   }
@@ -1280,8 +1301,8 @@ async function handleCreateResident(event) {
       'date-of-birth': dateOfBirth,
       'moved-in': movedIn,
       'moved-out': movedOut,
-      'spouse-of': null,
-      'child-of': null,
+      'citizen-id': citizenId || null,
+      relation,
       apartment,
     })
     state.showCreateResident = false
@@ -1290,10 +1311,14 @@ async function handleCreateResident(event) {
     await getFloor(state.selectedFloor, { force: true }).catch(() => {})
     await loadApartmentResidents({ renderAfter: false })
   } catch (error) {
-    state.residentFormError =
-      error instanceof ApiError && error.status >= 500
-        ? 'Máy chủ không thể tạo hồ sơ. Phiên đăng nhập có thể đã thay đổi; vui lòng đăng nhập lại bằng tài khoản Admin.'
-        : error.message
+    if (error instanceof ApiError && error.status === 400) {
+      state.residentFormError = 'Dữ liệu chưa hợp lệ. Vui lòng kiểm tra lại quan hệ và CCCD.'
+    } else if (error instanceof ApiError && error.status >= 500) {
+      state.residentFormError =
+        'Máy chủ không thể tạo hồ sơ. Phiên đăng nhập có thể đã thay đổi; vui lòng đăng nhập lại bằng tài khoản Admin.'
+    } else {
+      state.residentFormError = error.message
+    }
   } finally {
     state.residentFormBusy = false
     if (state.page === 'apartments') render()
