@@ -54,7 +54,7 @@ request POST /api/user/new "$admin_cookie" 201 \
     "{\"username\":\"status_resident\",\"password\":\"password\",\"display-name\":\"Status resident\",\"role\":\"resident\",\"belongs-to\":$resident_id}"
 resident_cookie=$(sign-in "status_resident:password")
 
-request GET /api/fee/status '' 400
+request GET /api/fee/status '' 404
 request GET /api/fee/status 'Session-Token=invalid' 401
 request GET /api/fee/status "$resident_cookie" 403
 request GET '/api/fee/status?apartment-id=101' "$resident_cookie" 403
