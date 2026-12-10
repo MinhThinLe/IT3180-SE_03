@@ -162,6 +162,12 @@ impl Database {
             .map_err(DatabaseError::from)
     }
 
+    /// Modify a resident's record. Will only modify columns whose corressponding fields are set to
+    /// `Some`
+    ///
+    /// # Errors
+    ///
+    /// Will return a `DatabaseError::NoRowsAltered` if `request.id` isn't found in the database.
     pub async fn modify_resident(
         &self,
         request: ResidentModificationRequest,
@@ -181,12 +187,12 @@ impl Database {
 
         let relation = match request.relation {
             Some(ref str) => Some(
-                Relation::from_str(str).map_err(|_| DatabaseError::ConstraintViolation)? as u32,
+                Relation::from_str(str).map_err(|()| DatabaseError::ConstraintViolation)? as u32,
             ),
             None => None,
         };
 
-        self.connection.lock().await.execute(
+        let rows_modified = self.connection.lock().await.execute(
             QUERY,
             params![
                 request.citizen_id,
@@ -199,6 +205,9 @@ impl Database {
                 request.id
             ],
         )?;
+
+        (rows_modified != 0).ok_or(DatabaseError::NoRowsAltered)?;
+
         Ok(())
     }
 }

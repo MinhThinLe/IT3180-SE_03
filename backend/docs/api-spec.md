@@ -27,6 +27,7 @@ Với mọi yêu cầu, nếu như mức xác thực không thỏa mãn (ví d�
 | ✅         | [`/api/apartment/{apartment-id}/info`](#Liệt-kê-thông-tin-chi-tiết-một-căn-hộ) | GET          | Liệt kê chi tiết một căn hộ       | `Admin`/`Resident`   |
 | ✅         | [`/api/resident/new`](#Tạo-hồ-sơ-một-cư-dân)                                   | POST         | Tạo hồ sơ một cu dân              | `Admin`              |
 | ✅         | [`/api/resident/{resident-id}/info`](#Lấy-thông-tin-chi-tiết-một-dân-cư)       | GET          | Lấy thông tin chi tiết một dân cư | `Admin`/`Resident`   | 
+| ✅         | [`/api/resident/edit`](#Sửa-thông-tin-một-cư-dân)                              | POST         | Sửa thông tin một dân cư          | `Admin`              |
 
 # Ký pháp
 
@@ -286,7 +287,6 @@ Không sử dụng
 | `gender`        | `integer`    | 0 cho nam, 1 cho nữ                    |
 | `date-of-birth` | `datetime`   |                                        |
 | `moved-in`      | `datetime`   |                                        |
-| `moved-out`     | `datetime`   | Tùy chọn                               |
 | `relation`      | `string`     | "owner" hoặc "spouse" hoặc "child"     |
 | `apartment`     | `integer`    | Phải là một id căn hộ hợp lệ           |
 
@@ -333,5 +333,32 @@ Không sử dụng
 | `gender`        | `integer`    |
 | `date-of-birth` | `datetime`   |
 | `moved-in`      | `datetime`   |
-| `moved-out`     | `datetime`   |
 | `relation`      | `string`     |
+
+
+# Sửa thông tin một cư dân
+
+## Yêu cầu
+
+| Trường       | Thông tin            |
+| ------------ | -------------------- |
+| Mức xác thực | `Admin`              |
+| Phương thức  | `POST`               |
+| Endpoint     | `/api/resident/edit` |
+
+**Ghi chú**: Việc cho phép người dân tự yêu cầu sửa đổi thông tin của bản thân nghe tiện lợi hơn về mọi mặt. Tuy nhiên, tình huống này có vẻ xảy ra rất không thường xuyên (ví dụ ctt-sis yêu cầu sinh viên liên hệ ban đào tạo nếu phát hiện thông tin sai). Nên API này được đặc cách cho `Admin`.
+
+## Thân yêu cầu
+
+| Tên trường    | Kiểu dữ liệu | Ghi chú                                  |
+| ------------- | ------------ | ---------------------------------------- |
+| id            | `integer`    | Id người dân hợp lệ                      |
+| name          | `string `    | Tùy chọn                                 |
+| citizen-id    | `string`     | Tùy chọn                                 |
+| gender        | `integer`    | Tùy chọn, 0 cho nam, 1 cho nữ            |
+| date-of-birth | `datetime`   | Tùy chọn                                 |
+| moved-in      | `datetime`   | Tùy chọn                                 |
+| relation      | `string`     | Tùy chọn, "owner", "spouse" hoặc "child" |
+| apartment     | `integer`    | Tùy chọn, id căn hộ hợp lệ               |
+
+**Ghi chú**: Một căn hộ phải có ít nhất 1 người là chủ hộ, trường hợp cần đổi chủ hộ, đổi quan hệ của 1 người bất kỳ khác lên làm chủ hộ trước.
