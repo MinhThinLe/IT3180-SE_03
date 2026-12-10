@@ -43,7 +43,7 @@ cleanup() {
 trap cleanup EXIT
 
 request POST /api/resident/new "$admin_cookie" 200 \
-    '{"name":"Status resident","gender":0,"date-of-birth":0,"moved-in":0,"apartment":101}'
+    '{"name":"Status resident","gender":0,"date-of-birth":0,"moved-in":0,"apartment":101,"relation":"owner"}'
 request GET /api/apartment/101/info "$admin_cookie" 200
 resident_id=$(printf '%s' "$RESPONSE" | sed -n 's/.*"residents":\[\([^]]*\)\].*/\1/p' | awk -F, '{print $NF}')
 [[ $resident_id =~ ^[0-9]+$ ]]
