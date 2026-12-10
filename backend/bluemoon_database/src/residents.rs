@@ -80,10 +80,15 @@ impl Database {
             (?   , ?         , ?     , ?            , ?       , ?        , ?       , ?           );
         ";
 
-        let relation = Relation::from_str(&resident.relation)
-            .map_err(|_| DatabaseError::ConstraintViolation)?;
+        let database = self.connection.lock().await;
+        let relation = if get_residents_of(&database, resident.apartment)?.is_empty() {
+            Relation::Owner
+        } else {
+            Relation::from_str(&resident.relation)
+                .map_err(|_| DatabaseError::ConstraintViolation)?
+        };
 
-        self.connection.lock().await.execute(
+        database.execute(
             QUERY,
             params![
                 resident.name,
