@@ -24,7 +24,6 @@ CREATE TABLE IF NOT EXISTS Residents (
     gender INTEGER NOT NULL check(gender in (0, 1)),
     date_of_birth INTEGER NOT NULL,
     moved_in INTEGER NOT NULL,
-    moved_out INTEGER,
     relation INTEGER NOT NULL check(relation in (0, 1, 2)),
     apartment_id INTEGER NOT NULL,
     FOREIGN KEY (apartment_id) REFERENCES Apartments(id)

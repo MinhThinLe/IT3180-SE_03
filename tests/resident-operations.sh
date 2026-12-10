@@ -79,7 +79,7 @@ john=$(
     curl -f localhost:3030/api/resident/1/info \
         --cookie "$cookie"
 )
-expected='{"name":"John Bluemoon","citizen-id":null,"gender":0,"date-of-birth":123123,"moved-in":123123,"moved-out":1231231,"relation":"owner"}'
+expected='{"name":"John Bluemoon","citizen-id":null,"gender":0,"date-of-birth":123123,"moved-in":123123,"relation":"owner"}'
 
 if [[ $john != $expected ]]; then
     echo Reading user failed, should be

@@ -8,8 +8,8 @@ use crate::apartments::ApartmentId;
 use crate::database::UnixTime;
 use crate::{Database, DatabaseError};
 
-pub type ResidentId = i32;
-pub type Gender = i32;
+pub type ResidentId = u32;
+pub type Gender = u32;
 
 #[derive(Deserialize, Serialize)]
 #[serde(rename_all = "kebab-case")]
@@ -19,10 +19,22 @@ pub struct Resident {
     gender: Gender,
     date_of_birth: UnixTime,
     moved_in: UnixTime,
-    moved_out: Option<UnixTime>,
     relation: Box<str>,
     #[serde(skip_serializing)]
     pub apartment: ApartmentId,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub struct ResidentModificationRequest {
+    id: ResidentId,
+    name: Option<Box<str>>,
+    citizen_id: Option<Box<str>>,
+    gender: Option<Gender>,
+    date_of_birth: Option<UnixTime>,
+    moved_in: Option<UnixTime>,
+    relation: Option<Box<str>>,
+    apartment: Option<ApartmentId>,
 }
 
 enum Relation {
@@ -76,8 +88,8 @@ impl Database {
     pub async fn add_resident(&self, resident: Resident) -> Result<(), DatabaseError> {
         const QUERY: &str = "
             insert into Residents
-            (name, citizen_id, gender, date_of_birth, moved_in, moved_out, relation, apartment_id) values
-            (?   , ?         , ?     , ?            , ?       , ?        , ?       , ?           );
+            (name, citizen_id, gender, date_of_birth, moved_in, relation, apartment_id) values
+            (?   , ?         , ?     , ?            , ?       , ?       , ?           );
         ";
 
         let database = self.connection.lock().await;
@@ -96,7 +108,6 @@ impl Database {
                 resident.gender,
                 resident.date_of_birth,
                 resident.moved_in,
-                resident.moved_out,
                 relation as u32,
                 resident.apartment
             ],
@@ -118,7 +129,6 @@ impl Database {
                 gender,
                 date_of_birth,
                 moved_in,
-                moved_out,
                 apartment_id,
                 relation
             from Residents
@@ -129,7 +139,7 @@ impl Database {
             .lock()
             .await
             .query_one(QUERY, [resident_id], |row| {
-                let relation_id: u32 = row.get(7)?;
+                let relation_id: u32 = row.get(6)?;
                 let relation = Relation::try_from(relation_id)
                     .map_err(|()| {
                         rusqlite::Error::InvalidColumnName(format!(
@@ -145,12 +155,60 @@ impl Database {
                     gender: row.get(2)?,
                     date_of_birth: row.get(3)?,
                     moved_in: row.get(4)?,
-                    moved_out: row.get(5)?,
-                    apartment: row.get(6)?,
+                    apartment: row.get(5)?,
                     relation,
                 })
             })
             .map_err(DatabaseError::from)
+    }
+
+    /// Modify a resident's record. Will only modify columns whose corressponding fields are set to
+    /// `Some`
+    ///
+    /// # Errors
+    ///
+    /// Will return a `DatabaseError::NoRowsAltered` if `request.id` isn't found in the database.
+    pub async fn modify_resident(
+        &self,
+        request: ResidentModificationRequest,
+    ) -> Result<(), DatabaseError> {
+        const QUERY: &str = "
+            update residents
+            set
+                citizen_id    = coalesce(? , citizen_id   ),
+                name          = coalesce(? , name         ),
+                gender        = coalesce(? , gender       ),
+                date_of_birth = coalesce(? , date_of_birth),
+                moved_in      = coalesce(? , moved_in     ),
+                relation      = coalesce(? , relation     ),
+                apartment_id  = coalesce(? , apartment_id )
+            where id = ?;
+        ";
+
+        let relation = match request.relation {
+            Some(ref str) => Some(
+                Relation::from_str(str).map_err(|()| DatabaseError::ConstraintViolation)? as u32,
+            ),
+            None => None,
+        };
+
+        let rows_modified = self.connection.lock().await.execute(
+            QUERY,
+            params![
+                request.citizen_id,
+                request.name,
+                request.gender,
+                request.date_of_birth,
+                request.moved_in,
+                relation,
+                request.apartment,
+                request.id
+            ],
+        )?;
+
+        (rows_modified != 0).ok_or(DatabaseError::NoRowsAltered)?;
+
+        Ok(())
     }
 }
 

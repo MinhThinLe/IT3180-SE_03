@@ -59,7 +59,16 @@ impl Server {
             .and(warp::fs::file(self.config.frontend_path.join("index.html")));
         let assets = warp::fs::dir(self.config.frontend_path.clone());
 
-        index.or(assets)
+        index.or(assets).recover(async |err: Rejection| {
+            if err.is_not_found() {
+                return Ok(with_status("Not found".to_string(), StatusCode::NOT_FOUND));
+            }
+
+            Ok(with_status(
+                format!("{err:?}"),
+                StatusCode::INTERNAL_SERVER_ERROR,
+            ))
+        })
     }
 
     fn process_authentication(
