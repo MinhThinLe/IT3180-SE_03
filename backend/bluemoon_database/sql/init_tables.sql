@@ -19,16 +19,14 @@ CREATE TABLE IF NOT EXISTS Roles (
 
 CREATE TABLE IF NOT EXISTS Residents (
     id INTEGER PRIMARY KEY,
+    citizen_id TEXT,
     name TEXT NOT NULL,
     gender INTEGER NOT NULL check(gender in (0, 1)),
     date_of_birth INTEGER NOT NULL,
     moved_in INTEGER NOT NULL,
     moved_out INTEGER,
-    spouse_of INTEGER,
-    child_of INTEGER,
+    relation INTEGER NOT NULL check(relation in (0, 1, 2)),
     apartment_id INTEGER NOT NULL,
-    FOREIGN KEY (spouse_of) REFERENCES Residents(id),
-    FOREIGN KEY (child_of) REFERENCES Residents(id),
     FOREIGN KEY (apartment_id) REFERENCES Apartments(id)
 );
 
