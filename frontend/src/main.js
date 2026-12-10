@@ -641,9 +641,7 @@ function renderResidentDetailModal() {
   if (!resident) return ''
   const residents = currentResidentList()
   const apartmentId =
-    state.page === 'my-apartment'
-      ? state.residentApartment?.id
-      : state.selectedApartmentId
+    state.page === 'my-apartment' ? state.residentApartment?.id : state.selectedApartmentId
   return `<div class="modal-backdrop" data-action="close-resident-detail"><section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="resident-detail-title" data-modal-content>
     <div class="modal-heading"><div><span class="eyebrow">HỒ SƠ CƯ DÂN</span><h2 id="resident-detail-title">${esc(resident.name)}</h2><p>Mã cư dân ${esc(resident.id)}${apartmentId ? ` · Căn hộ ${esc(apartmentId)}` : ''}</p></div><button class="icon-button" type="button" data-action="close-resident-detail" aria-label="Đóng">${icon('close', 19)}</button></div>
     <div class="table-wrap"><table class="data-table resident-detail-table"><tbody>
@@ -911,8 +909,7 @@ async function loadApartmentResidents({ renderAfter = true } = {}) {
     if (failures.length)
       state.apartmentResidentsError = `Không tải được hồ sơ cư dân mã ${failures.join(', ')}.`
   } catch (error) {
-    if (token === state.apartmentResidentsToken)
-      state.apartmentResidentsError = error.message
+    if (token === state.apartmentResidentsToken) state.apartmentResidentsError = error.message
   } finally {
     if (token === state.apartmentResidentsToken) {
       state.apartmentResidentsLoading = false
@@ -936,8 +933,7 @@ async function loadHouseholdResidents({ renderAfter = true } = {}) {
     if (failures.length)
       state.householdResidentsError = `Không tải được hồ sơ cư dân mã ${failures.join(', ')}.`
   } catch (error) {
-    if (token === state.householdResidentsToken)
-      state.householdResidentsError = error.message
+    if (token === state.householdResidentsToken) state.householdResidentsError = error.message
   } finally {
     if (token === state.householdResidentsToken) {
       state.householdResidentsLoading = false
