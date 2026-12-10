@@ -5,7 +5,7 @@
         nixpkgs.url = "github:nixos/nixpkgs?ref=nixos-unstable";
     };
 
-    outputs = inputs: {
+    outputs = { self, nixpkgs }@inputs: {
         devShells = builtins.mapAttrs (system: pkgs: {
             default = (import ./shell.nix) pkgs;
         }) inputs.nixpkgs.legacyPackages;
@@ -28,6 +28,15 @@
                     frontendPackage = packages.frontend;
                 };
             };
+        nixosConfigurations.bluemoon = nixpkgs.lib.nixosSystem {
+            system = "x86_64-linux";
+            specialArgs = {
+                inherit inputs;
+            };
+            modules = [
+                ./vm.nix
+            ];
+        };
 
         checks = builtins.mapAttrs (system: pkgs: {
             default = (import ./tests/test.nix { inherit inputs pkgs; });
