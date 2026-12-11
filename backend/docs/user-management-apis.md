@@ -6,7 +6,7 @@ Tất cả các ký pháp sắp được sử dụng đã được mô tả tron
 
 # Phân quyền
 
-Toàn bộ các API sắp được mô tả sau đây chỉ có thể được sử dụng nếu người dùng đã xác thực với tư cách `Admin`
+Các API tạo, xóa và liệt kê người dùng yêu cầu quyền `Admin`. API sửa thông tin cho phép người dùng sửa tài khoản của mình; chỉ `Admin` được sửa tài khoản khác.
 
 **Cheat sheet**
 
@@ -15,6 +15,15 @@ Toàn bộ các API sắp được mô tả sau đây chỉ có thể được s
 | ✅         | [`/api/user/new`](#Tạo-người-dùng-mới)    | `POST`       | Tạo một người dùng mới   |
 | ✅         | [`/api/user/delete`](#Xóa-một-người-dùng) | `DELETE`     | Xóa một người dùng       |
 | ✅         | [`/api/users`](#Lấy-danh-sách-người-dùng) | `POST`       | Lấy danh sách người dùng |
+| ✅         | [`/api/user/edit`](#Sửa-thông-tin-người-dùng) | `POST` | Sửa tên hiển thị hoặc mật khẩu |
+
+# Sửa thông tin người dùng
+
+`POST /api/user/edit` yêu cầu cookie `Session-Token` hợp lệ. Mọi người dùng có thể sửa tài khoản của mình; chỉ Admin được chọn tài khoản khác.
+
+Thân JSON có các trường tùy chọn: `username` (tài khoản đích; mặc định là tài khoản đang đăng nhập), `display-name` (tên hiển thị mới), `password` (mật khẩu mới chưa băm). Phải gửi ít nhất một trong `display-name` hoặc `password`. Không hỗ trợ đổi tên đăng nhập hoặc vai trò.
+
+Thành công trả HTTP 200. Sau khi đổi mật khẩu, phiên đăng nhập của tài khoản đích bị thu hồi và cần đăng nhập lại. Request không có trường cần sửa trả HTTP 400; thiếu phiên trả HTTP 401; sửa tài khoản khác khi không phải Admin trả HTTP 403; tài khoản đích không tồn tại trả HTTP 404.
 
 
 # Tạo người dùng mới

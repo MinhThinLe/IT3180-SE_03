@@ -1,5 +1,7 @@
 use bluemoon_authentication::{AuthenticationError, PrivilegeLevel};
-use bluemoon_database::{UserAdditionRequest, UserDeletetionRequest, UserListingRequest};
+use bluemoon_database::{
+    UserAdditionRequest, UserDeletetionRequest, UserEditRequest, UserListingRequest,
+};
 
 use http::StatusCode;
 
@@ -18,6 +20,7 @@ impl Server {
             .create_user()
             .or(self.clone().current_role())
             .or(self.clone().delete_user())
+            .or(self.clone().edit_user())
             .or(self.clone().roles())
             .or(self.clone().list_users())
             .or(self.logout())
@@ -72,6 +75,40 @@ impl Server {
             .and(warp::body::json::<UserDeletetionRequest>())
             .and_then(Self::delete_user_handle)
             .recover(handle_rejection)
+    }
+
+    fn edit_user(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
+        method::post()
+            .and(path(API_ROOT_URL))
+            .and(path!("user" / "edit"))
+            .and(self.inject())
+            .and(auth_token())
+            .and(warp::body::json::<UserEditRequest>())
+            .and_then(Self::edit_user_handle)
+            .recover(handle_rejection)
+    }
+
+    async fn edit_user_handle(
+        self,
+        token: bluemoon_authentication::AuthenticationToken,
+        request: UserEditRequest,
+    ) -> Result<impl Reply, Rejection> {
+        let privilege = self.users.authenticated_as(&token).await?;
+        let caller = self.users.get_username_of(&token).await?;
+        let target = request.username.as_deref().unwrap_or(&caller);
+        if target != caller.as_ref() && privilege != PrivilegeLevel::Admin {
+            Err(AuthenticationError::UnderAuthenticated)?;
+        }
+        if request.display_name.is_none() && request.password.is_none() {
+            return Ok(with_status("No changes supplied", StatusCode::BAD_REQUEST));
+        }
+        self.database.edit_user(target, &request).await?;
+        if request.password.is_some() {
+            if let Some(to_sign_out) = self.users.get_token_of(target).await {
+                let _ = self.users.clone().logout_handle(to_sign_out).await;
+            }
+        }
+        Ok(with_status("Updated", StatusCode::OK))
     }
 
     fn list_users(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
