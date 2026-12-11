@@ -316,7 +316,6 @@ function renderLogin(errorMessage = '') {
         <div class="login-intro">
           <span class="eyebrow">CỔNG QUẢN TRỊ CHUNG CƯ</span>
           <h1 id="login-heading">Chào mừng trở lại</h1>
-          <p>Đăng nhập bằng tài khoản được cấp để tiếp tục công việc.</p>
         </div>
         ${errorMessage ? `<div class="alert alert-error" role="alert">${icon('alert', 18)}<span>${esc(errorMessage)}</span></div>` : ''}
         <form id="login-form" class="form-stack">
@@ -324,7 +323,6 @@ function renderLogin(errorMessage = '') {
           <label class="field"><span>Mật khẩu</span><input name="password" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu" required></label>
           <button class="button button-primary button-large button-block" type="submit">Đăng nhập ${icon('chevron', 18)}</button>
         </form>
-        <p class="login-footnote">Phiên làm việc được bảo vệ bằng xác thực tài khoản.</p>
       </section>
       <div class="login-decoration" aria-hidden="true"><div class="decoration-orb orb-one"></div><div class="decoration-orb orb-two"></div><div class="decoration-grid"></div></div>
     </main>`
@@ -443,7 +441,6 @@ function renderShell() {
           ${state.pageError ? `<div class="alert alert-error page-alert">${icon('alert', 18)}<span>${esc(state.pageError)}</span><button class="text-button" data-action="retry-page">Thử lại</button></div>` : ''}
           ${pageContent}
         </main>
-        <footer class="app-footer"><span>Bluemoon · Hệ thống quản lý chung cư</span><span>© ${new Date().getFullYear()} Bluemoon</span></footer>
       </div>
       ${state.showCreateResident ? renderCreateResidentModal() : ''}
       ${state.selectedResident ? renderResidentDetailModal() : ''}
@@ -567,15 +564,14 @@ function renderFeesPage() {
   const apartmentList = state.floors.get(Number(state.feeFormFloor)) || []
   return `
     <div class="content-grid content-grid-fees">
-      <section class="panel form-panel"><div class="panel-heading"><div><h2>Tạo khoản thu mới</h2><p>Khoản thu sẽ được áp dụng cho căn hộ đã chọn.</p></div><span class="panel-step">01</span></div>
+      <section class="panel form-panel"><div class="panel-heading"><div><h2>Tạo khoản thu mới</h2></div><span class="panel-step">01</span></div>
         ${state.feeFormError ? `<div class="alert alert-error">${icon('alert', 17)}<span>${esc(state.feeFormError)}</span></div>` : ''}
         <form id="create-fee-form" class="form-stack">
           <label class="field"><span>Tên khoản thu <em>*</em></span><input name="name" type="text" maxlength="100" placeholder="Ví dụ: Phí quản lý tháng 12/2026" value="${esc(state.feeFormDraft.name)}" required></label>
           <div class="form-row"><label class="field"><span>Số tiền (VND) <em>*</em></span><input name="amount" type="number" min="1" step="1" placeholder="Ví dụ: 560000" value="${esc(state.feeFormDraft.amount)}" required></label><label class="field"><span>Hạn nộp <em>*</em></span><input name="dueOn" type="date" min="${localDateInput()}" value="${esc(state.feeFormDraft.dueOn)}" required></label></div>
           <div class="field"><span>Phạm vi áp dụng</span><div class="segmented"><label><input type="radio" name="scope" value="all" ${state.feeFormScope === 'all' ? 'checked' : ''}><span>Tất cả căn hộ</span></label><label><input type="radio" name="scope" value="selected" ${state.feeFormScope === 'selected' ? 'checked' : ''}><span>Chọn căn hộ</span></label></div></div>
           ${state.feeFormScope === 'selected' ? `<div class="apartment-selection"><label class="field"><span>Chọn tầng</span><select name="feeFloor">${floors}</select></label><div class="selection-toolbar"><span>${state.selectedApartmentIds.size} căn hộ đã chọn</span><button type="button" class="text-button" data-action="toggle-floor-apartments">${state.selectedApartmentIds.size === apartmentList.length && apartmentList.length ? 'Bỏ chọn tầng này' : 'Chọn tất cả tầng này'}</button></div><div class="checkbox-grid">${apartmentList.length ? apartmentList.map((apartment) => `<label class="apartment-checkbox"><input type="checkbox" name="apartmentIds" value="${Number(apartment.id)}" ${state.selectedApartmentIds.has(Number(apartment.id)) ? 'checked' : ''}><span><strong>${esc(apartment.id)}</strong><small>${Number(apartment.area).toLocaleString('vi-VN')} m² · ${esc(apartment.type || apartment['type-name'] || apartment.type_name || 'Căn hộ')}</small></span></label>`).join('') : '<p class="field-hint">Tầng này chưa có căn hộ. Hãy chọn tầng khác hoặc kiểm tra dữ liệu căn hộ.</p>'}</div></div>` : ''}
-          <label class="check-field"><input type="checkbox" name="optional" ${state.feeFormDraft.optional ? 'checked' : ''}><span><strong>Khoản đóng góp tự nguyện</strong><small>Đánh dấu khoản thu không bắt buộc.</small></span></label>
-          <div class="form-note">${icon('info', 16)}<span>Nếu cơ sở dữ liệu chưa có căn hộ, backend có thể từ chối tạo khoản thu vì chưa có căn hộ để áp dụng.</span></div>
+          <label class="check-field"><input type="checkbox" name="optional" ${state.feeFormDraft.optional ? 'checked' : ''}><span><strong>Khoản đóng góp tự nguyện</strong></span></label>
           <button class="button button-primary button-large" type="submit" ${state.formBusy ? 'disabled' : ''}>${state.formBusy ? '<span class="spinner spinner-light"></span> Đang tạo…' : icon('plus', 18) + ' Tạo khoản thu'}</button>
         </form>
       </section>
@@ -583,7 +579,7 @@ function renderFeesPage() {
         <div class="empty-state"><span class="empty-icon">${icon('receipt', 25)}</span><strong>Tra cứu theo căn hộ được chọn</strong><p>Giao diện chỉ tải các khoản thu của căn hộ cần xem, tránh truyền toàn bộ dữ liệu của tòa nhà. Số liệu tổng hợp sẽ dùng API thống kê riêng khi được tích hợp.</p></div>
       </section>
     </div>
-    <section class="panel panel-guidance"><span class="guidance-icon">${icon('shield', 19)}</span><div><strong>Phân quyền quản lý khoản thu</strong><p>Admin tạo khoản thu; Kế toán cập nhật trạng thái thu. Backend vẫn quyết định quyền thực tế cho từng thao tác.</p></div></section>`
+    `
 }
 
 function renderFloorStepper(value) {
@@ -763,7 +759,7 @@ function renderCreateUserModal() {
   )
   const selectedRole = state.createUserRole || String(roles[0] || '').toLowerCase()
   const isResidentRole = selectedRole === 'resident'
-  return `<div class="modal-backdrop" data-action="close-user-modal"><section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="create-user-title" data-modal-content><div class="modal-heading"><div><span class="eyebrow">CẤP QUYỀN TRUY CẬP</span><h2 id="create-user-title">Tạo tài khoản mới</h2><p>Thông tin đăng nhập sẽ được lưu trong cơ sở dữ liệu.</p></div><button class="icon-button" type="button" data-action="close-user-modal" aria-label="Đóng">${icon('close', 19)}</button></div>
+  return `<div class="modal-backdrop" data-action="close-user-modal"><section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="create-user-title" data-modal-content><div class="modal-heading"><div><span class="eyebrow">CẤP QUYỀN TRUY CẬP</span><h2 id="create-user-title">Tạo tài khoản mới</h2></div><button class="icon-button" type="button" data-action="close-user-modal" aria-label="Đóng">${icon('close', 19)}</button></div>
     ${state.userFormError ? `<div class="alert alert-error">${icon('alert', 17)}<span>${esc(state.userFormError)}</span></div>` : ''}
     <form id="create-user-form" class="form-stack">
       <label class="field"><span>Tên hiển thị <em>*</em></span><input name="displayName" type="text" maxlength="100" placeholder="Ví dụ: Nguyễn Văn A" required></label>
@@ -775,7 +771,7 @@ function renderCreateUserModal() {
           return `<option value="${esc(value)}" ${value === selectedRole ? 'selected' : ''}>${esc(ROLE_INFO[value]?.label || role)}</option>`
         })
         .join('')}</select></label>
-      <label class="field" id="resident-account-link-field" ${isResidentRole ? '' : 'hidden'}><span>Mã hồ sơ cư dân</span><input name="belongsTo" type="number" min="1" step="1" inputmode="numeric" placeholder="Nhập ID hồ sơ cư dân đã tồn tại" ${isResidentRole ? 'required' : ''}><small class="field-hint">Mã này được dùng để liên kết tài khoản với hồ sơ cư dân và căn hộ trong backend.</small></label>
+      <label class="field" id="resident-account-link-field" ${isResidentRole ? '' : 'hidden'}><span>Mã hồ sơ cư dân</span><input name="belongsTo" type="number" min="1" step="1" inputmode="numeric" placeholder="Nhập ID hồ sơ cư dân đã tồn tại" ${isResidentRole ? 'required' : ''}></label>
       <div class="modal-actions"><button class="button button-secondary" type="button" data-action="close-user-modal">Hủy</button><button class="button button-primary" type="submit" ${state.formBusy ? 'disabled' : ''}>${state.formBusy ? 'Đang tạo…' : icon('plus', 17) + ' Tạo tài khoản'}</button></div>
     </form></section></div>`
 }

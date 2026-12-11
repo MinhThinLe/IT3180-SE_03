@@ -961,22 +961,6 @@ select:focus-visible {
   color: #9ca7b4;
   font-size: 11px;
 }
-.form-note {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 10px 11px;
-  background: #f6f9fd;
-  border-radius: 8px;
-  color: #8495aa;
-  font-size: 11px;
-  line-height: 1.65;
-}
-.form-note svg {
-  flex: 0 0 auto;
-  margin-top: 1px;
-  color: #7c9ec6;
-}
 .fee-type-list {
   padding-top: 5px;
 }
@@ -1017,37 +1001,6 @@ select:focus-visible {
 }
 .fee-type-row .button {
   margin-left: auto;
-}
-.panel-guidance {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 14px 17px;
-  margin-top: 18px;
-  background: #f9fbfe;
-  box-shadow: none;
-}
-.guidance-icon {
-  width: 33px;
-  height: 33px;
-  border-radius: 10px;
-  display: grid;
-  place-items: center;
-  color: #6288b7;
-  background: #edf4fd;
-  flex: 0 0 auto;
-}
-.panel-guidance strong {
-  display: block;
-  margin: 1px 0 5px;
-  font-size: 12px;
-  color: #62758d;
-}
-.panel-guidance p {
-  margin: 0;
-  color: #99a5b4;
-  font-size: 11px;
-  line-height: 1.6;
 }
 
 .apartment-browser {
@@ -1668,14 +1621,6 @@ select:focus-visible {
 }
 .login-card .button {
   margin-top: 5px;
-}
-.login-footnote {
-  padding-top: 20px;
-  margin: 19px 0 0;
-  border-top: 1px solid #f0f3f6;
-  color: #a3adba;
-  font-size: 10px;
-  text-align: center;
 }
 .login-decoration {
   position: absolute;
