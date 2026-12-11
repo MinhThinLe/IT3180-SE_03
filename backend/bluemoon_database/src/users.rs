@@ -58,14 +58,12 @@ impl Database {
     ///
     /// # Errors
     ///
-    /// Returns `DatabaseError::NoRowsAltered` when the username does not exist,
-    /// or a database error when the update fails.
-    pub async fn edit_user(
-        &self,
-        username: &str,
-        request: &UserEditRequest,
-    ) -> Result<(), DatabaseError> {
+    /// Returns `DatabaseError::NotFound` if no target username is supplied,
+    /// `DatabaseError::NoRowsAltered` if it does not exist, or a database error
+    /// when the update fails.
+    pub async fn edit_user(&self, request: &UserEditRequest) -> Result<(), DatabaseError> {
         const SALT_LENGTH: usize = 12;
+        let username = request.username.as_deref().ok_or(DatabaseError::NotFound)?;
         let database = self.connection.lock().await;
         let (salt, hashed_password) = match &request.password {
             Some(password) => {

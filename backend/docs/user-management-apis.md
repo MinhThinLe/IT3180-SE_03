@@ -17,15 +17,6 @@ Các API tạo, xóa và liệt kê người dùng yêu cầu quyền `Admin`. A
 | ✅         | [`/api/users`](#Lấy-danh-sách-người-dùng) | `POST`       | Lấy danh sách người dùng |
 | ✅         | [`/api/user/edit`](#Sửa-thông-tin-người-dùng) | `POST` | Sửa tên hiển thị hoặc mật khẩu |
 
-# Sửa thông tin người dùng
-
-`POST /api/user/edit` yêu cầu cookie `Session-Token` hợp lệ. Mọi người dùng có thể sửa tài khoản của mình; chỉ Admin được chọn tài khoản khác.
-
-Thân JSON có các trường tùy chọn: `username` (tài khoản đích; mặc định là tài khoản đang đăng nhập), `display-name` (tên hiển thị mới), `password` (mật khẩu mới chưa băm). Phải gửi ít nhất một trong `display-name` hoặc `password`. Không hỗ trợ đổi tên đăng nhập hoặc vai trò.
-
-Thành công trả HTTP 200. Sau khi đổi mật khẩu, phiên đăng nhập của tài khoản đích bị thu hồi và cần đăng nhập lại. Request không có trường cần sửa trả HTTP 400; thiếu phiên trả HTTP 401; sửa tài khoản khác khi không phải Admin trả HTTP 403; tài khoản đích không tồn tại trả HTTP 404.
-
-
 # Tạo người dùng mới
 
 ## Yêu cầu
@@ -110,3 +101,37 @@ Không thể thất bại
 | `users`    | {\[username: `string`, display-name: `string`, role: `string`, belongs-to: `integer`\]}|
 
 **Ghi chú**: Trả về tất cả người dùng nếu cả 3 trường thông tin định nghĩa trên trống.
+
+# Sửa thông tin người dùng
+
+## Yêu cầu
+
+| Trường      | Thông tin        |
+| ----------- | ---------------- |
+| Phương thức | `POST`           |
+| Endpoint    | `/api/user/edit` |
+
+Người dùng có thể sửa tài khoản của mình; chỉ `Admin` được sửa tài khoản khác.
+
+## Thân yêu cầu
+
+| Tên trường     | Kiểu dữ liệu | Ghi chú                                      |
+| ------------- | ------------ | -------------------------------------------- |
+| `username`    | `string`     | Tài khoản đích; mặc định là người đang đăng nhập, tùy chọn |
+| `display-name` | `string`    | Tên hiển thị mới, tùy chọn                   |
+| `password`    | `string`     | Mật khẩu mới chưa băm, tùy chọn              |
+
+Phải gửi ít nhất một trong `display-name` hoặc `password`. Không hỗ trợ đổi tên đăng nhập hoặc vai trò.
+
+## Thất bại
+
+| Lý do thất bại                                 | Phản hồi |
+| ---------------------------------------------- | -------- |
+| Thiếu phiên đăng nhập hợp lệ                    | HTTP 401 |
+| Sửa tài khoản khác khi không phải `Admin`       | HTTP 403 |
+| Không có trường cần sửa                         | HTTP 400 |
+| Tài khoản đích không tồn tại                    | HTTP 404 |
+
+## Thân phản hồi
+
+Trả HTTP 200 với nội dung `Updated`. Khi đổi mật khẩu, phiên đăng nhập của tài khoản đích bị thu hồi và cần đăng nhập lại.

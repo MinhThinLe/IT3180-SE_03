@@ -91,20 +91,24 @@ impl Server {
     async fn edit_user_handle(
         self,
         token: bluemoon_authentication::AuthenticationToken,
-        request: UserEditRequest,
+        mut request: UserEditRequest,
     ) -> Result<impl Reply, Rejection> {
         let privilege = self.users.authenticated_as(&token).await?;
         let caller = self.users.get_username_of(&token).await?;
-        let target = request.username.as_deref().unwrap_or(&caller);
+        let target = request
+            .username
+            .clone()
+            .unwrap_or_else(|| caller.to_string());
         if target != caller.as_ref() && privilege != PrivilegeLevel::Admin {
             Err(AuthenticationError::UnderAuthenticated)?;
         }
         if request.display_name.is_none() && request.password.is_none() {
             return Ok(with_status("No changes supplied", StatusCode::BAD_REQUEST));
         }
-        self.database.edit_user(target, &request).await?;
+        request.username = Some(target.clone());
+        self.database.edit_user(&request).await?;
         if request.password.is_some()
-            && let Some(to_sign_out) = self.users.get_token_of(target).await
+            && let Some(to_sign_out) = self.users.get_token_of(&target).await
         {
             let _ = self.users.clone().logout_handle(to_sign_out).await;
         }
