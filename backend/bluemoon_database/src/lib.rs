@@ -14,5 +14,7 @@ pub use apartments::ApartmentId;
 pub use database::{Database, DatabaseConfig, DatabaseError};
 pub use fees::{FeeAdditionRequest, FeeDeletionRequest, FeeModificationRequest};
 pub use residents::*;
-pub use users::{User, UserAdditionRequest, UserDeletetionRequest, UserListingRequest};
+pub use users::{
+    User, UserAdditionRequest, UserDeletetionRequest, UserEditRequest, UserListingRequest,
+};
 pub use vehicles::*;

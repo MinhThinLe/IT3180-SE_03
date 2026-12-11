@@ -37,6 +37,14 @@ pub struct UserDeletetionRequest {
     pub username: String,
 }
 
+#[derive(Deserialize)]
+#[serde(rename_all = "kebab-case", deny_unknown_fields)]
+pub struct UserEditRequest {
+    pub username: Option<String>,
+    pub display_name: Option<String>,
+    pub password: Option<String>,
+}
+
 #[derive(Deserialize, Default, Debug)]
 #[serde(rename_all = "kebab-case")]
 pub struct UserListingRequest {
@@ -46,6 +54,35 @@ pub struct UserListingRequest {
 }
 
 impl Database {
+    /// Updates the supplied fields of an existing user.
+    ///
+    /// # Errors
+    ///
+    /// Returns `DatabaseError::NotFound` if no target username is supplied,
+    /// `DatabaseError::NoRowsAltered` if it does not exist, or a database error
+    /// when the update fails.
+    pub async fn edit_user(&self, request: &UserEditRequest) -> Result<(), DatabaseError> {
+        const SALT_LENGTH: usize = 12;
+        let username = request.username.as_deref().ok_or(DatabaseError::NotFound)?;
+        let database = self.connection.lock().await;
+        let (salt, hashed_password) = match &request.password {
+            Some(password) => {
+                let salt = random_base64_string(SALT_LENGTH);
+                let hash = salt_and_hash(&salt, password);
+                (Some(salt), Some(hash))
+            }
+            None => (None, None),
+        };
+        let changed = database.execute(
+            "update Users set display_name = coalesce(?1, display_name), salt = coalesce(?2, salt), hashed_password = coalesce(?3, hashed_password) where username = ?4",
+            params![request.display_name, salt, hashed_password, username],
+        )?;
+        if changed == 0 {
+            return Err(DatabaseError::NoRowsAltered);
+        }
+        Ok(())
+    }
+
     /// Fetch a user, given their username from the database
     ///
     /// # Errors

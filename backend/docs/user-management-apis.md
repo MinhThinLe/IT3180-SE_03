@@ -6,7 +6,7 @@ Tất cả các ký pháp sắp được sử dụng đã được mô tả tron
 
 # Phân quyền
 
-Toàn bộ các API sắp được mô tả sau đây chỉ có thể được sử dụng nếu người dùng đã xác thực với tư cách `Admin`
+Các API tạo, xóa và liệt kê người dùng yêu cầu quyền `Admin`. API sửa thông tin cho phép người dùng sửa tài khoản của mình; chỉ `Admin` được sửa tài khoản khác.
 
 **Cheat sheet**
 
@@ -15,7 +15,7 @@ Toàn bộ các API sắp được mô tả sau đây chỉ có thể được s
 | ✅         | [`/api/user/new`](#Tạo-người-dùng-mới)    | `POST`       | Tạo một người dùng mới   |
 | ✅         | [`/api/user/delete`](#Xóa-một-người-dùng) | `DELETE`     | Xóa một người dùng       |
 | ✅         | [`/api/users`](#Lấy-danh-sách-người-dùng) | `POST`       | Lấy danh sách người dùng |
-
+| ✅         | [`/api/user/edit`](#Sửa-thông-tin-người-dùng) | `POST` | Sửa tên hiển thị hoặc mật khẩu |
 
 # Tạo người dùng mới
 
@@ -101,3 +101,37 @@ Không thể thất bại
 | `users`    | {\[username: `string`, display-name: `string`, role: `string`, belongs-to: `integer`\]}|
 
 **Ghi chú**: Trả về tất cả người dùng nếu cả 3 trường thông tin định nghĩa trên trống.
+
+# Sửa thông tin người dùng
+
+## Yêu cầu
+
+| Trường      | Thông tin        |
+| ----------- | ---------------- |
+| Phương thức | `POST`           |
+| Endpoint    | `/api/user/edit` |
+
+Người dùng có thể sửa tài khoản của mình; chỉ `Admin` được sửa tài khoản khác.
+
+## Thân yêu cầu
+
+| Tên trường     | Kiểu dữ liệu | Ghi chú                                      |
+| ------------- | ------------ | -------------------------------------------- |
+| `username`    | `string`     | Tài khoản đích; mặc định là người đang đăng nhập, tùy chọn |
+| `display-name` | `string`    | Tên hiển thị mới, tùy chọn                   |
+| `password`    | `string`     | Mật khẩu mới chưa băm, tùy chọn              |
+
+Phải gửi ít nhất một trong `display-name` hoặc `password`. Không hỗ trợ đổi tên đăng nhập hoặc vai trò.
+
+## Thất bại
+
+| Lý do thất bại                                 | Phản hồi |
+| ---------------------------------------------- | -------- |
+| Thiếu phiên đăng nhập hợp lệ                    | HTTP 401 |
+| Sửa tài khoản khác khi không phải `Admin`       | HTTP 403 |
+| Không có trường cần sửa                         | HTTP 400 |
+| Tài khoản đích không tồn tại                    | HTTP 404 |
+
+## Thân phản hồi
+
+Trả HTTP 200 với nội dung `Updated`. Khi đổi mật khẩu, phiên đăng nhập của tài khoản đích bị thu hồi và cần đăng nhập lại.
