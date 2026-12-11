@@ -103,10 +103,10 @@ impl Server {
             return Ok(with_status("No changes supplied", StatusCode::BAD_REQUEST));
         }
         self.database.edit_user(target, &request).await?;
-        if request.password.is_some() {
-            if let Some(to_sign_out) = self.users.get_token_of(target).await {
-                let _ = self.users.clone().logout_handle(to_sign_out).await;
-            }
+        if request.password.is_some()
+            && let Some(to_sign_out) = self.users.get_token_of(target).await
+        {
+            let _ = self.users.clone().logout_handle(to_sign_out).await;
         }
         Ok(with_status("Updated", StatusCode::OK))
     }

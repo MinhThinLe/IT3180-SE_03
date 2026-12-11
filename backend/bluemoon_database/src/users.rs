@@ -55,6 +55,11 @@ pub struct UserListingRequest {
 
 impl Database {
     /// Updates the supplied fields of an existing user.
+    ///
+    /// # Errors
+    ///
+    /// Returns `DatabaseError::NoRowsAltered` when the username does not exist,
+    /// or a database error when the update fails.
     pub async fn edit_user(
         &self,
         username: &str,
