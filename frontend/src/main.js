@@ -53,6 +53,7 @@ const state = {
   formBusy: false,
   actionBusy: '',
   showCreateUser: false,
+  createUserRole: '',
   userFormError: '',
   feeFormError: '',
   feeFormDraft: {
@@ -79,7 +80,6 @@ const NAVIGATION = {
   accountant: [
     { id: 'overview', label: 'Tổng quan', icon: 'grid' },
     { id: 'ledger', label: 'Sổ khoản thu', icon: 'receipt' },
-    { id: 'apartments', label: 'Căn hộ', icon: 'building' },
   ],
   resident: [
     { id: 'overview', label: 'Tổng quan', icon: 'grid' },
@@ -316,7 +316,6 @@ function renderLogin(errorMessage = '') {
         <div class="login-intro">
           <span class="eyebrow">CỔNG QUẢN TRỊ CHUNG CƯ</span>
           <h1 id="login-heading">Chào mừng trở lại</h1>
-          <p>Đăng nhập bằng tài khoản được cấp để tiếp tục công việc.</p>
         </div>
         ${errorMessage ? `<div class="alert alert-error" role="alert">${icon('alert', 18)}<span>${esc(errorMessage)}</span></div>` : ''}
         <form id="login-form" class="form-stack">
@@ -324,7 +323,6 @@ function renderLogin(errorMessage = '') {
           <label class="field"><span>Mật khẩu</span><input name="password" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu" required></label>
           <button class="button button-primary button-large button-block" type="submit">Đăng nhập ${icon('chevron', 18)}</button>
         </form>
-        <p class="login-footnote">Phiên làm việc được bảo vệ bằng xác thực tài khoản.</p>
       </section>
       <div class="login-decoration" aria-hidden="true"><div class="decoration-orb orb-one"></div><div class="decoration-orb orb-two"></div><div class="decoration-grid"></div></div>
     </main>`
@@ -424,6 +422,10 @@ function renderShell() {
           <span class="nav-caption">KHÔNG GIAN LÀM VIỆC</span>
           ${navItems.map((item) => `<button class="nav-item ${state.page === item.id ? 'active' : ''}" type="button" data-page="${item.id}" ${state.page === item.id ? 'aria-current="page"' : ''}><span class="nav-icon">${icon(item.icon, 19)}</span><span>${esc(item.label)}</span>${state.page === item.id ? '<span class="nav-active-dot"></span>' : ''}</button>`).join('')}
         </nav>
+        <div class="sidebar-footer-card" aria-label="Thông tin ứng dụng">
+          <span class="sidebar-footer-mark">${icon('moon', 17)}</span>
+          <span class="sidebar-footer-copy"><strong>Bluemoon Portal</strong><small>Phiên bản 1.0.0</small></span>
+        </div>
       </aside>
       <div class="main-column">
         <header class="topbar">
@@ -439,7 +441,6 @@ function renderShell() {
           ${state.pageError ? `<div class="alert alert-error page-alert">${icon('alert', 18)}<span>${esc(state.pageError)}</span><button class="text-button" data-action="retry-page">Thử lại</button></div>` : ''}
           ${pageContent}
         </main>
-        <footer class="app-footer"><span>Bluemoon · Hệ thống quản lý chung cư</span><span>© ${new Date().getFullYear()} Bluemoon</span></footer>
       </div>
       ${state.showCreateResident ? renderCreateResidentModal() : ''}
       ${state.selectedResident ? renderResidentDetailModal() : ''}
@@ -485,16 +486,16 @@ function renderOverview() {
       ${metricCard('Tầng có dữ liệu', floorCount, `Trên ${TOTAL_FLOORS} tầng được cấu hình`, 'chart', 'amber')}
     </section>
     <div class="dashboard-grid">
-      <section class="panel dashboard-panel"><div class="panel-heading"><h2>Truy cập nhanh</h2></div><div class="quick-actions">${quickAction('building', 'Tra cứu căn hộ', 'Xem danh sách và thông tin căn hộ', 'apartments')}${state.role === 'admin' ? quickAction('receipt', 'Quản lý khoản thu', 'Tạo hoặc xóa loại khoản thu', 'fees') : quickAction('chart', state.role === 'accountant' ? 'Cập nhật sổ khoản thu' : 'Xem báo cáo khoản thu', state.role === 'accountant' ? 'Theo dõi và cập nhật trạng thái thu' : 'Đối chiếu dữ liệu thu theo căn hộ', 'ledger')}${state.role === 'admin' ? quickAction('users', 'Quản lý tài khoản', 'Cấp quyền truy cập cho nhân sự', 'users') : ''}</div></section>
+      ${renderApartmentTypeSummary(apartments)}
       <section class="panel dashboard-panel"><div class="panel-heading"><div><h2>Phân quyền hiện tại</h2></div><span class="role-pill role-${esc(state.role)}">${esc(currentRoleInfo().label)}</span></div><div class="permission-list">${permissionLine('Xem danh sách căn hộ', true)}${permissionLine('Xem khoản thu theo căn hộ', true)}${permissionLine('Cập nhật trạng thái thu', state.role === 'accountant')}${permissionLine('Tạo và xóa khoản thu', state.role === 'admin')}${permissionLine('Quản lý tài khoản', state.role === 'admin')}</div></section>
     </div>
-    <section class="panel floor-summary"><div class="panel-heading"><div><h2>Tổng quan theo tầng</h2><p>Số căn hộ được ghi nhận ở từng tầng</p></div><button class="button button-secondary button-small" data-page="apartments">Xem danh sách ${icon('chevron', 15)}</button></div><div class="floor-bars">${
+    <section class="panel floor-summary"><div class="panel-heading"><div><h2>Tổng quan theo tầng</h2><p>Số căn hộ được ghi nhận ở từng tầng</p></div><button class="button button-secondary button-small" data-page="${state.role === 'accountant' ? 'ledger' : 'apartments'}">Xem danh sách ${icon('chevron', 15)}</button></div><div class="floor-bars">${
       Array.from({ length: TOTAL_FLOORS }, (_, index) => index + 1)
         .filter((floor) => state.floors.has(floor) && state.floors.get(floor).length)
         .map((floor) => {
           const count = state.floors.get(floor).length
           const max = Math.max(1, ...Array.from(state.floors.values()).map((items) => items.length))
-          return `<button class="floor-bar-item" data-action="jump-floor" data-floor="${floor}" title="Tầng ${floor}: ${count} căn hộ"><span class="floor-bar-count">${count}</span><span class="floor-bar-track"><span style="height:${Math.max(8, (count / max) * 100)}%"></span></span><span class="floor-bar-label">Tầng ${floor}</span></button>`
+          return `<button class="floor-bar-item" data-action="jump-floor" data-floor="${floor}" title="Tầng ${floor}: ${count} căn hộ"><span class="floor-bar-count">${count}</span><span class="floor-bar-track"><span style="height:${Math.max(8, (count / max) * 100)}%"></span></span><span class="floor-bar-label"><span>Tầng</span><strong>${floor}</strong></span></button>`
         })
         .join('') ||
       '<div class="empty-state compact-empty"><span class="empty-icon">' +
@@ -508,8 +509,46 @@ function metricCard(label, value, note, iconName, tone) {
   return `<article class="metric-card"><div class="metric-card-top"><span>${esc(label)}</span><span class="metric-icon metric-${tone}">${icon(iconName, 20)}</span></div><strong class="metric-value">${typeof value === 'number' ? value.toLocaleString('vi-VN') : esc(value)}</strong><p>${esc(note)}</p></article>`
 }
 
-function quickAction(iconName, title, description, page) {
-  return `<button class="quick-action" data-page="${page}" type="button"><span class="quick-action-icon">${icon(iconName, 20)}</span><span class="quick-action-copy"><strong>${esc(title)}</strong><small>${esc(description)}</small></span><span class="quick-action-arrow">${icon('chevron', 17)}</span></button>`
+function renderApartmentTypeSummary(apartments) {
+  const typeCounts = new Map()
+
+  apartments.forEach((apartment) => {
+    const name =
+      String(apartment['type-name'] ?? apartment.type ?? apartment.type_name ?? '').trim() ||
+      'Chưa phân loại'
+    const key = name.toLocaleLowerCase('vi-VN')
+    const existing = typeCounts.get(key)
+
+    if (existing) existing.count += 1
+    else typeCounts.set(key, { name, count: 1 })
+  })
+
+  const types = [...typeCounts.values()].sort(
+    (a, b) => b.count - a.count || a.name.localeCompare(b.name, 'vi-VN'),
+  )
+  const total = apartments.length
+
+  return `<section class="panel dashboard-panel apartment-type-summary">
+    <div class="panel-heading">
+      <div><h2>Cơ cấu căn hộ</h2><p>Phân bổ số lượng căn hộ theo loại hình</p></div>
+      <span class="type-summary-total">${total.toLocaleString('vi-VN')} căn hộ</span>
+    </div>
+    ${
+      types.length
+        ? `<div class="apartment-type-list">${types
+            .map((type) => {
+              const percentage = total ? Math.round((type.count / total) * 100) : 0
+              return `<div class="apartment-type-item">
+          <div class="apartment-type-meta"><strong>${esc(type.name)}</strong><span>${type.count.toLocaleString('vi-VN')} căn · ${percentage}%</span></div>
+          <div class="apartment-type-track" role="progressbar" aria-label="Tỷ lệ căn hộ ${esc(type.name)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percentage}"><span style="width:${percentage}%"></span></div>
+        </div>`
+            })
+            .join(
+              '',
+            )}</div><div class="apartment-type-footer">${types.length} loại căn hộ đang được ghi nhận</div>`
+        : `<div class="empty-state compact-empty"><span class="empty-icon">${icon('building', 22)}</span><strong>Chưa có dữ liệu căn hộ</strong><p>Chưa có loại căn hộ nào được ghi nhận trong hệ thống.</p></div>`
+    }
+  </section>`
 }
 
 function permissionLine(label, allowed) {
@@ -525,15 +564,14 @@ function renderFeesPage() {
   const apartmentList = state.floors.get(Number(state.feeFormFloor)) || []
   return `
     <div class="content-grid content-grid-fees">
-      <section class="panel form-panel"><div class="panel-heading"><div><h2>Tạo khoản thu mới</h2><p>Khoản thu sẽ được áp dụng cho căn hộ đã chọn.</p></div><span class="panel-step">01</span></div>
+      <section class="panel form-panel"><div class="panel-heading"><div><h2>Tạo khoản thu mới</h2></div><span class="panel-step">01</span></div>
         ${state.feeFormError ? `<div class="alert alert-error">${icon('alert', 17)}<span>${esc(state.feeFormError)}</span></div>` : ''}
         <form id="create-fee-form" class="form-stack">
           <label class="field"><span>Tên khoản thu <em>*</em></span><input name="name" type="text" maxlength="100" placeholder="Ví dụ: Phí quản lý tháng 12/2026" value="${esc(state.feeFormDraft.name)}" required></label>
           <div class="form-row"><label class="field"><span>Số tiền (VND) <em>*</em></span><input name="amount" type="number" min="1" step="1" placeholder="Ví dụ: 560000" value="${esc(state.feeFormDraft.amount)}" required></label><label class="field"><span>Hạn nộp <em>*</em></span><input name="dueOn" type="date" min="${localDateInput()}" value="${esc(state.feeFormDraft.dueOn)}" required></label></div>
           <div class="field"><span>Phạm vi áp dụng</span><div class="segmented"><label><input type="radio" name="scope" value="all" ${state.feeFormScope === 'all' ? 'checked' : ''}><span>Tất cả căn hộ</span></label><label><input type="radio" name="scope" value="selected" ${state.feeFormScope === 'selected' ? 'checked' : ''}><span>Chọn căn hộ</span></label></div></div>
           ${state.feeFormScope === 'selected' ? `<div class="apartment-selection"><label class="field"><span>Chọn tầng</span><select name="feeFloor">${floors}</select></label><div class="selection-toolbar"><span>${state.selectedApartmentIds.size} căn hộ đã chọn</span><button type="button" class="text-button" data-action="toggle-floor-apartments">${state.selectedApartmentIds.size === apartmentList.length && apartmentList.length ? 'Bỏ chọn tầng này' : 'Chọn tất cả tầng này'}</button></div><div class="checkbox-grid">${apartmentList.length ? apartmentList.map((apartment) => `<label class="apartment-checkbox"><input type="checkbox" name="apartmentIds" value="${Number(apartment.id)}" ${state.selectedApartmentIds.has(Number(apartment.id)) ? 'checked' : ''}><span><strong>${esc(apartment.id)}</strong><small>${Number(apartment.area).toLocaleString('vi-VN')} m² · ${esc(apartment.type || apartment['type-name'] || apartment.type_name || 'Căn hộ')}</small></span></label>`).join('') : '<p class="field-hint">Tầng này chưa có căn hộ. Hãy chọn tầng khác hoặc kiểm tra dữ liệu căn hộ.</p>'}</div></div>` : ''}
-          <label class="check-field"><input type="checkbox" name="optional" ${state.feeFormDraft.optional ? 'checked' : ''}><span><strong>Khoản đóng góp tự nguyện</strong><small>Đánh dấu khoản thu không bắt buộc.</small></span></label>
-          <div class="form-note">${icon('info', 16)}<span>Nếu cơ sở dữ liệu chưa có căn hộ, backend có thể từ chối tạo khoản thu vì chưa có căn hộ để áp dụng.</span></div>
+          <label class="check-field"><input type="checkbox" name="optional" ${state.feeFormDraft.optional ? 'checked' : ''}><span><strong>Khoản đóng góp tự nguyện</strong></span></label>
           <button class="button button-primary button-large" type="submit" ${state.formBusy ? 'disabled' : ''}>${state.formBusy ? '<span class="spinner spinner-light"></span> Đang tạo…' : icon('plus', 18) + ' Tạo khoản thu'}</button>
         </form>
       </section>
@@ -541,7 +579,7 @@ function renderFeesPage() {
         <div class="empty-state"><span class="empty-icon">${icon('receipt', 25)}</span><strong>Tra cứu theo căn hộ được chọn</strong><p>Giao diện chỉ tải các khoản thu của căn hộ cần xem, tránh truyền toàn bộ dữ liệu của tòa nhà. Số liệu tổng hợp sẽ dùng API thống kê riêng khi được tích hợp.</p></div>
       </section>
     </div>
-    <section class="panel panel-guidance"><span class="guidance-icon">${icon('shield', 19)}</span><div><strong>Phân quyền quản lý khoản thu</strong><p>Admin tạo khoản thu; Kế toán cập nhật trạng thái thu. Backend vẫn quyết định quyền thực tế cho từng thao tác.</p></div></section>`
+    `
 }
 
 function renderFloorStepper(value) {
@@ -577,7 +615,7 @@ function renderMyApartmentPage() {
     return '<div class="empty-state"><strong>Chưa có thông tin căn hộ</strong><p>Tài khoản hiện chưa được liên kết với hồ sơ cư dân.</p></div>'
   const residents = Array.isArray(apartment.residents) ? apartment.residents : []
   return `<section class="panel apartment-detail"><div class="panel-heading"><div><span class="eyebrow">THÔNG TIN HỘ GIA ĐÌNH</span><h2>Căn hộ ${esc(apartment.id)}</h2><p>Thông tin căn hộ được liên kết với tài khoản cư dân.</p></div><button class="icon-button" type="button" data-action="refresh-resident-apartment" aria-label="Tải lại">${icon('refresh', 18)}</button></div>
-    <div class="metric-grid"><article class="metric-card"><div class="metric-card-top"><span>Diện tích</span><span class="metric-icon metric-blue">${icon('home', 20)}</span></div><strong class="metric-value">${Number(apartment.area || 0).toLocaleString('vi-VN')} m²</strong><p>Diện tích căn hộ</p></article><article class="metric-card"><div class="metric-card-top"><span>Loại căn hộ</span><span class="metric-icon metric-green">${icon('building', 20)}</span></div><strong class="metric-value">${esc(apartment.type || apartment['type-name'] || '—')}</strong><p>Mô hình căn hộ</p></article><article class="metric-card"><div class="metric-card-top"><span>Phí dịch vụ</span><span class="metric-icon metric-amber">${icon('receipt', 20)}</span></div><strong class="metric-value">${money(apartment['service-rate'] ?? apartment.service_rate ?? 0)}</strong><p>Đơn giá dịch vụ do backend cung cấp</p></article></div>
+    <div class="metric-grid resident-summary-metrics"><article class="metric-card"><div class="metric-card-top"><span>Diện tích</span><span class="metric-icon metric-blue">${icon('home', 20)}</span></div><strong class="metric-value">${Number(apartment.area || 0).toLocaleString('vi-VN')} m²</strong></article><article class="metric-card"><div class="metric-card-top"><span>Loại căn hộ</span><span class="metric-icon metric-green">${icon('building', 20)}</span></div><strong class="metric-value">${esc(apartment.type || apartment['type-name'] || '—')}</strong></article><article class="metric-card"><div class="metric-card-top"><span>Phí dịch vụ</span><span class="metric-icon metric-amber">${icon('receipt', 20)}</span></div><strong class="metric-value">${money(apartment['service-rate'] ?? apartment.service_rate ?? 0)}</strong></article></div>
     <div class="panel-heading"><div><h2>Cư dân trong hộ</h2><p>${residents.length} cư dân được ghi nhận trong hồ sơ căn hộ</p></div></div>
     ${state.householdResidentsError ? `<div class="alert alert-error">${icon('alert', 17)}<span>${esc(state.householdResidentsError)}</span><button class="text-button" data-action="retry-household-residents">Thử lại</button></div>` : ''}
     ${state.householdResidentsLoading ? loadingBlock('Đang tải hồ sơ cư dân…') : state.householdResidents.length ? renderResidentsTable(state.householdResidents) : '<div class="empty-state compact-empty"><strong>Chưa có hồ sơ cư dân</strong><p>Backend hiện chưa có dữ liệu cư dân cho căn hộ này.</p></div>'}
@@ -719,14 +757,21 @@ function renderCreateUserModal() {
   const roles = state.roles.filter((role) =>
     ['admin', 'accountant', 'resident'].includes(String(role).toLowerCase()),
   )
-  return `<div class="modal-backdrop" data-action="close-user-modal"><section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="create-user-title" data-modal-content><div class="modal-heading"><div><span class="eyebrow">CẤP QUYỀN TRUY CẬP</span><h2 id="create-user-title">Tạo tài khoản mới</h2><p>Thông tin đăng nhập sẽ được lưu trong cơ sở dữ liệu.</p></div><button class="icon-button" type="button" data-action="close-user-modal" aria-label="Đóng">${icon('close', 19)}</button></div>
+  const selectedRole = state.createUserRole || String(roles[0] || '').toLowerCase()
+  const isResidentRole = selectedRole === 'resident'
+  return `<div class="modal-backdrop" data-action="close-user-modal"><section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="create-user-title" data-modal-content><div class="modal-heading"><div><span class="eyebrow">CẤP QUYỀN TRUY CẬP</span><h2 id="create-user-title">Tạo tài khoản mới</h2></div><button class="icon-button" type="button" data-action="close-user-modal" aria-label="Đóng">${icon('close', 19)}</button></div>
     ${state.userFormError ? `<div class="alert alert-error">${icon('alert', 17)}<span>${esc(state.userFormError)}</span></div>` : ''}
     <form id="create-user-form" class="form-stack">
       <label class="field"><span>Tên hiển thị <em>*</em></span><input name="displayName" type="text" maxlength="100" placeholder="Ví dụ: Nguyễn Văn A" required></label>
       <label class="field"><span>Tên đăng nhập <em>*</em></span><input name="username" type="text" autocomplete="off" maxlength="50" placeholder="Ví dụ: ke_toan_01" required></label>
       <label class="field"><span>Mật khẩu <em>*</em></span><input name="password" type="password" autocomplete="new-password" minlength="6" placeholder="Tối thiểu 6 ký tự" required></label>
-      <label class="field"><span>Vai trò <em>*</em></span><select name="role" required>${roles.map((role) => `<option value="${esc(String(role).toLowerCase())}">${esc(ROLE_INFO[String(role).toLowerCase()]?.label || role)}</option>`).join('')}</select></label>
-      <label class="field"><span>Mã hồ sơ cư dân <small>(bắt buộc với vai trò Cư dân)</small></span><input name="belongsTo" type="number" min="1" step="1" inputmode="numeric" placeholder="Nhập ID hồ sơ cư dân đã tồn tại"><small class="field-hint">Mã này được dùng để liên kết tài khoản với hồ sơ cư dân và căn hộ trong backend.</small></label>
+      <label class="field"><span>Vai trò <em>*</em></span><select name="role" required>${roles
+        .map((role) => {
+          const value = String(role).toLowerCase()
+          return `<option value="${esc(value)}" ${value === selectedRole ? 'selected' : ''}>${esc(ROLE_INFO[value]?.label || role)}</option>`
+        })
+        .join('')}</select></label>
+      <label class="field" id="resident-account-link-field" ${isResidentRole ? '' : 'hidden'}><span>Mã hồ sơ cư dân</span><input name="belongsTo" type="number" min="1" step="1" inputmode="numeric" placeholder="Nhập ID hồ sơ cư dân đã tồn tại" ${isResidentRole ? 'required' : ''}></label>
       <div class="modal-actions"><button class="button button-secondary" type="button" data-action="close-user-modal">Hủy</button><button class="button button-primary" type="submit" ${state.formBusy ? 'disabled' : ''}>${state.formBusy ? 'Đang tạo…' : icon('plus', 17) + ' Tạo tài khoản'}</button></div>
     </form></section></div>`
 }
@@ -992,6 +1037,7 @@ async function handleAction(actionElement, event) {
     render()
   } else if (action === 'show-create-user') {
     state.showCreateUser = true
+    state.createUserRole = ''
     state.userFormError = ''
     render()
   } else if (action === 'close-user-modal') {
@@ -1001,6 +1047,7 @@ async function handleAction(actionElement, event) {
     )
       return
     state.showCreateUser = false
+    state.createUserRole = ''
     render()
   } else if (action === 'refresh-users') {
     await loadUsers()
@@ -1111,7 +1158,7 @@ async function handleAction(actionElement, event) {
   } else if (action === 'jump-floor') {
     state.selectedFloor = Number(actionElement.dataset.floor)
     state.selectedApartmentId = null
-    setPage('apartments')
+    setPage(state.role === 'accountant' ? 'ledger' : 'apartments')
   }
 }
 
@@ -1210,6 +1257,7 @@ async function handleCreateUser(event) {
       'belongs-to': role === 'resident' ? belongsTo : null,
     })
     state.showCreateUser = false
+    state.createUserRole = ''
     showToast(`Đã tạo tài khoản ${username}.`)
     await loadUsers()
   } catch (error) {
@@ -1330,6 +1378,17 @@ async function updateSelectedFloor(value) {
 function handleInputChange(event) {
   const target = event.target
   updateResidentDraft(target)
+  if (target.name === 'role' && state.showCreateUser) {
+    state.createUserRole = String(target.value || '').toLowerCase()
+    const residentField = document.querySelector('#resident-account-link-field')
+    const residentInput = residentField?.querySelector('input[name="belongsTo"]')
+    const showResidentField = state.createUserRole === 'resident'
+    if (residentField) residentField.hidden = !showResidentField
+    if (residentInput) {
+      residentInput.required = showResidentField
+      if (!showResidentField) residentInput.value = ''
+    }
+  }
   if (target.id === 'floor-select') {
     const floor = normalizeFloorInput(target.value, state.selectedFloor)
     target.value = String(floor)
@@ -1422,6 +1481,7 @@ function bindAppEvents() {
         render()
       } else if (state.showCreateUser) {
         state.showCreateUser = false
+        state.createUserRole = ''
         render()
       }
     }
