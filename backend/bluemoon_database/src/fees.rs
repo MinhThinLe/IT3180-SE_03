@@ -22,6 +22,15 @@ pub struct Fee {
     due_on: UnixTime,
 }
 
+/// Totaly unrelated to the user facing fees, has to have this misleading name as I can't come up
+/// with a better one
+#[derive(Clone, Copy)]
+enum FeeType {
+    Parking,
+    Management,
+    Service
+}
+
 /// Collection status of a fee across its assigned apartments.
 #[derive(Serialize)]
 #[serde(rename_all = "kebab-case")]
@@ -237,20 +246,7 @@ impl Database {
         ";
 
         let mut database = self.connection.lock().await;
-        if !is_scheduled(&database, "parking") {
-            return Ok(());
-        }
-
-        let transaction = database.transaction()?;
-
-        let fee_type_id = add_service_fee_type(
-            &transaction,
-            format!("Phí gửi xe {}", month_message(&transaction)),
-        )?;
-        transaction.execute(QUERY, [fee_type_id])?;
-        update_last_run(&transaction, "parking")?;
-
-        transaction.commit()?;
+        add_fees(&mut database, QUERY, FeeType::Parking)?;
 
         Ok(())
     }
@@ -279,20 +275,7 @@ impl Database {
         ";
 
         let mut database = self.connection.lock().await;
-        if !is_scheduled(&database, "service") {
-            return Ok(());
-        }
-
-        let transaction = database.transaction()?;
-
-        let fee_type_id = add_service_fee_type(
-            &transaction,
-            format!("Phí dịch vụ {}", month_message(&transaction)),
-        )?;
-        transaction.execute(QUERY, [fee_type_id])?;
-        update_last_run(&transaction, "service")?;
-
-        transaction.commit()?;
+        add_fees(&mut database, QUERY, FeeType::Service)?;
 
         Ok(())
     }
@@ -322,32 +305,56 @@ impl Database {
         ";
 
         let mut database = self.connection.lock().await;
-        if !is_scheduled(&database, "management") {
-            return Ok(());
-        }
-
-        let transaction = database.transaction()?;
-
-        let fee_type_id = add_service_fee_type(
-            &transaction,
-            format!("Phí quản lý {}", month_message(&transaction)),
-        )?;
-        transaction.execute(QUERY, [fee_type_id])?;
-        update_last_run(&transaction, "management")?;
-
-        transaction.commit()?;
+        add_fees(&mut database, QUERY, FeeType::Management)?;
 
         Ok(())
     }
 }
 
-fn is_scheduled(database: &Connection, job_name: &str) -> bool {
+impl FeeType {
+    fn name(&self) -> &str {
+        match self {
+            Self::Parking => "parking",
+            Self::Management => "management",
+            Self::Service => "service"
+        }
+    }
+
+    fn full_name(&self) -> &str {
+        match self {
+            Self::Parking => "Phí gửi xe",
+            Self::Management => "Phí quản lý",
+            Self::Service => "Phí dịch vụ"
+        }
+    }
+}
+
+fn add_fees(database: &mut Connection, query: &str, fee_type: FeeType) -> Result<()> {
+    if !is_scheduled(database, fee_type) {
+        return Ok(());
+    }
+
+    let transaction = database.transaction()?;
+
+    let fee_type_id = add_service_fee_type(
+        &transaction,
+        format!("{} {}", fee_type.full_name(), month_message(&transaction)),
+    )?;
+    transaction.execute(query, [fee_type_id])?;
+    update_last_run(&transaction, fee_type)?;
+
+    transaction.commit()?;
+
+    Ok(())
+}
+
+fn is_scheduled(database: &Connection, fee_type: FeeType) -> bool {
     const FEE_CALCULATION_DAY: u8 = 15;
 
     if day_of_the_month(database) != FEE_CALCULATION_DAY {
         return false;
     }
-    if last_ran_job(database, job_name).unwrap_or_default() < SECONDS_IN_A_DAY {
+    if last_ran_job(database, fee_type.name()).unwrap_or_default() < SECONDS_IN_A_DAY {
         return false;
     }
 
@@ -436,8 +443,8 @@ fn last_ran_job(database: &Connection, job_name: &str) -> Result<i64> {
         .map_err(DatabaseError::from)
 }
 
-fn update_last_run(database: &Connection, job_name: &str) -> Result<()> {
+fn update_last_run(database: &Connection, fee_type: FeeType) -> Result<()> {
     const QUERY: &str = "update FeeStates set last_ran = unixepoch() where name = ?";
-    database.execute(QUERY, [job_name])?;
+    database.execute(QUERY, [fee_type.name()])?;
     Ok(())
 }
