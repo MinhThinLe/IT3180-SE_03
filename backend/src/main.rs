@@ -34,8 +34,8 @@ async fn main() {
     }
 
     let database_handle = database.clone();
-    tokio::task::spawn(async move {
-        background_jobs::calculate_parking_fees(database_handle).await;
+    tokio::spawn(async move {
+        background_jobs::spawn_background_jobs(&database_handle).await;
     });
 
     let server = Server::new(config.server_config.clone(), database);

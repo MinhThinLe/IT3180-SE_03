@@ -85,5 +85,3 @@ CREATE TABLE IF NOT EXISTS FeeStates (
     name TEXT UNIQUE NOT NULL,
     last_ran INTEGER NOT NULL DEFAULT (unixepoch())
 );
-
-INSERT OR IGNORE INTO FeeStates (name) values ('parking');
