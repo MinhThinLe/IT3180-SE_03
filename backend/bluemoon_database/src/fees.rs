@@ -28,7 +28,7 @@ pub struct Fee {
 enum FeeType {
     Parking,
     Management,
-    Service
+    Service,
 }
 
 /// Collection status of a fee across its assigned apartments.
@@ -316,7 +316,7 @@ impl FeeType {
         match self {
             Self::Parking => "parking",
             Self::Management => "management",
-            Self::Service => "service"
+            Self::Service => "service",
         }
     }
 
@@ -324,7 +324,7 @@ impl FeeType {
         match self {
             Self::Parking => "Phí gửi xe",
             Self::Management => "Phí quản lý",
-            Self::Service => "Phí dịch vụ"
+            Self::Service => "Phí dịch vụ",
         }
     }
 }
