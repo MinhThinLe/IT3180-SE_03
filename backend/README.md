@@ -58,3 +58,13 @@ Sau khi đã có tệp cấu hình, cung cấp nó cho máy chủ bằng cách v
 ```sh
 cargo run -- --config-file (tệp vừa tạo)
 ```
+
+## Tạo cơ sở dữ liệu
+
+Dự án **có** tự động tạo cơ sở dữ liệu nếu như không phát hiện tệp này ở đường dẫn đã định. Tuy nhiên, do các thông tin như loại căn hộ và các căn hộ không thay đổi trong suốt quá trình vận hành của sản phẩm, các API để tạo các dữ liệu này không được cài đặt. Để thêm dữ liệu căn hộ vào cơ sở dữ liệu, thực hiện câu lệnh sau.
+
+```sh
+sqlite3 database.db3 < apartment-data.sql
+````
+
+với `database.db3` là tệp cơ sở dữ liệu của bạn và `apartment-data` là tệp sql chứa dữ liệu mẫu. Đọc file [này](../tests/test-data.sql) để biết cấu trúc của file này.
