@@ -658,7 +658,6 @@ function renderResidentsTable(residents) {
   return `<div class="table-wrap"><table class="data-table resident-table"><thead><tr><th>Họ tên</th><th>Giới tính</th><th>Ngày sinh</th><th>Ngày vào</th><th>Quan hệ</th><th class="align-right">Thao tác</th></tr></thead><tbody>${residents
     .map((resident) => {
       const id = Number(resident.id)
-      const movedOut = resident['moved-out']
       return `<tr class="clickable-row" data-action="open-resident-detail" data-id="${id}" tabindex="0" aria-label="Xem chi tiết cư dân ${esc(resident.name)}"><td>${esc(resident.name)}</td><td>${esc(genderLabel(resident.gender))}</td><td>${dateLabel(resident['date-of-birth'])}</td><td>${dateLabel(resident['moved-in'])}</td><td>${esc(residentRelationLabel(resident))}</td><td class="align-right"><div class="resident-action-buttons">${state.role === 'admin' ? `<button class="button button-primary button-small" type="button" data-action="create-account-for-resident" data-id="${id}" title="Tạo tài khoản cho cư dân mã ${id}">Tạo tài khoản</button>` : ''}<button class="button button-secondary button-small" type="button" data-action="open-resident-detail" data-id="${id}">Xem ${icon('chevron', 14)}</button></div></td></tr>`
     })
     .join('')}</tbody></table></div>`
