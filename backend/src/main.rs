@@ -33,7 +33,7 @@ async fn main() {
         return;
     }
 
-    background_jobs::spawn_background_jobs(database.clone());
+    background_jobs::spawn_background_jobs(&database);
 
     let server = Server::new(config.server_config.clone(), database);
     server.serve().await;

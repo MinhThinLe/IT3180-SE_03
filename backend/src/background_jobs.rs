@@ -25,7 +25,7 @@ async fn calculate_management_fees(database: Database) {
     }
 }
 
-pub fn spawn_background_jobs(database: Database) {
+pub fn spawn_background_jobs(database: &Database) {
     let database_handle = database.clone();
     tokio::task::spawn(async move {
         calculate_parking_fees(database_handle).await;
