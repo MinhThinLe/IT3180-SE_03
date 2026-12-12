@@ -296,6 +296,49 @@ impl Database {
 
         Ok(())
     }
+
+    /// Calculates management fees (which are set at 7000₫ per m²) for every apartments with
+    /// residents.
+    ///
+    /// # Errors
+    ///
+    /// Will return a `DatabaseError` if any of the underlying SQLite calls fail. Though I'm not
+    /// sure how it could unless you go out of your way to mess with the database.
+    pub async fn calculate_management_fees(&self) -> Result<()> {
+        const QUERY: &str = "
+            insert into Fees (apartment_id, paid, type_id, amount)
+            select
+                Apartments.id as apt_id,
+                false,
+                ?,
+                7000 * area
+            from Apartments
+            join ApartmentTypes on Apartments.type_id = ApartmentTypes.id
+            where (
+                select count(Residents.id) from Residents
+                join Apartments on Apartments.id = Residents.apartment_id
+                where Apartments.id = apt_id
+            ) > 0;
+        ";
+
+        let mut database = self.connection.lock().await;
+        if !is_scheduled(&database, "management") {
+            return Ok(());
+        }
+
+        let transaction = database.transaction()?;
+
+        let fee_type_id = add_service_fee_type(
+            &transaction,
+            format!("Phí quản lý {}", month_message(&transaction)),
+        )?;
+        transaction.execute(QUERY, [fee_type_id])?;
+        update_last_run(&transaction, "management")?;
+
+        transaction.commit()?;
+
+        Ok(())
+    }
 }
 
 fn is_scheduled(database: &Connection, job_name: &str) -> bool {

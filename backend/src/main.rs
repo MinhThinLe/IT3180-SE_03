@@ -33,7 +33,10 @@ async fn main() {
         return;
     }
 
-    background_jobs::spawn_background_jobs(&database);
+    let database_handle = database.clone();
+    tokio::spawn(async move {
+        background_jobs::spawn_background_jobs(&database_handle).await;
+    });
 
     let server = Server::new(config.server_config.clone(), database);
     server.serve().await;

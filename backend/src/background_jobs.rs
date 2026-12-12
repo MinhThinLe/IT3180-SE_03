@@ -3,38 +3,21 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use bluemoon_database::Database;
 use log::error;
 
-async fn calculate_parking_fees(database: Database) {
+pub async fn spawn_background_jobs(database: &Database) {
     loop {
-        if let Err(err) = database.calculate_parking_fees().await {
-            error!("{err:?} while calculating monthly parking fees");
+        if let Err(e) = database.calculate_parking_fees().await {
+            error!("{e:?} while calculating monthly parking fees");
+        }
+        if let Err(e) = database.calculate_service_fees().await {
+            error!("{e:?} while calculating monthly service fees");
+        }
+        if let Err(e) = database.calculate_management_fees().await {
+            error!("{e:?} while calculating monthly management fees");
         }
 
         let to_next_day = time_to_next_day();
         tokio::time::sleep(to_next_day).await;
     }
-}
-
-async fn calculate_management_fees(database: Database) {
-    loop {
-        if let Err(err) = database.calculate_service_fees().await {
-            error!("{err:?} while calculating monthly service fees");
-        }
-
-        let to_next_day = time_to_next_day();
-        tokio::time::sleep(to_next_day).await;
-    }
-}
-
-pub fn spawn_background_jobs(database: &Database) {
-    let database_handle = database.clone();
-    tokio::task::spawn(async move {
-        calculate_parking_fees(database_handle).await;
-    });
-
-    let database_handle = database.clone();
-    tokio::task::spawn(async move {
-        calculate_management_fees(database_handle).await;
-    });
 }
 
 fn time_to_next_day() -> Duration {
