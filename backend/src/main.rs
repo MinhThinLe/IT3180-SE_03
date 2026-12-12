@@ -2,6 +2,7 @@
 #![allow(clippy::cast_possible_truncation)]
 
 mod apartments;
+mod background_jobs;
 mod config;
 mod fees;
 mod logger;
@@ -31,6 +32,11 @@ async fn main() {
         error!("{message:?}");
         return;
     }
+
+    let database_handle = database.clone();
+    tokio::spawn(async move {
+        background_jobs::spawn_background_jobs(&database_handle).await;
+    });
 
     let server = Server::new(config.server_config.clone(), database);
     server.serve().await;
