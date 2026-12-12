@@ -255,6 +255,12 @@ impl Database {
         Ok(())
     }
 
+    /// Calculates the service fees of every apartments, skips apartments that do not have any
+    /// residents associated with it.
+    ///
+    /// # Errors
+    ///
+    /// Will retun a `DatabaseError` if any of the underlying SQLite calls fail
     pub async fn calculate_service_fees(&self) -> Result<()> {
         const QUERY: &str = "
             insert into Fees (apartment_id, paid, type_id, amount)
@@ -295,10 +301,10 @@ impl Database {
 fn is_scheduled(database: &Connection, job_name: &str) -> bool {
     const FEE_CALCULATION_DAY: u8 = 15;
 
-    if day_of_the_month(&database) != FEE_CALCULATION_DAY {
+    if day_of_the_month(database) != FEE_CALCULATION_DAY {
         return false;
     }
-    if last_ran_job(&database, job_name).unwrap_or_default() < SECONDS_IN_A_DAY {
+    if last_ran_job(database, job_name).unwrap_or_default() < SECONDS_IN_A_DAY {
         return false;
     }
 
