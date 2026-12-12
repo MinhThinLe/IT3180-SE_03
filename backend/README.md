@@ -10,16 +10,14 @@ Linter: [Clippy](https://rustup.rs)
 
 ## Hướng dẫn chạy
 
-Bước 0: Cài đặt Rust toolchain tại [rustup](https://rustup.rs/)
-Bước 0.5: Cài đặt SQLite (nếu bạn không dùng Windows)
-Bước 1: `cargo run` (sẽ lỗi do không có tệp cấu hình, đọc tiếp để biết cách tạo nó)
-Bước 2: Lợi nhuận
+- Bước 0: Cài đặt Rust toolchain tại [rustup](https://rustup.rs/)
+- Bước 0.5: Cài đặt SQLite (nếu bạn không dùng Windows)
+- Bước 1: `cargo run` (sẽ lỗi do không có tệp cấu hình, đọc tiếp để biết cách tạo nó)
+- Bước 2: Lợi nhuận
 
 ## Hướng dẫn cấu hình 
 
-Bước 0: Tạo 1 file bất kỳ có (hoặc không có, chỉ giúp cho editor của bạn có thể tô màu cú pháp) đuôi .toml có cấu trúc sau.
-
-Từ thư mục gốc của dự án, tạo file `backend/config.local.toml` với nội dung sau. Thay giá trị trong dấu `<...>` bằng mã băm của mật khẩu bạn chọn theo [hướng dẫn tạo tài khoản](docs/authentication-guide.md):
+Tạo 1 file bất kỳ có (hoặc không có, chỉ giúp cho editor của bạn có thể tô màu cú pháp) đuôi .toml có cấu trúc sau.
 
 ```toml
 [server]
@@ -58,3 +56,13 @@ Sau khi đã có tệp cấu hình, cung cấp nó cho máy chủ bằng cách v
 ```sh
 cargo run -- --config-file (tệp vừa tạo)
 ```
+
+## Tạo cơ sở dữ liệu
+
+Dự án **có** tự động tạo cơ sở dữ liệu nếu như không phát hiện tệp này ở đường dẫn đã định. Tuy nhiên, do các thông tin như loại căn hộ và các căn hộ không thay đổi trong suốt quá trình vận hành của sản phẩm, các API để tạo các dữ liệu này không được cài đặt. Để thêm dữ liệu căn hộ vào cơ sở dữ liệu, thực hiện câu lệnh sau.
+
+```sh
+sqlite3 database.db3 < apartment-data.sql
+````
+
+với `database.db3` là tệp cơ sở dữ liệu của bạn và `apartment-data` là tệp sql chứa dữ liệu mẫu. Đọc file [này](../tests/test-data.sql) để biết cấu trúc của file này.
