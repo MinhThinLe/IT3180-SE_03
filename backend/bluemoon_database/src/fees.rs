@@ -8,7 +8,6 @@ use crate::apartments::get_all_apartment_ids;
 use crate::database::UnixTime;
 use crate::{ApartmentId, Database, DatabaseError, Result};
 
-const PARKING_FEE_DUE_DAY: u8 = 15;
 const SECONDS_IN_A_DAY: i64 = 86400;
 
 pub type FeeTypeId = i32;
@@ -223,7 +222,7 @@ impl Database {
     /// Will return a `DatabaseError` if any of the underlying SQLite calls fail
     pub async fn calculate_parking_fees(&self) -> Result<()> {
         const QUERY: &str = "
-            insert into fees (apartment_id, paid, type_id, amount)
+            insert into Fees (apartment_id, paid, type_id, amount)
             select * from (
                 select
                     Apartments.id,
@@ -238,18 +237,16 @@ impl Database {
         ";
 
         let mut database = self.connection.lock().await;
-        let today = day_of_the_month(&database);
-        if today != PARKING_FEE_DUE_DAY {
-            return Ok(());
-        }
-
-        if last_ran_job(&database, "parking")? < SECONDS_IN_A_DAY {
+        if !is_scheduled(&database, "parking") {
             return Ok(());
         }
 
         let transaction = database.transaction()?;
 
-        let fee_type_id = add_parking_fee_type(&transaction)?;
+        let fee_type_id = add_service_fee_type(
+            &transaction,
+            format!("Phí gửi xe {}", month_message(&transaction)),
+        )?;
         transaction.execute(QUERY, [fee_type_id])?;
         update_last_run(&transaction, "parking")?;
 
@@ -257,6 +254,55 @@ impl Database {
 
         Ok(())
     }
+
+    pub async fn calculate_service_fees(&self) -> Result<()> {
+        const QUERY: &str = "
+            insert into Fees (apartment_id, paid, type_id, amount)
+            select
+                Apartments.id as apt_id,
+                false,
+                ?,
+                service_rate * area
+            from Apartments
+            join ApartmentTypes on Apartments.type_id = ApartmentTypes.id
+            where (
+                select count(Residents.id) from Residents
+                join Apartments on Apartments.id = Residents.apartment_id
+                where Apartments.id = apt_id
+            ) > 0;
+        ";
+
+        let mut database = self.connection.lock().await;
+        if !is_scheduled(&database, "service") {
+            return Ok(());
+        }
+
+        let transaction = database.transaction()?;
+
+        let fee_type_id = add_service_fee_type(
+            &transaction,
+            format!("Phí dịch vụ {}", month_message(&transaction)),
+        )?;
+        transaction.execute(QUERY, [fee_type_id])?;
+        update_last_run(&transaction, "service")?;
+
+        transaction.commit()?;
+
+        Ok(())
+    }
+}
+
+fn is_scheduled(database: &Connection, job_name: &str) -> bool {
+    const FEE_CALCULATION_DAY: u8 = 15;
+
+    if day_of_the_month(&database) != FEE_CALCULATION_DAY {
+        return false;
+    }
+    if last_ran_job(&database, job_name).unwrap_or_default() < SECONDS_IN_A_DAY {
+        return false;
+    }
+
+    true
 }
 
 fn get_payment_status(
@@ -299,15 +345,14 @@ fn deduplicate(input: &[i32]) -> Vec<i32> {
         .collect()
 }
 
-fn add_parking_fee_type(database: &Connection) -> Result<FeeTypeId> {
-    let current_month = month_of_the_year(database);
+fn add_service_fee_type(database: &Connection, message: String) -> Result<FeeTypeId> {
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .expect("Bro's running this before the UNIX epoch")
         .as_secs()
         .cast_signed();
     let request = FeeAdditionRequest {
-        name: format!("Phí gửi xe tháng {current_month}"),
+        name: message,
         due_on: now + SECONDS_IN_A_DAY * 30,
         optional: false,
         amount: 0,
@@ -327,14 +372,11 @@ fn day_of_the_month(database: &Connection) -> u8 {
         .expect("Invalid integer supplied, this is SQLite's fault, not mine")
 }
 
-fn month_of_the_year(database: &Connection) -> u8 {
-    const QUERY: &str = "select strftime('%m', date('now'));";
-    let string: String = database
+fn month_message(database: &Connection) -> String {
+    const QUERY: &str = "select strftime('tháng %m/%G', date('now'))";
+    database
         .query_one(QUERY, (), |row| row.get(0))
-        .expect("Fahhh");
-    string
-        .parse()
-        .expect("Invalid integer supplied, this is SQLite's fault, not mine")
+        .expect("Fahhh")
 }
 
 fn last_ran_job(database: &Connection, job_name: &str) -> Result<i64> {

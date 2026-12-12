@@ -14,9 +14,26 @@ async fn calculate_parking_fees(database: Database) {
     }
 }
 
+async fn calculate_management_fees(database: Database) {
+    loop {
+        if let Err(err) = database.calculate_service_fees().await {
+            error!("{err:?} while calculating monthly service fees");
+        }
+
+        let to_next_day = time_to_next_day();
+        tokio::time::sleep(to_next_day).await;
+    }
+}
+
 pub fn spawn_background_jobs(database: Database) {
+    let database_handle = database.clone();
     tokio::task::spawn(async move {
-        calculate_parking_fees(database).await;
+        calculate_parking_fees(database_handle).await;
+    });
+
+    let database_handle = database.clone();
+    tokio::task::spawn(async move {
+        calculate_management_fees(database_handle).await;
     });
 }
 

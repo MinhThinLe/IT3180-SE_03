@@ -73,10 +73,12 @@ fn create_tables(connection: &Connection) -> Result<(), Error> {
     const INIT_TABLES: &str = include_str!("../sql/init_tables.sql");
     const INIT_ROLES: &str = include_str!("../sql/init_roles.sql");
     const INIT_VEHICLE_TYPES: &str = include_str!("../sql/init_vehicle_types.sql");
+    const INIT_FEE_STATES: &str = include_str!("../sql/init_fee_states.sql");
 
     connection.execute_batch(INIT_TABLES)?;
     connection.execute_batch(INIT_ROLES)?;
     connection.execute_batch(INIT_VEHICLE_TYPES)?;
+    connection.execute_batch(INIT_FEE_STATES)?;
 
     Ok(())
 }
