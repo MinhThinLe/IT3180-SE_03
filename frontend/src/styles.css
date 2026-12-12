@@ -1173,6 +1173,16 @@ select:focus-visible {
 .resident-table {
   min-width: 760px;
 }
+.resident-action-buttons {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.resident-action-buttons .button {
+  white-space: nowrap;
+}
 .clickable-row {
   cursor: pointer;
 }
