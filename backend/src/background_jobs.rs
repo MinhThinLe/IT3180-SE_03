@@ -3,7 +3,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use bluemoon_database::Database;
 use log::error;
 
-pub async fn calculate_parking_fees(database: Database) {
+async fn calculate_parking_fees(database: Database) {
     loop {
         if let Err(err) = database.calculate_parking_fees().await {
             error!("{err:?} while calculating monthly parking fees");
@@ -12,6 +12,12 @@ pub async fn calculate_parking_fees(database: Database) {
         let to_next_day = time_to_next_day();
         tokio::time::sleep(to_next_day).await;
     }
+}
+
+pub fn spawn_background_jobs(database: Database) {
+    tokio::task::spawn(async move {
+        calculate_parking_fees(database).await;
+    });
 }
 
 fn time_to_next_day() -> Duration {
