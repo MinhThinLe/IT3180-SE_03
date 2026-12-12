@@ -10,16 +10,14 @@ Linter: [Clippy](https://rustup.rs)
 
 ## Hướng dẫn chạy
 
-Bước 0: Cài đặt Rust toolchain tại [rustup](https://rustup.rs/)
-Bước 0.5: Cài đặt SQLite (nếu bạn không dùng Windows)
-Bước 1: `cargo run` (sẽ lỗi do không có tệp cấu hình, đọc tiếp để biết cách tạo nó)
-Bước 2: Lợi nhuận
+- Bước 0: Cài đặt Rust toolchain tại [rustup](https://rustup.rs/)
+- Bước 0.5: Cài đặt SQLite (nếu bạn không dùng Windows)
+- Bước 1: `cargo run` (sẽ lỗi do không có tệp cấu hình, đọc tiếp để biết cách tạo nó)
+- Bước 2: Lợi nhuận
 
 ## Hướng dẫn cấu hình 
 
-Bước 0: Tạo 1 file bất kỳ có (hoặc không có, chỉ giúp cho editor của bạn có thể tô màu cú pháp) đuôi .toml có cấu trúc sau.
-
-Từ thư mục gốc của dự án, tạo file `backend/config.local.toml` với nội dung sau. Thay giá trị trong dấu `<...>` bằng mã băm của mật khẩu bạn chọn theo [hướng dẫn tạo tài khoản](docs/authentication-guide.md):
+Tạo 1 file bất kỳ có (hoặc không có, chỉ giúp cho editor của bạn có thể tô màu cú pháp) đuôi .toml có cấu trúc sau.
 
 ```toml
 [server]
