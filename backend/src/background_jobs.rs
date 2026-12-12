@@ -33,10 +33,3 @@ fn time_to_next_day() -> Duration {
     let seconds_left = SECONDS_IN_A_DAY - seconds_passed;
     Duration::from_secs(seconds_left)
 }
-
-#[test]
-fn time_to_next_day_test() {
-    let until_tomorrow = time_to_next_day();
-    dbg!(until_tomorrow);
-    todo!()
-}
