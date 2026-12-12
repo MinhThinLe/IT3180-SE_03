@@ -1,11 +1,15 @@
 use std::collections::HashSet;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use rusqlite::{Connection, params};
 use serde::{Deserialize, Serialize};
 
 use crate::apartments::get_all_apartment_ids;
 use crate::database::UnixTime;
-use crate::{ApartmentId, Database, DatabaseError};
+use crate::{ApartmentId, Database, DatabaseError, Result};
+
+const PARKING_FEE_DUE_DAY: u8 = 15;
+const SECONDS_IN_A_DAY: i64 = 86400;
 
 pub type FeeTypeId = i32;
 
@@ -60,7 +64,7 @@ impl Database {
     /// # Errors
     ///
     /// Returns an error if any underlying SQLite call fails.
-    pub async fn get_fee_status(&self) -> Result<Vec<FeeStatus>, DatabaseError> {
+    pub async fn get_fee_status(&self) -> Result<Vec<FeeStatus>> {
         const QUERY: &str = "
             select
                 id,
@@ -96,7 +100,7 @@ impl Database {
     /// # Panics
     ///
     /// Will cause a panic if all writes succeed but committing them fail
-    pub async fn add_fee(&self, request: FeeAdditionRequest) -> Result<(), DatabaseError> {
+    pub async fn add_fee(&self, request: FeeAdditionRequest) -> Result<()> {
         const QUERY: &str = "insert into Fees
             (amount, paid , type_id, apartment_id) values
             (?     , false, ?      , ?           );";
@@ -134,7 +138,7 @@ impl Database {
     /// # Errors
     ///
     /// Will return an error if any of the underlying SQLite calls fail
-    pub async fn delete_fees(&self, to_delete: FeeDeletionRequest) -> Result<(), DatabaseError> {
+    pub async fn delete_fees(&self, to_delete: FeeDeletionRequest) -> Result<()> {
         const DELETE_FEES: &str = "delete from Fees where type_id = (?);";
         const DELETE_FEE_TYPE: &str = "delete from FeeTypes where name = ?";
 
@@ -158,7 +162,7 @@ impl Database {
     /// # Panics
     ///
     /// Will panic if all writes succeeded but committing them fail
-    pub async fn modify_fee(&self, request: FeeModificationRequest) -> Result<(), DatabaseError> {
+    pub async fn modify_fee(&self, request: FeeModificationRequest) -> Result<()> {
         const MODIFY_STATUS: &str =
             "update Fees set paid = ? where type_id = ? and apartment_id = ?";
 
@@ -181,10 +185,7 @@ impl Database {
     /// # Errors
     ///
     /// Will return an error if any underlying calls to sqlite fails
-    pub async fn get_apartment_fees(
-        &self,
-        apartment_id: ApartmentId,
-    ) -> Result<Vec<Fee>, DatabaseError> {
+    pub async fn get_apartment_fees(&self, apartment_id: ApartmentId) -> Result<Vec<Fee>> {
         const QUERY: &str = "
             select
                 amount,
@@ -214,6 +215,48 @@ impl Database {
             .map(|item| item.map_err(DatabaseError::from))
             .collect()
     }
+
+    /// Calculates the parking fee of an apartment based on the number of vehicles they have
+    ///
+    /// # Errors
+    ///
+    /// Will return a `DatabaseError` if any of the underlying SQLite calls fail
+    pub async fn calculate_parking_fees(&self) -> Result<()> {
+        const QUERY: &str = "
+            insert into fees (apartment_id, paid, type_id, amount)
+            select * from (
+                select
+                    Apartments.id,
+                    false,
+                    ?,
+                    sum(parking_fee) as amount
+                from
+                    Apartments
+                    join Vehicles on Vehicles.apartment_id = Apartments.id
+                    join VehicleTypes on Vehicles.type_id = VehicleTypes.id
+            ) where amount not null;
+        ";
+
+        let mut database = self.connection.lock().await;
+        let today = day_of_the_month(&database);
+        if today != PARKING_FEE_DUE_DAY {
+            return Ok(());
+        }
+
+        if last_ran_job(&database, "parking")? < SECONDS_IN_A_DAY {
+            return Ok(());
+        }
+
+        let transaction = database.transaction()?;
+
+        let fee_type_id = add_parking_fee_type(&transaction)?;
+        transaction.execute(QUERY, [fee_type_id])?;
+        update_last_run(&transaction, "parking")?;
+
+        transaction.commit()?;
+
+        Ok(())
+    }
 }
 
 fn get_payment_status(
@@ -232,10 +275,7 @@ fn get_payment_status(
         .collect()
 }
 
-fn add_fee_type(
-    connection: &Connection,
-    fee: &FeeAdditionRequest,
-) -> Result<FeeTypeId, DatabaseError> {
+fn add_fee_type(connection: &Connection, fee: &FeeAdditionRequest) -> Result<FeeTypeId> {
     const INSERT_QUERY: &str = "
         insert into FeeTypes
         (name, due_on, optional) values
@@ -245,7 +285,7 @@ fn add_fee_type(
     get_fee_type(connection, &fee.name)
 }
 
-fn get_fee_type(connection: &Connection, fee_name: &str) -> Result<FeeTypeId, DatabaseError> {
+fn get_fee_type(connection: &Connection, fee_name: &str) -> Result<FeeTypeId> {
     const QUERY: &str = "select id from FeeTypes where name = ?";
     Ok(connection.query_one(QUERY, [fee_name], |row| row.get(0))?)
 }
@@ -257,4 +297,56 @@ fn deduplicate(input: &[i32]) -> Vec<i32> {
         .collect::<HashSet<i32>>()
         .into_iter()
         .collect()
+}
+
+fn add_parking_fee_type(database: &Connection) -> Result<FeeTypeId> {
+    let current_month = month_of_the_year(database);
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .expect("Bro's running this before the UNIX epoch")
+        .as_secs()
+        .cast_signed();
+    let request = FeeAdditionRequest {
+        name: format!("Phí gửi xe tháng {current_month}"),
+        due_on: now + SECONDS_IN_A_DAY * 30,
+        optional: false,
+        amount: 0,
+        for_apartments: None,
+    };
+    add_fee_type(database, &request)
+}
+
+// SQLite is the best datetime library (citations needed)
+fn day_of_the_month(database: &Connection) -> u8 {
+    const QUERY: &str = "select strftime('%e', date('now'));";
+    let string: String = database
+        .query_one(QUERY, (), |row| row.get(0))
+        .expect("Fahhh");
+    string
+        .parse()
+        .expect("Invalid integer supplied, this is SQLite's fault, not mine")
+}
+
+fn month_of_the_year(database: &Connection) -> u8 {
+    const QUERY: &str = "select strftime('%m', date('now'));";
+    let string: String = database
+        .query_one(QUERY, (), |row| row.get(0))
+        .expect("Fahhh");
+    string
+        .parse()
+        .expect("Invalid integer supplied, this is SQLite's fault, not mine")
+}
+
+fn last_ran_job(database: &Connection, job_name: &str) -> Result<i64> {
+    const QUERY: &str = "select (unixepoch() - last_ran) from FeeStates where name = ?";
+
+    database
+        .query_one(QUERY, [job_name], |row| row.get(0))
+        .map_err(DatabaseError::from)
+}
+
+fn update_last_run(database: &Connection, job_name: &str) -> Result<()> {
+    const QUERY: &str = "update FeeStates set last_ran = unixepoch() where name = ?";
+    database.execute(QUERY, [job_name])?;
+    Ok(())
 }

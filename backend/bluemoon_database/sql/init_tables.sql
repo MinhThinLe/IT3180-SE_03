@@ -45,9 +45,10 @@ CREATE TABLE IF NOT EXISTS ApartmentTypes (
 CREATE TABLE IF NOT EXISTS Fees (
     id INTEGER PRIMARY KEY,
     amount INTEGER NOT NULL CHECK (amount > 0),
-    paid BOOLEAN NOT NULL,
+    paid BOOLEAN NOT NULL DEFAULT false,
     type_id INTEGER NOT NULL,
     apartment_id INTEGER NOT NULL,
+    UNIQUE (type_id, apartment_id),
     FOREIGN KEY (apartment_id) REFERENCES Apartments(id),
     FOREIGN KEY (type_id) REFERENCES FeeTypes(id)
 );
@@ -79,3 +80,10 @@ CREATE TABLE IF NOT EXISTS Vehicles (
     FOREIGN KEY (apartment_id) REFERENCES Apartments(id),
     FOREIGN KEY (type_id) REFERENCES VehicleTypes(id)
 );
+
+CREATE TABLE IF NOT EXISTS FeeStates (
+    name TEXT UNIQUE NOT NULL,
+    last_ran INTEGER NOT NULL DEFAULT (unixepoch())
+);
+
+INSERT OR IGNORE INTO FeeStates (name) values ('parking');
