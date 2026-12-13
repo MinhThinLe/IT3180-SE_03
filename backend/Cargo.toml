@@ -1,7 +1,8 @@
 [workspace]
 resolver = "3"
 members = [
-    "bluemoon_authentication", "bluemoon_credential",
+    "bluemoon_authentication",
+    "bluemoon_credential",
     "bluemoon_database",
 ]
 
@@ -24,7 +25,7 @@ tokio = {
 }
 warp = {
     version = "0.4",
-    features = [ "server" ],
+    features = [ "server", "multipart" ],
 }
 toml = {
     version = "1.1",
@@ -32,6 +33,11 @@ toml = {
     features = [ "parse", "serde" ]
 }
 
+futures-util = {
+    version = "0.3",
+    default-features = false,
+}
+bytes = "1.12"
 log = "0.4.35"
 http = "1.5.0"
 serde_json = "1.0.154"
