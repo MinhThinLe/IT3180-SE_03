@@ -190,6 +190,17 @@ Bất cứ dòng nào không đúng cú pháp này sẽ được tự động lo
 
 **Lưu ý 2**: Thông điệp lỗi hiện tại của phương pháp này là khá tệ (chỉ từ chối yêu cầu mà không chỉ ra nó nằm ở đâu). Trường hợp cần cải thiện lỗi này, hãy mở một issue.
 
+## Thất bại
+
+| Lý do thất bại                    | Phản hồi |
+| --------------------------------- | -------- |
+| `name` đã tồn tại                 | HTTP 400 |
+| `content` chứa CCCD không tồn tại | HTTP 400 |
+
+## Thân phản hồi
+
+Không sử dụng
+
 # Liệt kê căn hộ
 
 ## Yêu cầu
