@@ -22,6 +22,7 @@ Với mọi yêu cầu, nếu như mức xác thực không thỏa mãn (ví d�
 | ✅         | [`/api/fee/delete`](#Xóa-khoản-thu)                                            | DELETE       | Xóa một khoản thu                 | `Admin`              |
 | ✅         | [`/api/fee/edit`](#Sửa-khoản-thu)                                              | POST         | Sửa một khoản thu                 | `Accountant`         |
 | ✅         | [`/api/fee/status`](#Theo-dõi-tình-trạng-thu-phí)                              | GET          | Theo dõi tình trạng thu phí       | `Admin`/`Accountant` |
+| ✅         | [`/api/fee/bulk`](#Thêm-nhiều-khoản-thu)                                       | POST         | Thêm nhiều khoản thu              | `Admin`              |
 | ✅         | [`/api/apartments/{floor}`](#Liệt-kê-căn-hộ)                                   | GET          | Liệt kê các căn hộ ở một tầng     | `Admin`/`Accountant` |
 | ✅         | [`/api/apartment/{apartment-id}/fee`](#Liệt-kê-các-khoản-phí-của-căn-hộ)       | GET          | Lấy các khoản phí của một căn hộ  | `Admin`/`Accountant` |
 | ✅         | [`/api/apartment/{apartment-id}/info`](#Liệt-kê-thông-tin-chi-tiết-một-căn-hộ) | GET          | Liệt kê chi tiết một căn hộ       | `Admin`/`Resident`   |
@@ -164,6 +165,41 @@ FeeStatus {
 | `fees` | \[`FeeStatus`\] |
 
 **Lưu ý**: Sắp xếp giảm dần theo thời gian tạo.
+
+# Thêm nhiều khoản thu
+
+## Yêu cầu
+
+| Trường       | Thông tin       |
+| ------------ | --------------- |
+| Mức xác thực | `Admin`         |
+| Phương thức  | `POST`          |
+| Endpoint     | `/api/fee/bulk` |
+
+## Thân yêu cầu
+
+[Biểu mẫu](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/form) với:
+- name: Tên của khoản thu (không được trùng)
+- content: File csv đính kèm, với cấu trúc sau
+
+<số CCCD của cư dân căn hộ>/<số tiền họ phải nộp>
+
+Bất cứ dòng nào không đúng cú pháp này sẽ được tự động loại bỏ.
+
+**Lưu ý**: Thao tác thêm vào cơ sở dữ liệu là bất khả chia nên nếu tồn tại dù chỉ 1 dòng chứa CCCD không tồn tại trong CSDL, toàn bộ yêu cầu sẽ bị hủy bỏ.
+
+**Lưu ý 2**: Thông điệp lỗi hiện tại của phương pháp này là khá tệ (chỉ từ chối yêu cầu mà không chỉ ra nó nằm ở đâu). Trường hợp cần cải thiện lỗi này, hãy mở một issue.
+
+## Thất bại
+
+| Lý do thất bại                    | Phản hồi |
+| --------------------------------- | -------- |
+| `name` đã tồn tại                 | HTTP 400 |
+| `content` chứa CCCD không tồn tại | HTTP 400 |
+
+## Thân phản hồi
+
+Không sử dụng
 
 # Liệt kê căn hộ
 

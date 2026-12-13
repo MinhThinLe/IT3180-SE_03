@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS Roles (
 
 CREATE TABLE IF NOT EXISTS Residents (
     id INTEGER PRIMARY KEY,
-    citizen_id TEXT,
+    citizen_id TEXT UNIQUE,
     name TEXT NOT NULL,
     gender INTEGER NOT NULL check(gender in (0, 1)),
     date_of_birth INTEGER NOT NULL,

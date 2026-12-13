@@ -66,6 +66,42 @@ pub struct FeeModificationRequest {
     paid: bool,
 }
 
+pub struct BulkFeeAdditionRequest {
+    fee_name: Box<str>,
+    records: Vec<FeeRecord>,
+}
+
+struct FeeRecord {
+    citizen_id: Box<str>,
+    amount: i64,
+}
+
+impl BulkFeeAdditionRequest {
+    #[must_use]
+    pub fn new(name: impl Into<Box<str>>) -> Self {
+        Self {
+            fee_name: name.into(),
+            records: Vec::new(),
+        }
+    }
+
+    #[must_use]
+    pub fn with_csv_data(self, data: &str) -> Self {
+        Self {
+            records: data
+                .lines()
+                .filter_map(|line| line.split_once(','))
+                .filter_map(|(key, value)| Some((key, value.trim().parse().ok()?)))
+                .map(|(key, value)| FeeRecord {
+                    citizen_id: key.into(),
+                    amount: value,
+                })
+                .collect(),
+            ..self
+        }
+    }
+}
+
 impl Database {
     /// Lists fee collection status, newest first.
     ///
@@ -306,6 +342,39 @@ impl Database {
 
         let mut database = self.connection.lock().await;
         add_fees(&mut database, QUERY, FeeType::Management)?;
+
+        Ok(())
+    }
+
+    /// Performs a bulk insert on the Fees table. Will create a record in the `FeeTypes` table with
+    /// its name column set to `request.name` in the process
+    ///
+    /// # Errors
+    ///
+    /// Will return a `DatabaseError::ConstraintViolation` if the request contains a `citizen_id`
+    /// that doesn't exist in the database or if `request.name` already exists in the database.
+    ///
+    /// There could be other cases of failure too, in which case, other variants of `DatabaseError`
+    /// will be returned
+    pub async fn bulk_insert_fees(&self, request: BulkFeeAdditionRequest) -> Result<()> {
+        const QUERY: &str = "
+            insert into fees
+            (amount, paid , type_id, apartment_id                                             ) values
+            (?     , false, ?      , (select apartment_id from residents where citizen_id = ?))
+        ";
+
+        let mut database = self.connection.lock().await;
+        let transaction = database.transaction()?;
+
+        let fee_type_id = add_service_fee_type(&transaction, request.fee_name.into())?;
+        for record in request.records {
+            dbg!(transaction.execute(
+                QUERY,
+                params![record.amount, fee_type_id, record.citizen_id],
+            ))?;
+        }
+
+        transaction.commit()?;
 
         Ok(())
     }
