@@ -17,6 +17,16 @@ const state = {
   selectedApartmentId: null,
   apartmentFees: [],
   apartmentFeesError: '',
+  vehicles: [],
+  vehiclesLoading: false,
+  vehiclesError: '',
+  vehicleRequests: [],
+  vehicleRequestsLoading: false,
+  vehicleRequestsError: '',
+  activeApartmentTab: 'residents',
+  showVehicleForm: false,
+  vehicleFormBusy: false,
+  vehicleFormError: '',
   residentApartment: null,
   residentApartmentError: '',
   residentApartmentLoading: false,
@@ -151,6 +161,7 @@ const ICONS = {
   shield: '<path d="M12 3 19 6v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3Z"/><path d="m9 12 2 2 4-4"/>',
   wallet: '<rect x="3" y="5" width="18" height="15" rx="2"/><path d="M3 8h18M16 14h2"/>',
   home: '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7h-6v7H4a1 1 0 0 1-1-1V10Z"/>',
+  car: '<path d="m5 17-1 0a1 1 0 0 1-1-1v-3l2-5a2 2 0 0 1 1.9-1.3h10.2A2 2 0 0 1 19 8l2 5v3a1 1 0 0 1-1 1h-1"/><path d="M7 17h10M6 13h12M7 17a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3ZM17 17a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z"/>',
   dots: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
   edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/>',
   alert: '<path d="M12 3 2.8 19h18.4L12 3Z"/><path d="M12 9v4M12 16h.01"/>',
@@ -317,6 +328,7 @@ function setPage(page) {
   state.showEditResident = false
   state.editingResidentId = null
   state.residentFormError = ''
+  if (page === 'my-apartment') state.activeApartmentTab = 'residents'
   render()
   if (page === 'overview') loadDashboard()
   if (page === 'fees') {
@@ -398,6 +410,7 @@ function clearLegacySessionCookies() {
     '/api/resident',
     '/api/fee',
     '/api/vehicle',
+    '/api/vehicles',
   ]
   for (const path of legacyPaths) {
     document.cookie = `Session-Token=; Max-Age=0; Path=${path}`
@@ -433,6 +446,11 @@ async function handleLogin(event) {
     state.dashboard = { users: [], apartments: [], loaded: false, partialErrors: 0 }
     state.apartmentResidents = []
     state.householdResidents = []
+    state.apartmentFees = []
+    state.vehicles = []
+    state.vehicleRequests = []
+    state.activeApartmentTab = 'residents'
+    state.showVehicleForm = false
     state.residentApartment = null
     state.residentApartmentError = ''
     state.selectedApartmentId = null
@@ -491,6 +509,7 @@ function renderShell() {
       </div>
       ${state.showCreateResident ? renderResidentFormModal() : ''}
       ${state.showEditResident ? renderResidentFormModal({ editing: true }) : ''}
+      ${state.showVehicleForm ? renderVehicleFormModal() : ''}
       ${state.selectedResident ? renderResidentDetailModal() : ''}
       ${state.feeStatusDetail ? renderFeeStatusModal() : ''}
       ${state.toast ? `<div class="toast toast-${state.toast.kind}" role="status">${icon(state.toast.kind === 'error' ? 'alert' : 'check', 18)}<span>${esc(state.toast.message)}</span><button type="button" data-action="dismiss-toast" aria-label="Đóng">${icon('close', 16)}</button></div>` : ''}
@@ -725,8 +744,7 @@ function renderApartmentsPage(isLedger) {
     <section class="panel apartment-browser"><div class="apartment-browser-head"><div><h2>${isLedger ? 'Chọn căn hộ để xem khoản thu' : 'Danh sách căn hộ'}</h2><p>${isLedger ? (isAccountant ? 'Chọn căn hộ để đối chiếu và cập nhật trạng thái thu.' : 'Chọn căn hộ để xem dữ liệu phục vụ kiểm tra, đối chiếu.') : 'Lọc theo tầng để xem các căn hộ đã được khai báo.'}</p></div><div class="floor-select"><span>Nhập tầng hoặc nhấn +/−</span>${renderFloorStepper(state.selectedFloor)}</div></div>
       ${state.loading && !state.floors.has(Number(state.selectedFloor)) ? loadingBlock('Đang tải danh sách căn hộ…') : floorApartments.length ? `<div class="apartment-grid">${floorApartments.map((item) => `<button type="button" class="apartment-card ${Number(item.id) === Number(state.selectedApartmentId) ? 'selected' : ''}" data-action="select-apartment" data-id="${Number(item.id)}"><span class="apartment-card-icon">${icon('home', 20)}</span><span class="apartment-card-id">${esc(item.id)}</span><span class="apartment-card-meta">${Number(item.area).toLocaleString('vi-VN')} m²</span><span class="apartment-card-type">${esc(item.type || item['type-name'] || item.type_name || 'Căn hộ')}</span></button>`).join('')}</div>` : `<div class="empty-state"><span class="empty-icon">${icon('building', 25)}</span><strong>Không có căn hộ ở tầng ${state.selectedFloor}</strong><p>Hãy chọn tầng khác hoặc kiểm tra dữ liệu trong cơ sở dữ liệu.</p></div>`}
     </section>
-    ${state.selectedApartmentId ? renderApartmentDetail(selected) : `<div class="detail-placeholder"><span class="placeholder-icon">${icon('home', 23)}</span><strong>Chưa chọn căn hộ</strong><p>Chọn một căn hộ ở phía trên để xem thông tin chi tiết và các khoản thu.</p></div>`}
-    ${state.role === 'admin' && state.selectedApartmentId ? renderApartmentResidentsPanel() : ''}`
+    ${state.selectedApartmentId ? renderApartmentDetail(selected, { isLedger }) : `<div class="detail-placeholder"><span class="placeholder-icon">${icon('home', 23)}</span><strong>Chưa chọn căn hộ</strong><p>Chọn một căn hộ ở phía trên để xem thông tin chi tiết, cư dân, khoản thu và phương tiện.</p></div>`}`
 }
 
 function renderMyApartmentPage() {
@@ -736,47 +754,121 @@ function renderMyApartmentPage() {
     return `<div class="alert alert-error">${icon('alert', 18)}<span>${esc(state.residentApartmentError)}</span><button class="text-button" data-action="retry-page">Thử lại</button></div>`
   if (!apartment)
     return '<div class="empty-state"><strong>Chưa có thông tin căn hộ</strong><p>Tài khoản hiện chưa được liên kết với hồ sơ cư dân.</p></div>'
-  const residents = Array.isArray(apartment.residents) ? apartment.residents : []
-  return `<section class="panel apartment-detail"><div class="panel-heading"><div><span class="eyebrow">THÔNG TIN HỘ GIA ĐÌNH</span><h2>Căn hộ ${esc(apartment.id)}</h2><p>Thông tin căn hộ được liên kết với tài khoản cư dân.</p></div><button class="icon-button" type="button" data-action="refresh-resident-apartment" aria-label="Tải lại">${icon('refresh', 18)}</button></div>
+  return `<section class="panel apartment-detail resident-apartment-summary"><div class="panel-heading"><div><span class="eyebrow">THÔNG TIN HỘ GIA ĐÌNH</span><h2>Căn hộ ${esc(apartment.id)}</h2><p>Thông tin căn hộ được liên kết với tài khoản cư dân.</p></div><button class="icon-button" type="button" data-action="refresh-resident-apartment" aria-label="Tải lại">${icon('refresh', 18)}</button></div>
     <div class="metric-grid resident-summary-metrics"><article class="metric-card"><div class="metric-card-top"><span>Diện tích</span><span class="metric-icon metric-blue">${icon('home', 20)}</span></div><strong class="metric-value">${Number(apartment.area || 0).toLocaleString('vi-VN')} m²</strong></article><article class="metric-card"><div class="metric-card-top"><span>Loại căn hộ</span><span class="metric-icon metric-green">${icon('building', 20)}</span></div><strong class="metric-value">${esc(apartment.type || apartment['type-name'] || '—')}</strong></article><article class="metric-card"><div class="metric-card-top"><span>Phí dịch vụ</span><span class="metric-icon metric-amber">${icon('receipt', 20)}</span></div><strong class="metric-value">${money(apartment['service-rate'] ?? apartment.service_rate ?? 0)}</strong></article></div>
-    <div class="panel-heading"><div><h2>Cư dân trong hộ</h2><p>${residents.length} cư dân được ghi nhận trong hồ sơ căn hộ</p></div></div>
-    ${state.householdResidentsError ? `<div class="alert alert-error">${icon('alert', 17)}<span>${esc(state.householdResidentsError)}</span><button class="text-button" data-action="retry-household-residents">Thử lại</button></div>` : ''}
-    ${state.householdResidentsLoading ? loadingBlock('Đang tải hồ sơ cư dân…') : state.householdResidents.length ? renderResidentsTable(state.householdResidents) : '<div class="empty-state compact-empty"><strong>Chưa có hồ sơ cư dân</strong><p>Backend hiện chưa có dữ liệu cư dân cho căn hộ này.</p></div>'}
-  </section>`
+  </section>
+  ${renderApartmentTabs()}`
 }
 
-function renderApartmentDetail(apartment) {
+function renderApartmentDetail(apartment, { isLedger = false } = {}) {
   const roleCanEdit = state.role === 'accountant'
   const title = apartment ? `Căn hộ ${apartment.id}` : `Căn hộ ${state.selectedApartmentId}`
-  return `<section class="panel apartment-detail"><div class="panel-heading"><div><span class="eyebrow">CHI TIẾT CĂN HỘ</span><h2>${esc(title)}</h2><p>${apartment ? `${Number(apartment.area).toLocaleString('vi-VN')} m² · ${esc(apartment.type || apartment['type-name'] || apartment.type_name || 'Căn hộ')}` : 'Thông tin khoản thu của căn hộ đang chọn.'}</p></div><button class="icon-button" type="button" data-action="refresh-apartment" aria-label="Tải lại khoản thu">${icon('refresh', 18)}</button></div>
-    ${
-      state.feesLoading
-        ? loadingBlock('Đang tải khoản thu…')
-        : state.apartmentFeesError
-          ? `<div class="alert alert-error">${icon('alert', 17)}<span>${esc(state.apartmentFeesError)}</span></div>`
-          : state.apartmentFees.length
-            ? `<div class="table-wrap"><table class="data-table fee-data-table"><thead><tr><th>Khoản thu</th><th>Hạn nộp</th><th>Tính chất</th><th class="align-right">Số tiền</th><th>Trạng thái</th>${roleCanEdit ? '<th class="align-right">Thao tác</th>' : ''}</tr></thead><tbody>${state.apartmentFees
-                .map((fee) => {
-                  const isPaid = Boolean(fee.paid)
-                  const key = `${fee.name}-${state.selectedApartmentId}`
-                  return `<tr><td><strong>${esc(fee.name)}</strong><small class="table-subtext">Tạo ngày ${dateLabel(fee['created-at'] || fee.created_at)}</small></td><td>${dateLabel(fee['due-on'] || fee.due_on)}</td><td>${fee.optional ? '<span class="tag tag-neutral">Tự nguyện</span>' : '<span class="tag tag-blue">Bắt buộc</span>'}</td><td class="align-right amount-cell">${money(fee.amount)}</td><td><span class="status-pill ${isPaid ? 'status-paid' : 'status-pending'}"><span></span>${isPaid ? 'Đã thu' : 'Chưa thu'}</span></td>${roleCanEdit ? `<td class="align-right"><button class="button ${isPaid ? 'button-secondary' : 'button-primary'} button-small" data-action="toggle-paid" data-name="${esc(fee.name)}" data-paid="${isPaid ? 'false' : 'true'}" ${state.actionBusy === key ? 'disabled' : ''}>${state.actionBusy === key ? 'Đang lưu…' : isPaid ? 'Hoàn tác' : 'Xác nhận thu'}</button></td>` : ''}</tr>`
-                })
-                .join(
-                  '',
-                )}</tbody></table></div><div class="table-footnote">${roleCanEdit ? 'Thay đổi trạng thái sẽ được lưu trực tiếp vào hệ thống.' : 'Chế độ chỉ xem: dữ liệu không thể chỉnh sửa bằng tài khoản này.'}</div>`
-            : '<div class="empty-state"><span class="empty-icon">' +
-              icon('wallet', 25) +
-              '</span><strong>Chưa có khoản thu</strong><p>Căn hộ này hiện chưa có khoản thu được ghi nhận.</p></div>'
-    }
-  </section>`
+  const summary =
+    state.role === 'admin' || state.role === 'accountant'
+      ? ''
+      : `<section class="panel apartment-detail"><div class="panel-heading"><div><span class="eyebrow">CHI TIẾT CĂN HỘ</span><h2>${esc(title)}</h2><p>${apartment ? `${Number(apartment.area).toLocaleString('vi-VN')} m² · ${esc(apartment.type || apartment['type-name'] || apartment.type_name || 'Căn hộ')}` : 'Thông tin căn hộ đang chọn.'}</p></div><button class="icon-button" type="button" data-action="refresh-apartment" aria-label="Tải lại dữ liệu căn hộ">${icon('refresh', 18)}</button></div></section>`
+  if (isLedger) return `${summary}${renderApartmentFeesPanel({ roleCanEdit })}`
+  return `${summary}${renderApartmentTabs()}`
 }
 
 function renderApartmentResidentsPanel() {
-  return `<section class="panel residents-panel">
-    <div class="panel-heading"><h2>Cư dân trong căn hộ</h2><button class="button button-primary button-small" type="button" data-action="show-create-resident">${icon('plus', 16)} Thêm cư dân</button></div>
-    ${state.apartmentResidentsError ? `<div class="alert alert-error">${icon('alert', 17)}<span>${esc(state.apartmentResidentsError)}</span><button class="text-button" data-action="retry-apartment-residents">Thử lại</button></div>` : ''}
-    ${state.apartmentResidentsLoading ? loadingBlock('Đang tải hồ sơ cư dân…') : state.apartmentResidents.length ? renderResidentsTable(state.apartmentResidents) : `<div class="empty-state compact-empty"><span class="empty-icon">${icon('users', 22)}</span><strong>Chưa có hồ sơ cư dân</strong><p>Căn hộ này chưa được ghi nhận cư dân. Hãy thêm hồ sơ đầu tiên.</p><button class="button button-secondary button-small" type="button" data-action="show-create-resident">${icon('plus', 15)} Thêm cư dân</button></div>`}
+  const isAdmin = state.role === 'admin'
+  const residents = isAdmin ? state.apartmentResidents : state.householdResidents
+  const loading = isAdmin ? state.apartmentResidentsLoading : state.householdResidentsLoading
+  const error = isAdmin ? state.apartmentResidentsError : state.householdResidentsError
+  const retryAction = isAdmin ? 'retry-apartment-residents' : 'retry-household-residents'
+  const residentCount = residents.length
+  return `<section class="apartment-tab-content">
+    <div class="panel-heading"><div><h2>Thành viên trong căn hộ</h2><p>${residentCount} hồ sơ cư dân được ghi nhận</p></div>${isAdmin ? `<button class="button button-primary button-small" type="button" data-action="show-create-resident">${icon('plus', 16)} Thêm cư dân</button>` : ''}</div>
+    ${error ? `<div class="alert alert-error">${icon('alert', 17)}<span>${esc(error)}</span><button class="text-button" data-action="${retryAction}">Thử lại</button></div>` : ''}
+    ${loading ? loadingBlock('Đang tải hồ sơ cư dân…') : residents.length ? renderResidentsTable(residents) : `<div class="empty-state compact-empty"><span class="empty-icon">${icon('users', 22)}</span><strong>Chưa có hồ sơ cư dân</strong><p>${isAdmin ? 'Căn hộ này chưa được ghi nhận cư dân. Hãy thêm hồ sơ đầu tiên.' : 'Chưa có thành viên nào được ghi nhận trong căn hộ này.'}</p>${isAdmin ? `<button class="button button-secondary button-small" type="button" data-action="show-create-resident">${icon('plus', 15)} Thêm cư dân</button>` : ''}</div>`}
   </section>`
+}
+
+function renderApartmentTabs() {
+  const tabs = [
+    { id: 'residents', label: 'Cư dân', icon: 'users' },
+    { id: 'fees', label: 'Khoản thu', icon: 'receipt' },
+    { id: 'vehicles', label: 'Phương tiện', icon: 'car' },
+  ]
+  const activeTab = tabs.some((tab) => tab.id === state.activeApartmentTab)
+    ? state.activeApartmentTab
+    : 'residents'
+  const content =
+    activeTab === 'residents'
+      ? renderApartmentResidentsPanel()
+      : activeTab === 'fees'
+        ? renderApartmentFeesPanel()
+        : renderApartmentVehiclesPanel()
+  return `<section class="panel apartment-workspace">
+    <div class="apartment-tabs" role="tablist" aria-label="Thông tin căn hộ">
+      ${tabs.map((tab) => `<button class="apartment-tab apartment-tab-${tab.id} ${activeTab === tab.id ? 'active' : ''}" type="button" role="tab" id="apartment-tab-${tab.id}" aria-selected="${activeTab === tab.id}" aria-controls="apartment-tab-panel" tabindex="${activeTab === tab.id ? '0' : '-1'}" data-action="select-apartment-tab" data-tab="${tab.id}"><span class="apartment-tab-icon">${icon(tab.icon, 17)}</span><span>${tab.label}</span></button>`).join('')}
+    </div>
+    <div id="apartment-tab-panel" class="apartment-tab-panel" role="tabpanel" aria-labelledby="apartment-tab-${activeTab}">${content}</div>
+  </section>`
+}
+
+function renderApartmentFeesPanel({ roleCanEdit = false } = {}) {
+  const fees = state.apartmentFees
+  const table = fees.length
+    ? `<div class="table-wrap"><table class="data-table fee-data-table"><thead><tr><th>Khoản thu</th><th>Hạn nộp</th><th>Tính chất</th><th class="align-right">Số tiền</th><th>Trạng thái</th>${roleCanEdit ? '<th class="align-right">Thao tác</th>' : ''}</tr></thead><tbody>${fees
+        .map((fee) => {
+          const isPaid = Boolean(fee.paid)
+          const key = `${fee.name}-${state.selectedApartmentId}`
+          return `<tr><td><strong>${esc(fee.name)}</strong><small class="table-subtext">Tạo ngày ${dateLabel(fee['created-at'] || fee.created_at)}</small></td><td>${dateLabel(fee['due-on'] || fee.due_on)}</td><td>${fee.optional ? '<span class="tag tag-neutral">Tự nguyện</span>' : '<span class="tag tag-blue">Bắt buộc</span>'}</td><td class="align-right amount-cell">${money(fee.amount)}</td><td><span class="status-pill ${isPaid ? 'status-paid' : 'status-pending'}"><span></span>${isPaid ? 'Đã thu' : 'Chưa thu'}</span></td>${roleCanEdit ? `<td class="align-right"><button class="button ${isPaid ? 'button-secondary' : 'button-primary'} button-small" data-action="toggle-paid" data-name="${esc(fee.name)}" data-paid="${isPaid ? 'false' : 'true'}" ${state.actionBusy === key ? 'disabled' : ''}>${state.actionBusy === key ? 'Đang lưu…' : isPaid ? 'Hoàn tác' : 'Xác nhận thu'}</button></td>` : ''}</tr>`
+        })
+        .join('')}</tbody></table></div><div class="table-footnote">${roleCanEdit ? 'Thay đổi trạng thái sẽ được lưu trực tiếp vào hệ thống.' : 'Chế độ chỉ xem: dữ liệu không thể chỉnh sửa bằng tài khoản này.'}</div>`
+    : `<div class="empty-state compact-empty"><span class="empty-icon">${icon('wallet', 25)}</span><strong>Chưa có khoản thu</strong><p>Căn hộ này hiện chưa có khoản thu được ghi nhận.</p></div>`
+  return `<section class="apartment-tab-content apartment-fees-panel"><div class="panel-heading"><div><h2>Khoản thu của căn hộ</h2><p>${state.feesLoading ? 'Đang tải dữ liệu khoản thu…' : `${fees.length} khoản thu được ghi nhận`}</p></div><button class="button button-secondary button-small" type="button" data-action="refresh-apartment-fees">${icon('refresh', 15)} Tải lại</button></div>
+    ${state.apartmentFeesError ? `<div class="alert alert-error">${icon('alert', 17)}<span>${esc(state.apartmentFeesError)}</span><button class="text-button" data-action="refresh-apartment-fees">Thử lại</button></div>` : state.feesLoading ? loadingBlock('Đang tải khoản thu…') : table}
+  </section>`
+}
+
+function vehicleTypeLabel(type) {
+  const labels = { bike: 'Xe đạp', motorbike: 'Xe máy', car: 'Ô tô' }
+  return labels[String(type || '').toLowerCase()] || String(type || 'Không xác định')
+}
+
+function renderVehicleTable(vehicles, { canDelete = false } = {}) {
+  if (!vehicles.length)
+    return `<div class="empty-state compact-empty"><span class="empty-icon">${icon('car', 24)}</span><strong>Chưa có phương tiện</strong><p>${state.role === 'resident' ? 'Căn hộ hiện chưa có phương tiện được duyệt.' : 'Căn hộ này hiện chưa có phương tiện được ghi nhận.'}</p></div>`
+  return `<div class="table-wrap"><table class="data-table vehicle-table"><thead><tr><th>Loại phương tiện</th><th>Biển kiểm soát</th><th>Hãng xe</th><th>Năm sản xuất</th>${canDelete ? '<th class="align-right">Thao tác</th>' : ''}</tr></thead><tbody>${vehicles.map((vehicle) => `<tr><td><strong>${esc(vehicleTypeLabel(vehicle.type))}</strong></td><td>${vehicle['license-plate'] ? esc(vehicle['license-plate']) : '—'}</td><td>${vehicle.brand ? esc(vehicle.brand) : '—'}</td><td>${vehicle['manufactured-year'] || '—'}</td>${canDelete ? `<td class="align-right"><button class="button button-quiet-danger button-small" type="button" data-action="delete-vehicle" data-id="${Number(vehicle.id)}" ${state.actionBusy === `vehicle-${Number(vehicle.id)}` ? 'disabled' : ''}>${state.actionBusy === `vehicle-${Number(vehicle.id)}` ? 'Đang xóa…' : `${icon('close', 14)} Xóa`}</button></td>` : ''}</tr>`).join('')}</tbody></table></div>`
+}
+
+function renderVehicleRequestsPanel() {
+  // The current backend's Vehicle type omits the apartment field when serializing
+  // pending requests, so the admin queue is intentionally shown across all apartments.
+  const requests = state.vehicleRequests
+  const showApartment = requests.some((request) => request.apartment !== undefined)
+  const content = requests.length
+    ? `<div class="table-wrap"><table class="data-table vehicle-table"><thead><tr><th>Mã yêu cầu</th><th>Người yêu cầu</th>${showApartment ? '<th>Căn hộ</th>' : ''}<th>Loại phương tiện</th><th>Biển kiểm soát</th><th>Hãng xe</th><th>Năm sản xuất</th><th class="align-right">Thao tác</th></tr></thead><tbody>${requests.map((request) => `<tr><td>#${Number(request.id)}</td><td>${esc(request['requested-by'] || 'Cư dân')}</td>${showApartment ? `<td>${request.apartment ? `Căn ${esc(request.apartment)}` : '—'}</td>` : ''}<td>${esc(vehicleTypeLabel(request.type))}</td><td>${request['license-plate'] ? esc(request['license-plate']) : '—'}</td><td>${request.brand ? esc(request.brand) : '—'}</td><td>${request['manufactured-year'] || '—'}</td><td><div class="vehicle-action-buttons"><button class="button button-primary button-small" type="button" data-action="approve-vehicle-request" data-id="${Number(request.id)}" ${state.actionBusy === `vehicle-request-${Number(request.id)}` ? 'disabled' : ''}>Duyệt</button><button class="button button-quiet-danger button-small" type="button" data-action="reject-vehicle-request" data-id="${Number(request.id)}" ${state.actionBusy === `vehicle-request-${Number(request.id)}` ? 'disabled' : ''}>Từ chối</button></div></td></tr>`).join('')}</tbody></table></div>`
+    : `<div class="empty-state compact-empty"><strong>Không có yêu cầu chờ duyệt</strong><p>Hiện không có yêu cầu đăng ký phương tiện nào đang chờ xử lý.</p></div>`
+  return `<section class="vehicle-requests-section"><div class="panel-heading"><div><h3>Yêu cầu phương tiện chờ duyệt</h3><p>${state.vehicleRequestsLoading ? 'Đang tải yêu cầu…' : `${requests.length} yêu cầu chờ xử lý trên toàn hệ thống`}</p></div><button class="button button-secondary button-small" type="button" data-action="refresh-vehicle-requests">${icon('refresh', 15)} Tải lại</button></div>
+    ${state.vehicleRequestsError ? `<div class="alert alert-error">${icon('alert', 17)}<span>${esc(state.vehicleRequestsError)}</span><button class="text-button" data-action="refresh-vehicle-requests">Thử lại</button></div>` : state.vehicleRequestsLoading ? loadingBlock('Đang tải yêu cầu phương tiện…') : content}
+  </section>`
+}
+
+function renderApartmentVehiclesPanel() {
+  const isAdmin = state.role === 'admin'
+  return `<section class="apartment-tab-content apartment-vehicles-panel"><div class="panel-heading"><div><h2>Phương tiện trong căn hộ</h2><p>${state.vehiclesLoading ? 'Đang tải dữ liệu…' : `${state.vehicles.length} phương tiện đã được duyệt`}</p></div><div class="vehicle-panel-actions"><button class="button button-secondary button-small" type="button" data-action="refresh-apartment-vehicles">${icon('refresh', 15)} Tải lại</button><button class="button button-primary button-small" type="button" data-action="show-vehicle-form">${icon('plus', 15)} ${isAdmin ? 'Thêm phương tiện' : 'Đăng ký phương tiện'}</button></div></div>
+    ${state.vehiclesError ? `<div class="alert alert-error">${icon('alert', 17)}<span>${esc(state.vehiclesError)}</span><button class="text-button" data-action="refresh-apartment-vehicles">Thử lại</button></div>` : state.vehiclesLoading ? loadingBlock('Đang tải danh sách phương tiện…') : renderVehicleTable(state.vehicles, { canDelete: isAdmin })}
+    ${isAdmin ? renderVehicleRequestsPanel() : `<p class="table-footnote vehicle-request-note">Yêu cầu đăng ký phương tiện sẽ được gửi tới Ban quản lý để xét duyệt. Phương tiện chỉ xuất hiện trong danh sách sau khi được duyệt.</p>`}
+  </section>`
+}
+
+function renderVehicleFormModal() {
+  const isAdmin = state.role === 'admin'
+  const title = isAdmin ? 'Thêm phương tiện vào căn hộ' : 'Đăng ký phương tiện'
+  return `<div class="modal-backdrop" data-action="close-vehicle-form"><section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="vehicle-form-title" data-modal-content>
+    <div class="modal-heading"><div><span class="eyebrow">${isAdmin ? 'QUẢN LÝ PHƯƠNG TIỆN' : 'GỬI YÊU CẦU'}</span><h2 id="vehicle-form-title">${title}</h2></div><button class="icon-button" type="button" data-action="close-vehicle-form" aria-label="Đóng">${icon('close', 19)}</button></div>
+    ${state.vehicleFormError ? `<div class="alert alert-error">${icon('alert', 17)}<span>${esc(state.vehicleFormError)}</span></div>` : ''}
+    <form id="vehicle-request-form" class="form-stack">
+      <label class="field"><span>Loại phương tiện <em>*</em></span><select name="vehicleType" required><option value="bike">Xe đạp</option><option value="motorbike" selected>Xe máy</option><option value="car">Ô tô</option></select></label>
+      <label class="field"><span>Biển kiểm soát (tùy chọn)</span><input name="vehicleLicensePlate" type="text" maxlength="20" placeholder="Ví dụ: 29A-123.45"></label>
+      <div class="form-row"><label class="field"><span>Hãng xe (tùy chọn)</span><input name="vehicleBrand" type="text" maxlength="80" placeholder="Ví dụ: Honda"></label><label class="field"><span>Năm sản xuất (tùy chọn)</span><input name="vehicleManufacturedYear" type="number" min="1886" max="${new Date().getFullYear() + 1}" step="1" placeholder="Ví dụ: 2024"></label></div>
+      <div class="modal-actions"><button class="button button-secondary" type="button" data-action="close-vehicle-form">Hủy</button><button class="button button-primary" type="submit" ${state.vehicleFormBusy ? 'disabled' : ''}>${state.vehicleFormBusy ? 'Đang gửi…' : (isAdmin ? 'Thêm phương tiện' : 'Gửi yêu cầu')}</button></div>
+    </form>
+  </section></div>`
 }
 
 function renderResidentsTable(residents) {
@@ -1011,11 +1103,21 @@ async function loadResidentApartment({ renderAfter = true } = {}) {
     state.residentApartmentLoading = false
   }
   if (state.residentApartment) {
-    await loadHouseholdResidents({ renderAfter: false })
+    await Promise.all([
+      loadHouseholdResidents({ renderAfter: false }),
+      loadApartmentFees({ renderAfter: false, apartmentId: 0 }),
+      loadApartmentVehicles({ renderAfter: false, apartmentId: 0 }),
+    ])
   } else {
     state.householdResidents = []
     state.householdResidentsError = ''
     state.householdResidentsLoading = false
+    state.apartmentFees = []
+    state.apartmentFeesError = ''
+    state.feesLoading = false
+    state.vehicles = []
+    state.vehiclesError = ''
+    state.vehiclesLoading = false
   }
   if (renderAfter) render()
 }
@@ -1034,31 +1136,74 @@ async function loadSelectedFloor({ force = false } = {}) {
     ) {
       state.selectedApartmentId = null
       state.apartmentFees = []
+      state.apartmentResidents = []
+      state.vehicles = []
+      state.vehicleRequests = []
     }
   } catch (error) {
     state.pageError = error.message
   } finally {
     state.loading = false
     if (state.selectedApartmentId && (state.page === 'apartments' || state.page === 'ledger')) {
-      await loadApartmentFees({ renderAfter: false })
-      if (state.role === 'admin') await loadApartmentResidents({ renderAfter: false })
+      await Promise.all([
+        loadApartmentFees({ renderAfter: false }),
+        loadApartmentVehicles({ renderAfter: false }),
+        state.role === 'admin' ? loadApartmentResidents({ renderAfter: false }) : Promise.resolve(),
+        state.role === 'admin' ? loadVehicleRequests({ renderAfter: false }) : Promise.resolve(),
+      ])
     }
     if (state.page === 'apartments' || state.page === 'ledger') render()
   }
 }
 
-async function loadApartmentFees({ renderAfter = true } = {}) {
-  if (!state.selectedApartmentId) return
+async function loadApartmentFees({ renderAfter = true, apartmentId = state.selectedApartmentId } = {}) {
+  if (apartmentId === null || apartmentId === undefined || apartmentId === '') return
   state.feesLoading = true
   state.apartmentFeesError = ''
   if (renderAfter) render()
   try {
-    state.apartmentFees = await api.apartmentFees(state.selectedApartmentId)
+    state.apartmentFees = await api.apartmentFees(apartmentId)
   } catch (error) {
     state.apartmentFeesError = error.message
     state.apartmentFees = []
   } finally {
     state.feesLoading = false
+    if (renderAfter) render()
+  }
+}
+
+async function loadApartmentVehicles({ renderAfter = true, apartmentId = null } = {}) {
+  if (!['admin', 'resident'].includes(state.role)) return
+  const targetApartmentId =
+    state.role === 'resident' ? 0 : Number(apartmentId ?? state.selectedApartmentId)
+  if (state.role !== 'resident' && (!Number.isSafeInteger(targetApartmentId) || targetApartmentId <= 0))
+    return
+  state.vehiclesLoading = true
+  state.vehiclesError = ''
+  if (renderAfter) render()
+  try {
+    state.vehicles = await api.vehicles(targetApartmentId)
+  } catch (error) {
+    state.vehiclesError = error.message
+    state.vehicles = []
+  } finally {
+    state.vehiclesLoading = false
+    if (renderAfter) render()
+  }
+}
+
+async function loadVehicleRequests({ renderAfter = true } = {}) {
+  if (state.role !== 'admin') return
+  state.vehicleRequestsLoading = true
+  state.vehicleRequestsError = ''
+  if (renderAfter) render()
+  try {
+    state.vehicleRequests = await api.vehicleRequests()
+  } catch (error) {
+    state.vehicleRequestsError = error.message
+    state.vehicleRequests = []
+  } finally {
+    state.vehicleRequestsLoading = false
     if (renderAfter) render()
   }
 }
@@ -1163,6 +1308,11 @@ async function handleAction(actionElement, event) {
     state.dashboard.loaded = false
     state.apartmentResidents = []
     state.householdResidents = []
+    state.apartmentFees = []
+    state.vehicles = []
+    state.vehicleRequests = []
+    state.activeApartmentTab = 'residents'
+    state.showVehicleForm = false
     state.residentApartment = null
     state.selectedApartmentId = null
     state.selectedResident = null
@@ -1241,12 +1391,37 @@ async function handleAction(actionElement, event) {
     state.apartmentFeesError = ''
     state.apartmentResidents = []
     state.apartmentResidentsError = ''
+    state.vehicles = []
+    state.vehiclesError = ''
+    state.activeApartmentTab = 'residents'
     state.selectedResident = null
-    await loadApartmentFees()
-    if (state.role === 'admin') await loadApartmentResidents()
+    await Promise.all([
+      loadApartmentFees({ renderAfter: false }),
+      loadApartmentVehicles({ renderAfter: false }),
+      state.role === 'admin' ? loadApartmentResidents({ renderAfter: false }) : Promise.resolve(),
+      state.role === 'admin' ? loadVehicleRequests({ renderAfter: false }) : Promise.resolve(),
+    ])
+    render()
   } else if (action === 'refresh-apartment') {
-    await loadApartmentFees()
-    if (state.role === 'admin') await loadApartmentResidents()
+    await Promise.all([
+      loadApartmentFees({ renderAfter: false }),
+      loadApartmentVehicles({ renderAfter: false }),
+      state.role === 'admin' ? loadApartmentResidents({ renderAfter: false }) : Promise.resolve(),
+      state.role === 'admin' ? loadVehicleRequests({ renderAfter: false }) : Promise.resolve(),
+    ])
+    render()
+  } else if (action === 'select-apartment-tab') {
+    const tab = actionElement.dataset.tab
+    if (['residents', 'fees', 'vehicles'].includes(tab)) {
+      state.activeApartmentTab = tab
+      render()
+    }
+  } else if (action === 'refresh-apartment-fees') {
+    await loadApartmentFees({ apartmentId: state.role === 'resident' ? 0 : state.selectedApartmentId })
+  } else if (action === 'refresh-apartment-vehicles') {
+    await loadApartmentVehicles({ apartmentId: state.role === 'resident' ? 0 : state.selectedApartmentId })
+  } else if (action === 'refresh-vehicle-requests') {
+    await loadVehicleRequests()
   } else if (action === 'refresh-fee-status') {
     await loadFeeStatus()
   } else if (action === 'open-fee-status-detail') {
@@ -1262,6 +1437,59 @@ async function handleAction(actionElement, event) {
     render()
   } else if (action === 'refresh-resident-apartment') {
     await loadResidentApartment()
+  } else if (action === 'show-vehicle-form') {
+    if (state.role === 'admin' && !state.selectedApartmentId) return
+    if (state.role === 'resident' && !state.residentApartment) return
+    state.vehicleFormError = ''
+    state.showVehicleForm = true
+    render()
+  } else if (action === 'close-vehicle-form') {
+    if (
+      actionElement.classList.contains('modal-backdrop') &&
+      actionElement.querySelector('[data-modal-content]')?.contains(event.target)
+    )
+      return
+    state.showVehicleForm = false
+    state.vehicleFormError = ''
+    render()
+  } else if (action === 'delete-vehicle') {
+    if (state.role !== 'admin') return
+    const vehicleId = Number(actionElement.dataset.id)
+    if (!Number.isSafeInteger(vehicleId) || vehicleId <= 0) return
+    if (!window.confirm('Xóa phương tiện này khỏi căn hộ? Thao tác này không thể hoàn tác.')) return
+    state.actionBusy = `vehicle-${vehicleId}`
+    render()
+    try {
+      await api.approveVehicle({ id: vehicleId, approve: false })
+      showToast('Đã xóa phương tiện khỏi hệ thống.')
+      await loadApartmentVehicles({ renderAfter: false })
+    } catch (error) {
+      showToast(error.message, 'error')
+    } finally {
+      state.actionBusy = ''
+      render()
+    }
+  } else if (action === 'approve-vehicle-request' || action === 'reject-vehicle-request') {
+    if (state.role !== 'admin') return
+    const requestId = Number(actionElement.dataset.id)
+    if (!Number.isSafeInteger(requestId) || requestId <= 0) return
+    const approve = action === 'approve-vehicle-request'
+    if (!approve && !window.confirm('Từ chối và xóa yêu cầu đăng ký phương tiện này?')) return
+    state.actionBusy = `vehicle-request-${requestId}`
+    render()
+    try {
+      await api.approveVehicle({ id: requestId, approve })
+      showToast(approve ? 'Đã duyệt yêu cầu phương tiện.' : 'Đã từ chối yêu cầu phương tiện.')
+      await Promise.all([
+        loadApartmentVehicles({ renderAfter: false }),
+        loadVehicleRequests({ renderAfter: false }),
+      ])
+    } catch (error) {
+      showToast(error.message, 'error')
+    } finally {
+      state.actionBusy = ''
+      render()
+    }
   } else if (action === 'show-create-resident') {
     if (state.role !== 'admin' || !state.selectedApartmentId) return
     const hasResidents = state.apartmentResidents.length > 0
@@ -1342,6 +1570,67 @@ async function handleAction(actionElement, event) {
     state.selectedApartmentId = null
     setPage(state.role === 'accountant' ? 'ledger' : 'apartments')
   }
+}
+
+async function handleCreateVehicle(event) {
+  event.preventDefault()
+  const form = event.target
+  if (!(form instanceof HTMLFormElement)) return
+  const values = new FormData(form)
+  const type = String(values.get('vehicleType') || '').trim()
+  const licensePlate = String(values.get('vehicleLicensePlate') || '').trim()
+  const brand = String(values.get('vehicleBrand') || '').trim()
+  const manufacturedYearValue = String(values.get('vehicleManufacturedYear') || '').trim()
+  const apartmentId =
+    state.role === 'resident' ? Number(state.residentApartment?.id) : Number(state.selectedApartmentId)
+  const currentYear = new Date().getFullYear()
+  const manufacturedYear = manufacturedYearValue ? Number(manufacturedYearValue) : null
+
+  if (!['bike', 'motorbike', 'car'].includes(type)) {
+    state.vehicleFormError = 'Vui lòng chọn loại phương tiện hợp lệ.'
+    render()
+    return
+  }
+  if (!Number.isSafeInteger(apartmentId) || apartmentId <= 0) {
+    state.vehicleFormError = 'Không xác định được căn hộ cần đăng ký phương tiện.'
+    render()
+    return
+  }
+  if (
+    manufacturedYearValue &&
+    (!Number.isSafeInteger(manufacturedYear) || manufacturedYear < 1886 || manufacturedYear > currentYear + 1)
+  ) {
+    state.vehicleFormError = `Năm sản xuất phải nằm trong khoảng 1886–${currentYear + 1}.`
+    render()
+    return
+  }
+
+  const payload = { apartment: apartmentId, type }
+  if (licensePlate) payload['license-plate'] = licensePlate
+  if (brand) payload.brand = brand
+  if (manufacturedYear !== null) payload['manufactured-year'] = manufacturedYear
+
+  state.vehicleFormBusy = true
+  state.vehicleFormError = ''
+  render()
+  try {
+    await api.requestVehicleAddition(payload)
+    state.showVehicleForm = false
+    state.vehicleFormBusy = false
+    showToast(
+      state.role === 'admin'
+        ? 'Đã thêm phương tiện vào căn hộ.'
+        : 'Đã gửi yêu cầu đăng ký phương tiện. Vui lòng chờ Ban quản lý xét duyệt.',
+    )
+    await Promise.all([
+      loadApartmentVehicles({ renderAfter: false }),
+      state.role === 'admin' ? loadVehicleRequests({ renderAfter: false }) : Promise.resolve(),
+    ])
+  } catch (error) {
+    state.vehicleFormBusy = false
+    state.vehicleFormError = error.message
+  }
+  render()
 }
 
 async function handleCreateFee(event) {
@@ -1722,6 +2011,7 @@ function bindAppEvents() {
     if (event.target.id === 'create-user-form') handleCreateUser(event)
     if (event.target.id === 'create-resident-form') handleCreateResident(event)
     if (event.target.id === 'edit-resident-form') handleEditResident(event)
+    if (event.target.id === 'vehicle-request-form') handleCreateVehicle(event)
   })
   appRoot.addEventListener('keydown', (event) => {
     if (event.key === 'Enter' && event.target?.dataset?.action === 'open-resident-detail') {
@@ -1735,6 +2025,10 @@ function bindAppEvents() {
         state.showEditResident = false
         state.editingResidentId = null
         state.residentFormError = ''
+        render()
+      } else if (state.showVehicleForm) {
+        state.showVehicleForm = false
+        state.vehicleFormError = ''
         render()
       } else if (state.selectedResident) {
         state.selectedResident = null

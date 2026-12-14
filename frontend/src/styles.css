@@ -1251,22 +1251,138 @@ select:focus-visible {
 .apartment-detail .panel-heading h2 {
   font-size: 17px;
 }
-.residents-panel {
-  padding: 20px 21px;
+.apartment-workspace {
   margin-top: 18px;
+  padding: 0;
+  overflow: hidden;
 }
-.residents-panel .panel-heading {
+.apartment-tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 5px;
+  padding: 12px 16px 0;
+  border-bottom: 1px solid #e9eef5;
+  background: #fbfcfe;
+  overflow-x: auto;
+}
+.apartment-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-width: 126px;
+  padding: 13px 17px 14px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 9px 9px 0 0;
+  background: transparent;
+  color: #8492a4;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.16s ease, background 0.16s ease, border-color 0.16s ease;
+}
+.apartment-tab:hover {
+  color: #426f9f;
+  background: #f2f6fb;
+}
+.apartment-tab.active.apartment-tab-residents {
+  color: #374151;
+  border-bottom-color: #596579;
+  background: #f2f4f7;
+}
+.apartment-tab.active.apartment-tab-fees {
+  color: #3e79b8;
+  border-bottom-color: #4e8acb;
+  background: #f0f6fd;
+}
+.apartment-tab.active.apartment-tab-vehicles {
+  color: #38865f;
+  border-bottom-color: #58a47d;
+  background: #eff8f3;
+}
+.apartment-tab:focus-visible {
+  outline: 2px solid #8eb5df;
+  outline-offset: -3px;
+}
+.apartment-tab-icon {
+  display: inline-flex;
   align-items: center;
 }
-.residents-panel .panel-heading .eyebrow {
-  margin-bottom: 5px;
+.apartment-tab-panel {
+  min-width: 0;
 }
-.residents-panel .panel-heading h2 {
-  font-size: 17px;
+.apartment-tab-content {
+  min-width: 0;
+  padding: 21px;
 }
-.residents-panel .empty-state .button {
+.apartment-tab-content .panel-heading {
+  align-items: center;
+  margin-bottom: 17px;
+}
+.apartment-tab-content .panel-heading h2 {
+  margin: 0;
+  color: #2f4055;
+  font-size: 16px;
+}
+.apartment-tab-content .panel-heading h3,
+.vehicle-requests-section .panel-heading h3 {
+  margin: 0;
+  color: #34475e;
+  font-size: 14px;
+}
+.apartment-tab-content .panel-heading p,
+.vehicle-requests-section .panel-heading p {
+  margin: 5px 0 0;
+  color: #8b98a8;
+  font-size: 12px;
+}
+.apartment-tab-content .panel-heading > div:first-child {
+  min-width: 0;
+}
+.apartment-tab-content .empty-state .button {
   margin-top: 14px;
 }
+.apartment-tab-content .panel-heading .button,
+.vehicle-requests-section .panel-heading .button {
+  flex: 0 0 auto;
+}
+.vehicle-panel-actions,
+.vehicle-action-buttons {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.vehicle-table {
+  min-width: 780px;
+}
+.vehicle-action-buttons {
+  flex-wrap: nowrap;
+}
+.vehicle-action-buttons .button {
+  white-space: nowrap;
+}
+.vehicle-requests-section {
+  margin-top: 25px;
+  padding-top: 21px;
+  border-top: 1px solid #edf1f6;
+}
+.vehicle-requests-section .panel-heading {
+  align-items: center;
+  margin-bottom: 15px;
+}
+.vehicle-request-note {
+  margin-top: 16px;
+}
+.resident-apartment-summary {
+  margin-bottom: 0;
+}
+
 .resident-table {
   min-width: 760px;
 }
@@ -1826,8 +1942,12 @@ select:focus-visible {
     flex-wrap: wrap;
   }
   .fee-status-toolbar,
-  .fee-status-actions {
+  .fee-status-actions,
+  .vehicle-panel-actions {
     flex-wrap: wrap;
+  }
+  .apartment-tab-content {
+    padding: 17px;
   }
   .search-field {
     flex: 1 1 230px;
@@ -1872,6 +1992,25 @@ select:focus-visible {
   }
   .system-badge {
     display: none;
+  }
+  .apartment-tabs {
+    padding-inline: 9px;
+  }
+  .apartment-tab {
+    min-width: 112px;
+    padding-inline: 12px;
+  }
+  .apartment-tab-content {
+    padding: 14px;
+  }
+  .apartment-tab-content .panel-heading,
+  .vehicle-requests-section .panel-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .vehicle-panel-actions {
+    width: 100%;
+    justify-content: flex-start;
   }
   .welcome-strip {
     align-items: flex-start;

@@ -166,4 +166,66 @@ describe('api helpers', () => {
     assert.equal(requestOptions.body, JSON.stringify(payload))
     assert.equal(result, 'Add resident OK')
   })
+
+  it('loads approved vehicles for an apartment', async () => {
+    let requestUrl
+    globalThis.fetch = async (url) => {
+      requestUrl = url
+      return createResponse({ body: '{"vehicles":[{"id":4,"type":"car"}]}' })
+    }
+
+    assert.deepEqual(await api.vehicles(101), [{ id: 4, type: 'car' }])
+    assert.equal(requestUrl, '/api/vehicles/101')
+  })
+
+  it('loads pending vehicle requests', async () => {
+    let requestUrl
+    globalThis.fetch = async (url) => {
+      requestUrl = url
+      return createResponse({ body: '{"requests":[{"id":9,"type":"motorbike"}]}' })
+    }
+
+    assert.deepEqual(await api.vehicleRequests(), [{ id: 9, type: 'motorbike' }])
+    assert.equal(requestUrl, '/api/vehicle/requests')
+  })
+
+  it('submits a vehicle registration request with the backend field names', async () => {
+    let requestUrl
+    let requestOptions
+    const payload = {
+      apartment: 101,
+      type: 'motorbike',
+      'license-plate': '29A-123.45',
+      brand: 'Honda',
+      'manufactured-year': 2024,
+    }
+    globalThis.fetch = async (url, options) => {
+      requestUrl = url
+      requestOptions = options
+      return createResponse({ status: 204 })
+    }
+
+    await api.requestVehicleAddition(payload)
+
+    assert.equal(requestUrl, '/api/vehicle/request/new')
+    assert.equal(requestOptions.method, 'POST')
+    assert.equal(requestOptions.body, JSON.stringify(payload))
+  })
+
+  it('uses the approval endpoint to approve or delete a vehicle', async () => {
+    let requestUrl
+    let requestOptions
+    globalThis.fetch = async (url, options) => {
+      requestUrl = url
+      requestOptions = options
+      return createResponse({ status: 204 })
+    }
+
+    await api.approveVehicle({ id: 13, approve: false })
+
+    assert.equal(requestUrl, '/api/vehicle/request/approve')
+    assert.equal(requestOptions.method, 'POST')
+    assert.equal(requestOptions.body, '{"id":13,"approve":false}')
+  })
+
 })
