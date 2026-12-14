@@ -50,7 +50,10 @@ impl Database {
 
         let requested_user = self.get_user(&request.requested_by).await?;
         let requested_by = requested_user.id;
-        let approved = matches!(requested_user.role.as_str(), "admin");
+        let (apartment_id, approved) = match requested_user.role.as_str() {
+            "admin" => (request.vehicle.apartment, true),
+            _ => (self.get_apartment_id_of(request.requested_by).await?, false),
+        };
 
         let database = self.connection.lock().await;
         let type_id = get_vehicle_type_id(&database, &request.vehicle.type_name)?;
@@ -61,7 +64,7 @@ impl Database {
                 request.vehicle.license_plate,
                 request.vehicle.brand,
                 request.vehicle.manufactured_year,
-                request.vehicle.apartment,
+                apartment_id,
                 requested_by,
                 type_id,
                 approved,
