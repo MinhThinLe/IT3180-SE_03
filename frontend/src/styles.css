@@ -1283,7 +1283,10 @@ select:focus-visible {
   font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
-  transition: color 0.16s ease, background 0.16s ease, border-color 0.16s ease;
+  transition:
+    color 0.16s ease,
+    background 0.16s ease,
+    border-color 0.16s ease;
 }
 .apartment-tab:hover {
   color: #426f9f;

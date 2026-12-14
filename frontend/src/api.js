@@ -110,8 +110,7 @@ export const api = {
   deleteUser: (username) => apiRequest('/user/delete', { method: 'DELETE', body: { username } }),
   vehicles: (apartmentId) =>
     apiRequest(`/vehicles/${Number(apartmentId)}`).then((data) => data?.vehicles || []),
-  vehicleRequests: () =>
-    apiRequest('/vehicle/requests').then((data) => data?.requests || []),
+  vehicleRequests: () => apiRequest('/vehicle/requests').then((data) => data?.requests || []),
   requestVehicleAddition: (payload) =>
     apiRequest('/vehicle/request/new', { method: 'POST', body: payload }),
   approveVehicle: ({ id, approve }) =>

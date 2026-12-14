@@ -227,5 +227,4 @@ describe('api helpers', () => {
     assert.equal(requestOptions.method, 'POST')
     assert.equal(requestOptions.body, '{"id":13,"approve":false}')
   })
-
 })

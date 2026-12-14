@@ -817,7 +817,9 @@ function renderApartmentFeesPanel({ roleCanEdit = false } = {}) {
           const key = `${fee.name}-${state.selectedApartmentId}`
           return `<tr><td><strong>${esc(fee.name)}</strong><small class="table-subtext">Tạo ngày ${dateLabel(fee['created-at'] || fee.created_at)}</small></td><td>${dateLabel(fee['due-on'] || fee.due_on)}</td><td>${fee.optional ? '<span class="tag tag-neutral">Tự nguyện</span>' : '<span class="tag tag-blue">Bắt buộc</span>'}</td><td class="align-right amount-cell">${money(fee.amount)}</td><td><span class="status-pill ${isPaid ? 'status-paid' : 'status-pending'}"><span></span>${isPaid ? 'Đã thu' : 'Chưa thu'}</span></td>${roleCanEdit ? `<td class="align-right"><button class="button ${isPaid ? 'button-secondary' : 'button-primary'} button-small" data-action="toggle-paid" data-name="${esc(fee.name)}" data-paid="${isPaid ? 'false' : 'true'}" ${state.actionBusy === key ? 'disabled' : ''}>${state.actionBusy === key ? 'Đang lưu…' : isPaid ? 'Hoàn tác' : 'Xác nhận thu'}</button></td>` : ''}</tr>`
         })
-        .join('')}</tbody></table></div><div class="table-footnote">${roleCanEdit ? 'Thay đổi trạng thái sẽ được lưu trực tiếp vào hệ thống.' : 'Chế độ chỉ xem: dữ liệu không thể chỉnh sửa bằng tài khoản này.'}</div>`
+        .join(
+          '',
+        )}</tbody></table></div><div class="table-footnote">${roleCanEdit ? 'Thay đổi trạng thái sẽ được lưu trực tiếp vào hệ thống.' : 'Chế độ chỉ xem: dữ liệu không thể chỉnh sửa bằng tài khoản này.'}</div>`
     : `<div class="empty-state compact-empty"><span class="empty-icon">${icon('wallet', 25)}</span><strong>Chưa có khoản thu</strong><p>Căn hộ này hiện chưa có khoản thu được ghi nhận.</p></div>`
   return `<section class="apartment-tab-content apartment-fees-panel"><div class="panel-heading"><div><h2>Khoản thu của căn hộ</h2><p>${state.feesLoading ? 'Đang tải dữ liệu khoản thu…' : `${fees.length} khoản thu được ghi nhận`}</p></div><button class="button button-secondary button-small" type="button" data-action="refresh-apartment-fees">${icon('refresh', 15)} Tải lại</button></div>
     ${state.apartmentFeesError ? `<div class="alert alert-error">${icon('alert', 17)}<span>${esc(state.apartmentFeesError)}</span><button class="text-button" data-action="refresh-apartment-fees">Thử lại</button></div>` : state.feesLoading ? loadingBlock('Đang tải khoản thu…') : table}
@@ -866,7 +868,7 @@ function renderVehicleFormModal() {
       <label class="field"><span>Loại phương tiện <em>*</em></span><select name="vehicleType" required><option value="bike">Xe đạp</option><option value="motorbike" selected>Xe máy</option><option value="car">Ô tô</option></select></label>
       <label class="field"><span>Biển kiểm soát (tùy chọn)</span><input name="vehicleLicensePlate" type="text" maxlength="20" placeholder="Ví dụ: 29A-123.45"></label>
       <div class="form-row"><label class="field"><span>Hãng xe (tùy chọn)</span><input name="vehicleBrand" type="text" maxlength="80" placeholder="Ví dụ: Honda"></label><label class="field"><span>Năm sản xuất (tùy chọn)</span><input name="vehicleManufacturedYear" type="number" min="1886" max="${new Date().getFullYear() + 1}" step="1" placeholder="Ví dụ: 2024"></label></div>
-      <div class="modal-actions"><button class="button button-secondary" type="button" data-action="close-vehicle-form">Hủy</button><button class="button button-primary" type="submit" ${state.vehicleFormBusy ? 'disabled' : ''}>${state.vehicleFormBusy ? 'Đang gửi…' : (isAdmin ? 'Thêm phương tiện' : 'Gửi yêu cầu')}</button></div>
+      <div class="modal-actions"><button class="button button-secondary" type="button" data-action="close-vehicle-form">Hủy</button><button class="button button-primary" type="submit" ${state.vehicleFormBusy ? 'disabled' : ''}>${state.vehicleFormBusy ? 'Đang gửi…' : isAdmin ? 'Thêm phương tiện' : 'Gửi yêu cầu'}</button></div>
     </form>
   </section></div>`
 }
@@ -1156,7 +1158,10 @@ async function loadSelectedFloor({ force = false } = {}) {
   }
 }
 
-async function loadApartmentFees({ renderAfter = true, apartmentId = state.selectedApartmentId } = {}) {
+async function loadApartmentFees({
+  renderAfter = true,
+  apartmentId = state.selectedApartmentId,
+} = {}) {
   if (apartmentId === null || apartmentId === undefined || apartmentId === '') return
   state.feesLoading = true
   state.apartmentFeesError = ''
@@ -1176,7 +1181,10 @@ async function loadApartmentVehicles({ renderAfter = true, apartmentId = null } 
   if (!['admin', 'resident'].includes(state.role)) return
   const targetApartmentId =
     state.role === 'resident' ? 0 : Number(apartmentId ?? state.selectedApartmentId)
-  if (state.role !== 'resident' && (!Number.isSafeInteger(targetApartmentId) || targetApartmentId <= 0))
+  if (
+    state.role !== 'resident' &&
+    (!Number.isSafeInteger(targetApartmentId) || targetApartmentId <= 0)
+  )
     return
   state.vehiclesLoading = true
   state.vehiclesError = ''
@@ -1417,9 +1425,13 @@ async function handleAction(actionElement, event) {
       render()
     }
   } else if (action === 'refresh-apartment-fees') {
-    await loadApartmentFees({ apartmentId: state.role === 'resident' ? 0 : state.selectedApartmentId })
+    await loadApartmentFees({
+      apartmentId: state.role === 'resident' ? 0 : state.selectedApartmentId,
+    })
   } else if (action === 'refresh-apartment-vehicles') {
-    await loadApartmentVehicles({ apartmentId: state.role === 'resident' ? 0 : state.selectedApartmentId })
+    await loadApartmentVehicles({
+      apartmentId: state.role === 'resident' ? 0 : state.selectedApartmentId,
+    })
   } else if (action === 'refresh-vehicle-requests') {
     await loadVehicleRequests()
   } else if (action === 'refresh-fee-status') {
@@ -1582,7 +1594,9 @@ async function handleCreateVehicle(event) {
   const brand = String(values.get('vehicleBrand') || '').trim()
   const manufacturedYearValue = String(values.get('vehicleManufacturedYear') || '').trim()
   const apartmentId =
-    state.role === 'resident' ? Number(state.residentApartment?.id) : Number(state.selectedApartmentId)
+    state.role === 'resident'
+      ? Number(state.residentApartment?.id)
+      : Number(state.selectedApartmentId)
   const currentYear = new Date().getFullYear()
   const manufacturedYear = manufacturedYearValue ? Number(manufacturedYearValue) : null
 
@@ -1598,7 +1612,9 @@ async function handleCreateVehicle(event) {
   }
   if (
     manufacturedYearValue &&
-    (!Number.isSafeInteger(manufacturedYear) || manufacturedYear < 1886 || manufacturedYear > currentYear + 1)
+    (!Number.isSafeInteger(manufacturedYear) ||
+      manufacturedYear < 1886 ||
+      manufacturedYear > currentYear + 1)
   ) {
     state.vehicleFormError = `Năm sản xuất phải nằm trong khoảng 1886–${currentYear + 1}.`
     render()
