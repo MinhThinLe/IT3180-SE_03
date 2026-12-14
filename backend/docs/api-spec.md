@@ -29,6 +29,7 @@ Với mọi yêu cầu, nếu như mức xác thực không thỏa mãn (ví d�
 | ✅         | [`/api/resident/new`](#Tạo-hồ-sơ-một-cư-dân)                                   | POST         | Tạo hồ sơ một cu dân              | `Admin`              |
 | ✅         | [`/api/resident/{resident-id}/info`](#Lấy-thông-tin-chi-tiết-một-dân-cư)       | GET          | Lấy thông tin chi tiết một dân cư | `Admin`/`Resident`   | 
 | ✅         | [`/api/resident/edit`](#Sửa-thông-tin-một-cư-dân)                              | POST         | Sửa thông tin một dân cư          | `Admin`              |
+| ✅         | [`/api/resident/delete`](#Xóa-một-cư-dân)                                      | DELETE       | Xóa một cư dân                    | `Admin`              |
 
 # Ký pháp
 
@@ -398,3 +399,34 @@ Không sử dụng
 | apartment     | `integer`    | Tùy chọn, id căn hộ hợp lệ               |
 
 **Ghi chú**: Một căn hộ phải có ít nhất 1 người là chủ hộ, trường hợp cần đổi chủ hộ, đổi quan hệ của 1 người bất kỳ khác lên làm chủ hộ trước.
+
+# Xóa một cư dân
+
+## Yêu cầu
+
+| Trường       | Thông tin              |
+| ------------ | ---------------------- |
+| Mức xác thực | `Admin`                |
+| Phương thức  | `DELETE`               |
+| Endpoint     | `/api/resident/delete` |
+
+## Thân yêu cầu
+
+| Tên trường | Kiểu dữ liệu | Ghi chú         |
+| ---------- | ------------ | --------------- |
+| `id`       | `integer`    | Id cư dân hợp lệ |
+
+Xóa hồ sơ cư dân và các tài khoản có `belongs-to` trỏ tới cư dân này trong cùng một transaction. Phiên đăng nhập của các tài khoản bị xóa được thu hồi.
+
+## Thất bại
+
+| Lý do thất bại    | Phản hồi |
+| ---------------- | -------- |
+| `id` không tồn tại | HTTP 404 |
+| Tài khoản liên kết còn được phương tiện tham chiếu | HTTP 409 |
+
+Khi trả HTTP 409, cư dân, tài khoản, phương tiện và phiên đăng nhập được giữ nguyên. Cần xử lý các phương tiện liên quan trước khi xóa lại, kể cả yêu cầu phương tiện chưa được duyệt.
+
+## Thân phản hồi
+
+Không sử dụng. Thành công trả HTTP 204.

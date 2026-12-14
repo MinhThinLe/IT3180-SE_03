@@ -21,6 +21,7 @@ pub enum DatabaseError {
     NotFound,
     NoRowsAltered,
     ConstraintViolation,
+    ResidentHasVehicles,
     SQLite(Error),
 }
 

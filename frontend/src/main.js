@@ -678,7 +678,7 @@ function renderResidentDetailModal() {
       <tr><td><strong>Ngày vào</strong></td><td>${dateLabel(resident['moved-in'])}</td></tr>
       <tr><td><strong>Quan hệ</strong></td><td>${esc(residentRelationLabel(resident))}</td></tr>
     </tbody></table></div>
-    <div class="modal-actions"><button class="button button-secondary" type="button" data-action="close-resident-detail">Đóng</button></div>
+    <div class="modal-actions">${state.role === 'admin' ? `<button class="button button-quiet-danger" type="button" data-action="delete-resident" ${state.actionBusy ? 'disabled' : ''}>${state.actionBusy === 'delete-resident' ? 'Đang xóa…' : 'Xóa cư dân'}</button>` : ''}<button class="button button-secondary" type="button" data-action="close-resident-detail">Đóng</button></div>
   </section></div>`
 }
 
@@ -1124,6 +1124,31 @@ async function handleAction(actionElement, event) {
     const resident = currentResidentList().find((item) => Number(item.id) === id)
     if (resident) {
       state.selectedResident = resident
+      render()
+    }
+  } else if (action === 'delete-resident') {
+    const resident = state.selectedResident
+    if (state.role !== 'admin' || !resident || state.actionBusy) return
+    if (!window.confirm(`Xóa hồ sơ cư dân “${resident.name}” và các tài khoản liên kết (nếu có)?`))
+      return
+    state.actionBusy = 'delete-resident'
+    render()
+    try {
+      if (!(await ensureAdminSession())) return
+      await api.deleteResident(resident.id)
+      state.selectedResident = null
+      showToast(`Đã xóa cư dân ${resident.name}.`)
+      await getFloor(state.selectedFloor, { force: true }).catch(() => {})
+      await loadApartmentResidents({ renderAfter: false })
+    } catch (error) {
+      showToast(
+        error instanceof ApiError && error.status === 409
+          ? 'Chưa thể xóa: tài khoản liên kết còn phương tiện hoặc yêu cầu phương tiện. Hãy xử lý các phương tiện đó trước.'
+          : error.message,
+        'error',
+      )
+    } finally {
+      state.actionBusy = ''
       render()
     }
   } else if (action === 'close-resident-detail') {

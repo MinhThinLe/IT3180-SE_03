@@ -41,5 +41,6 @@ pkgs.testers.runNixOSTest {
         output = node1.succeed("${./resident-operations.sh} ${./utils.sh}")
         output = node1.succeed("${./vehicle-operations.sh} ${./utils.sh}")
         output = node1.succeed("${./fee-status.sh} ${./utils.sh}")
+        output = node1.succeed("bash ${./resident-deletion.sh} ${./utils.sh}")
     '';
 }

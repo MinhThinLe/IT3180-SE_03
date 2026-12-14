@@ -131,6 +131,10 @@ fn handle_database_error(db_err: &DatabaseError) -> WithStatus<Html<&'static str
     let (code, message) = match db_err {
         DatabaseError::NoRowsAltered => (StatusCode::NOT_FOUND, "No rows changed"),
         DatabaseError::ConstraintViolation => (StatusCode::BAD_REQUEST, "Invalid input supplied"),
+        DatabaseError::ResidentHasVehicles => (
+            StatusCode::CONFLICT,
+            "Resident accounts still have vehicles",
+        ),
         DatabaseError::NotFound => (
             StatusCode::NOT_FOUND,
             "The requested content could not be found",
