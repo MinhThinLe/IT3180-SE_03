@@ -7,7 +7,9 @@ use warp::reject::Rejection;
 use warp::reply::{Reply, json, with_status};
 
 use bluemoon_authentication::{AuthenticationError, AuthenticationToken, PrivilegeLevel};
-use bluemoon_database::{Resident, ResidentId, ResidentModificationRequest};
+use bluemoon_database::{
+    DatabaseError, Resident, ResidentDeletionRequest, ResidentId, ResidentModificationRequest,
+};
 
 use crate::server::{API_ROOT_URL, Server, auth_token, handle_rejection};
 
@@ -18,7 +20,8 @@ impl Server {
         self.clone()
             .add_resident()
             .or(self.clone().get_resident())
-            .or(self.edit_resident())
+            .or(self.clone().edit_resident())
+            .or(self.delete_resident())
     }
 
     fn get_resident(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
@@ -51,6 +54,45 @@ impl Server {
             .and(warp::body::json::<ResidentModificationRequest>())
             .and_then(Self::edit_resident_handle)
             .recover(handle_rejection)
+    }
+
+    fn delete_resident(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
+        method::delete()
+            .and(path(API_ROOT_URL))
+            .and(path!("resident" / "delete"))
+            .and(self.clone().inject())
+            .and(self.privilege())
+            .and(warp::body::json::<ResidentDeletionRequest>())
+            .and_then(Self::delete_resident_handle)
+            .recover(handle_rejection)
+    }
+
+    async fn delete_resident_handle(
+        self,
+        privilege: PrivilegeLevel,
+        request: ResidentDeletionRequest,
+    ) -> Result<impl Reply, Rejection> {
+        if privilege != PrivilegeLevel::Admin {
+            Err(AuthenticationError::UnderAuthenticated)?;
+        }
+
+        let usernames = match self.database.delete_resident(request).await {
+            Ok(usernames) => usernames,
+            Err(DatabaseError::ConstraintViolation) => {
+                return Ok(with_status(
+                    "Resident accounts still have vehicles",
+                    StatusCode::CONFLICT,
+                ));
+            }
+            Err(error) => return Err(error.into()),
+        };
+        for username in usernames {
+            if let Some(token) = self.users.get_token_of(&username).await {
+                let _err = self.users.clone().logout_handle(token).await;
+            }
+        }
+
+        Ok(with_status("", StatusCode::NO_CONTENT))
     }
 
     async fn get_resident_handle(

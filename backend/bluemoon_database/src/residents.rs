@@ -37,6 +37,12 @@ pub struct ResidentModificationRequest {
     apartment: Option<ApartmentId>,
 }
 
+#[derive(Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub struct ResidentDeletionRequest {
+    id: ResidentId,
+}
+
 #[derive(Debug)]
 enum Relation {
     Owner = 0,
@@ -88,6 +94,34 @@ impl Display for Relation {
 }
 
 impl Database {
+    /// Deletes a resident and their linked accounts in one transaction.
+    ///
+    /// # Errors
+    ///
+    /// Returns `DatabaseError::NoRowsAltered` if the resident does not exist,
+    /// `DatabaseError::ConstraintViolation` if a linked account has vehicles,
+    /// or a database error if the deletion fails.
+    pub async fn delete_resident(
+        &self,
+        request: ResidentDeletionRequest,
+    ) -> Result<Vec<String>, DatabaseError> {
+        const QUERY: &str = "delete from Residents where id = ?;";
+
+        let mut database = self.connection.lock().await;
+        let transaction = database.transaction()?;
+        let usernames = transaction
+            .prepare("select username from Users where belongs_to = ?;")?
+            .query_map([request.id], |row| row.get(0))?
+            .collect::<Result<Vec<String>, _>>()?;
+
+        transaction.execute("delete from Users where belongs_to = ?;", [request.id])?;
+        let rows_deleted = transaction.execute(QUERY, [request.id])?;
+        (rows_deleted != 0).ok_or(DatabaseError::NoRowsAltered)?;
+        transaction.commit()?;
+
+        Ok(usernames)
+    }
+
     /// Adds a resident to the database
     ///
     /// # Errors
