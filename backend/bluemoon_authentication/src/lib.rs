@@ -209,7 +209,7 @@ impl AuthenticatedUsers {
         Ok(valid_credentials(&token))
     }
 
-    /// Returns the privilege level of the session identified by `token`.
+    /// Returns the privilege level and username of the session identified by `token`.
     ///
     /// # Errors
     ///
@@ -219,9 +219,10 @@ impl AuthenticatedUsers {
         token: AuthenticationToken,
     ) -> Result<impl Reply, Rejection> {
         let role = self.authenticated_as(&token).await?;
+        let username = self.get_username_of(&token).await?;
 
         Ok(with_status(
-            json(&json!({"role": &role.to_string()})),
+            json(&json!({"role": &role.to_string(), "username": &username})),
             StatusCode::OK,
         ))
     }
