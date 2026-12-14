@@ -30,6 +30,8 @@ const state = {
   householdResidentsToken: 0,
   selectedResident: null,
   showCreateResident: false,
+  showEditResident: false,
+  editingResidentId: null,
   residentFormBusy: false,
   residentFormError: '',
   residentFormDraft: {
@@ -150,6 +152,7 @@ const ICONS = {
   wallet: '<rect x="3" y="5" width="18" height="15" rx="2"/><path d="M3 8h18M16 14h2"/>',
   home: '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7h-6v7H4a1 1 0 0 1-1-1V10Z"/>',
   dots: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+  edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/>',
   alert: '<path d="M12 3 2.8 19h18.4L12 3Z"/><path d="M12 9v4M12 16h.01"/>',
 }
 
@@ -206,7 +209,18 @@ const RESIDENT_RELATIONS = [
   { value: 'owner', label: 'Chủ hộ' },
   { value: 'spouse', label: 'Vợ/Chồng' },
   { value: 'child', label: 'Con' },
+  { value: 'grandchild', label: 'Cháu' },
+  { value: 'parent', label: 'Cha/Mẹ' },
+  { value: 'grandparent', label: 'Ông/Bà' },
+  { value: 'relative', label: 'Họ hàng' },
+  { value: 'acquaintance', label: 'Người quen' },
 ]
+
+function dateInputFromUnix(unixSeconds) {
+  const value = Number(unixSeconds)
+  if (!Number.isFinite(value) || value <= 0) return ''
+  return localDateInput(new Date(value * 1000))
+}
 
 function emptyResidentDraft(apartmentId = null, relation = 'owner') {
   return {
@@ -217,6 +231,21 @@ function emptyResidentDraft(apartmentId = null, relation = 'owner') {
     citizenId: '',
     relation,
     apartmentId: apartmentId === null ? null : Number(apartmentId),
+  }
+}
+
+function residentDraftFrom(resident) {
+  return {
+    name: String(resident?.name || ''),
+    gender: Number(resident?.gender) === 1 ? '1' : '0',
+    dateOfBirth: dateInputFromUnix(resident?.['date-of-birth']),
+    movedIn: dateInputFromUnix(resident?.['moved-in']),
+    citizenId: String(resident?.['citizen-id'] || ''),
+    relation: String(resident?.relation || 'owner').toLowerCase(),
+    apartmentId:
+      state.page === 'my-apartment'
+        ? (state.residentApartment?.id ?? null)
+        : state.selectedApartmentId,
   }
 }
 
@@ -285,6 +314,8 @@ function setPage(page) {
   state.selectedResident = null
   state.feeStatusDetail = null
   state.showCreateResident = false
+  state.showEditResident = false
+  state.editingResidentId = null
   state.residentFormError = ''
   render()
   if (page === 'overview') loadDashboard()
@@ -407,6 +438,8 @@ async function handleLogin(event) {
     state.selectedApartmentId = null
     state.selectedResident = null
     state.showCreateResident = false
+    state.showEditResident = false
+    state.editingResidentId = null
     render()
     loadDashboard()
   } catch (error) {
@@ -456,7 +489,8 @@ function renderShell() {
           ${pageContent}
         </main>
       </div>
-      ${state.showCreateResident ? renderCreateResidentModal() : ''}
+      ${state.showCreateResident ? renderResidentFormModal() : ''}
+      ${state.showEditResident ? renderResidentFormModal({ editing: true }) : ''}
       ${state.selectedResident ? renderResidentDetailModal() : ''}
       ${state.feeStatusDetail ? renderFeeStatusModal() : ''}
       ${state.toast ? `<div class="toast toast-${state.toast.kind}" role="status">${icon(state.toast.kind === 'error' ? 'alert' : 'check', 18)}<span>${esc(state.toast.message)}</span><button type="button" data-action="dismiss-toast" aria-label="Đóng">${icon('close', 16)}</button></div>` : ''}
@@ -769,16 +803,21 @@ function renderResidentDetailModal() {
       <tr><td><strong>Ngày vào</strong></td><td>${dateLabel(resident['moved-in'])}</td></tr>
       <tr><td><strong>Quan hệ</strong></td><td>${esc(residentRelationLabel(resident))}</td></tr>
     </tbody></table></div>
-    <div class="modal-actions"><button class="button button-secondary" type="button" data-action="close-resident-detail">Đóng</button></div>
+    <div class="modal-actions">${state.role === 'admin' ? `<button class="button button-primary" type="button" data-action="edit-resident" data-id="${Number(resident.id)}">${icon('edit', 16)} Sửa hồ sơ</button>` : ''}<button class="button button-secondary" type="button" data-action="close-resident-detail">Đóng</button></div>
   </section></div>`
 }
 
-function renderCreateResidentModal() {
+function renderResidentFormModal({ editing = false } = {}) {
   const draft = state.residentFormDraft
-  return `<div class="modal-backdrop" data-action="close-resident-modal"><section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="create-resident-title" data-modal-content>
-    <div class="modal-heading"><h2 id="create-resident-title">Thêm cư dân</h2><button class="icon-button" type="button" data-action="close-resident-modal" aria-label="Đóng">${icon('close', 19)}</button></div>
+  const title = editing ? 'Sửa hồ sơ cư dân' : 'Thêm cư dân'
+  const formId = editing ? 'edit-resident-form' : 'create-resident-form'
+  const busy = state.residentFormBusy
+  const submitLabel = editing ? 'Lưu thay đổi' : 'Tạo hồ sơ'
+  const busyLabel = editing ? 'Đang lưu…' : 'Đang tạo…'
+  return `<div class="modal-backdrop" data-action="close-resident-modal"><section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="resident-form-title" data-modal-content>
+    <div class="modal-heading"><h2 id="resident-form-title">${title}</h2><button class="icon-button" type="button" data-action="close-resident-modal" aria-label="Đóng">${icon('close', 19)}</button></div>
     ${state.residentFormError ? `<div class="alert alert-error">${icon('alert', 17)}<span>${esc(state.residentFormError)}</span></div>` : ''}
-    <form id="create-resident-form" class="form-stack">
+    <form id="${formId}" class="form-stack">
       <label class="field"><span>Họ tên <em>*</em></span><input name="residentName" type="text" maxlength="100" placeholder="Ví dụ: Nguyễn Văn A" value="${esc(draft.name)}" required autofocus></label>
       <div class="form-row">
         <label class="field"><span>CCCD (tùy chọn)</span><input name="residentCitizenId" type="text" maxlength="20" inputmode="numeric" placeholder="Ví dụ: 012345678901" value="${esc(draft.citizenId)}"></label>
@@ -789,7 +828,7 @@ function renderCreateResidentModal() {
         <label class="field"><span>Ngày sinh <em>*</em></span><input name="residentDob" type="date" max="${localDateInput()}" value="${esc(draft.dateOfBirth)}" required></label>
       </div>
       <label class="field"><span>Ngày vào <em>*</em></span><input name="residentMovedIn" type="date" value="${esc(draft.movedIn)}" required></label>
-      <div class="modal-actions"><button class="button button-secondary" type="button" data-action="close-resident-modal">Hủy</button><button class="button button-primary" type="submit" ${state.residentFormBusy ? 'disabled' : ''}>${state.residentFormBusy ? '<span class="spinner spinner-light"></span> Đang tạo…' : icon('plus', 17) + ' Tạo hồ sơ'}</button></div>
+      <div class="modal-actions"><button class="button button-secondary" type="button" data-action="close-resident-modal">Hủy</button><button class="button button-primary" type="submit" ${busy ? 'disabled' : ''}>${busy ? `<span class="spinner spinner-light"></span> ${busyLabel}` : icon(editing ? 'edit' : 'plus', 17) + ` ${submitLabel}`}</button></div>
     </form>
   </section></div>`
 }
@@ -1130,6 +1169,8 @@ async function handleAction(actionElement, event) {
     state.feeStatusDetail = null
     state.feeStatus = []
     state.showCreateResident = false
+    state.showEditResident = false
+    state.editingResidentId = null
     renderLogin()
   } else if (action === 'retry-page') {
     setPage(state.page)
@@ -1230,6 +1271,21 @@ async function handleAction(actionElement, event) {
     )
     state.residentFormError = ''
     state.showCreateResident = true
+    state.showEditResident = false
+    state.editingResidentId = null
+    render()
+  } else if (action === 'edit-resident') {
+    if (state.role !== 'admin') return
+    const id = Number(actionElement.dataset.id)
+    if (!Number.isSafeInteger(id) || id <= 0) return
+    const resident = currentResidentList().find((item) => Number(item.id) === id)
+    if (!resident) return
+    state.residentFormDraft = residentDraftFrom(resident)
+    state.residentFormError = ''
+    state.editingResidentId = id
+    state.showCreateResident = false
+    state.showEditResident = true
+    state.selectedResident = null
     render()
   } else if (action === 'close-resident-modal') {
     if (
@@ -1238,6 +1294,8 @@ async function handleAction(actionElement, event) {
     )
       return
     state.showCreateResident = false
+    state.showEditResident = false
+    state.editingResidentId = null
     state.residentFormError = ''
     render()
   } else if (action === 'open-resident-detail') {
@@ -1396,18 +1454,19 @@ async function handleCreateUser(event) {
   }
 }
 
-async function ensureAdminSession() {
+async function ensureAdminSession(action = 'thêm cư dân') {
   const session = await api.role()
   const role = String(session?.role || '').toLowerCase()
   if (role === 'admin') return true
   state.role = ['admin', 'accountant', 'resident'].includes(role) ? role : null
   state.showCreateResident = false
+  state.showEditResident = false
+  state.editingResidentId = null
   state.apartmentResidents = []
   state.apartmentResidentsError = ''
   state.selectedApartmentId = null
   state.selectedResident = null
-  state.pageError =
-    'Phiên đăng nhập hiện tại không phải tài khoản Admin. Vui lòng đăng nhập lại bằng tài khoản Admin để thêm cư dân.'
+  state.pageError = `Phiên đăng nhập hiện tại không phải tài khoản Admin. Vui lòng đăng nhập lại bằng tài khoản Admin để ${action}.`
   return false
 }
 
@@ -1463,6 +1522,72 @@ async function handleCreateResident(event) {
     } else if (error instanceof ApiError && error.status >= 500) {
       state.residentFormError =
         'Máy chủ không thể tạo hồ sơ. Phiên đăng nhập có thể đã thay đổi; vui lòng đăng nhập lại bằng tài khoản Admin.'
+    } else {
+      state.residentFormError = error.message
+    }
+  } finally {
+    state.residentFormBusy = false
+    if (state.page === 'apartments') render()
+  }
+}
+
+async function handleEditResident(event) {
+  event.preventDefault()
+  const form = event.target
+  if (!(form instanceof HTMLFormElement)) return
+  const values = new FormData(form)
+  const id = Number(state.editingResidentId)
+  const name = String(values.get('residentName') || '').trim()
+  const gender = Number(values.get('residentGender'))
+  const dateOfBirth = dateInputToUnix(values.get('residentDob'))
+  const movedIn = dateInputToUnix(values.get('residentMovedIn'))
+  const citizenId = String(values.get('residentCitizenId') || '').trim()
+  const relation = String(values.get('residentRelation') || '').trim()
+  if (
+    !Number.isSafeInteger(id) ||
+    id <= 0 ||
+    !name ||
+    !Number.isInteger(gender) ||
+    ![0, 1].includes(gender) ||
+    !RESIDENT_RELATIONS.some((item) => item.value === relation) ||
+    dateOfBirth === null ||
+    movedIn === null
+  ) {
+    state.residentFormError =
+      'Vui lòng nhập đầy đủ họ tên, giới tính, quan hệ, ngày sinh và ngày vào hợp lệ.'
+    render()
+    return
+  }
+  state.residentFormBusy = true
+  state.residentFormError = ''
+  render()
+  try {
+    if (!(await ensureAdminSession('sửa cư dân'))) return
+    await api.editResident({
+      id,
+      name,
+      gender,
+      'date-of-birth': dateOfBirth,
+      'moved-in': movedIn,
+      'citizen-id': citizenId || null,
+      relation,
+    })
+    const apartment = Number(state.selectedApartmentId)
+    state.showEditResident = false
+    state.editingResidentId = null
+    state.residentFormDraft = emptyResidentDraft(apartment)
+    showToast(`Đã cập nhật hồ sơ cư dân ${name}.`)
+    await getFloor(state.selectedFloor, { force: true }).catch(() => {})
+    await loadApartmentResidents({ renderAfter: false })
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 400) {
+      state.residentFormError =
+        'Dữ liệu chưa hợp lệ. Vui lòng kiểm tra lại quan hệ, CCCD và ngày tháng.'
+    } else if (error instanceof ApiError && error.status === 404) {
+      state.residentFormError = 'Không tìm thấy hồ sơ cư dân cần sửa. Danh sách có thể đã thay đổi.'
+    } else if (error instanceof ApiError && error.status >= 500) {
+      state.residentFormError =
+        'Máy chủ không thể cập nhật hồ sơ. Phiên đăng nhập có thể đã thay đổi; vui lòng đăng nhập lại bằng tài khoản Admin.'
     } else {
       state.residentFormError = error.message
     }
@@ -1596,6 +1721,7 @@ function bindAppEvents() {
     if (event.target.id === 'create-fee-form') handleCreateFee(event)
     if (event.target.id === 'create-user-form') handleCreateUser(event)
     if (event.target.id === 'create-resident-form') handleCreateResident(event)
+    if (event.target.id === 'edit-resident-form') handleEditResident(event)
   })
   appRoot.addEventListener('keydown', (event) => {
     if (event.key === 'Enter' && event.target?.dataset?.action === 'open-resident-detail') {
@@ -1604,8 +1730,10 @@ function bindAppEvents() {
       return
     }
     if (event.key === 'Escape') {
-      if (state.showCreateResident) {
+      if (state.showCreateResident || state.showEditResident) {
         state.showCreateResident = false
+        state.showEditResident = false
+        state.editingResidentId = null
         state.residentFormError = ''
         render()
       } else if (state.selectedResident) {

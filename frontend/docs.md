@@ -42,6 +42,7 @@ Node.js cần đáp ứng một trong các điều kiện: `20.19.0+` trên nhá
 - Frontend chỉ gửi yêu cầu và hiển thị kết quả; xác thực, phân quyền và kiểm tra dữ liệu vẫn do backend quyết định.
 - Không tự tạo endpoint hoặc thêm xử lý nghiệp vụ vào frontend khi backend chưa cung cấp chức năng tương ứng.
 - Dữ liệu khoản thu của từng căn hộ được truy vấn qua `/api/apartment/{id}/fee` khi cần xem hoặc cập nhật trạng thái. Trang Quản lý khoản thu (Admin) và tab Loại khoản thu (Kế toán, chỉ xem) dùng `/api/fee/status` để tổng hợp tình trạng đã thu/chưa thu theo từng loại khoản thu mà không cần tải toàn bộ danh sách khoản thu của tòa nhà.
+- Admin có thể thêm và sửa hồ sơ cư dân qua `/api/resident/new` và `/api/resident/edit`. Form hỗ trợ đủ 8 quan hệ với chủ hộ do backend định nghĩa: `owner`, `spouse`, `child`, `grandchild`, `parent`, `grandparent`, `relative`, `acquaintance`.
 - Tài khoản cư dân cần có liên kết `belongs-to` tới hồ sơ cư dân hợp lệ để backend tra cứu căn hộ. Khi tạo tài khoản cư dân, giao diện yêu cầu mã hồ sơ cư dân có sẵn.
 
 ## Các lệnh npm
