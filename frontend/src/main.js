@@ -92,6 +92,7 @@ const NAVIGATION = {
     { id: 'overview', label: 'Tổng quan', icon: 'grid' },
     { id: 'fees', label: 'Quản lý khoản thu', icon: 'receipt' },
     { id: 'apartments', label: 'Căn hộ', icon: 'building' },
+    { id: 'vehicle-requests', label: 'Xét duyệt phương tiện', icon: 'car' },
     { id: 'users', label: 'Tài khoản', icon: 'users' },
   ],
   accountant: [
@@ -116,6 +117,11 @@ const TITLES = {
     'DANH SÁCH CĂN HỘ',
     'Căn hộ',
     'Tra cứu căn hộ và thông tin khoản thu theo từng căn.',
+  ],
+  'vehicle-requests': [
+    'QUẢN LÝ PHƯƠNG TIỆN',
+    'Xét duyệt phương tiện',
+    'Theo dõi và xử lý các yêu cầu đăng ký phương tiện trên toàn hệ thống.',
   ],
   ledger: ['TÀI CHÍNH', 'Sổ khoản thu', 'Theo dõi trạng thái các khoản thu theo căn hộ.'],
   'fee-types': [
@@ -337,6 +343,7 @@ function setPage(page) {
   }
   if (page === 'fee-types') loadFeeStatus()
   if (page === 'apartments' || page === 'ledger') loadSelectedFloor()
+  if (page === 'vehicle-requests' && state.role === 'admin') loadVehicleRequests()
   if (page === 'users') loadUsers()
   if (page === 'my-apartment') loadResidentApartment()
 }
@@ -521,6 +528,8 @@ function renderCurrentPage() {
   if (state.page === 'fees') return renderFeesPage()
   if (state.page === 'fee-types') return renderFeeTypesPage()
   if (state.page === 'apartments') return renderApartmentsPage(false)
+  if (state.page === 'vehicle-requests' && state.role === 'admin')
+    return renderVehicleRequestsPage()
   if (state.page === 'ledger') return renderApartmentsPage(true)
   if (state.page === 'users') return renderUsersPage()
   if (state.page === 'my-apartment') return renderMyApartmentPage()
@@ -837,15 +846,14 @@ function renderVehicleTable(vehicles, { canDelete = false } = {}) {
   return `<div class="table-wrap"><table class="data-table vehicle-table"><thead><tr><th>Loại phương tiện</th><th>Biển kiểm soát</th><th>Hãng xe</th><th>Năm sản xuất</th>${canDelete ? '<th class="align-right">Thao tác</th>' : ''}</tr></thead><tbody>${vehicles.map((vehicle) => `<tr><td><strong>${esc(vehicleTypeLabel(vehicle.type))}</strong></td><td>${vehicle['license-plate'] ? esc(vehicle['license-plate']) : '—'}</td><td>${vehicle.brand ? esc(vehicle.brand) : '—'}</td><td>${vehicle['manufactured-year'] || '—'}</td>${canDelete ? `<td class="align-right"><button class="button button-quiet-danger button-small" type="button" data-action="delete-vehicle" data-id="${Number(vehicle.id)}" ${state.actionBusy === `vehicle-${Number(vehicle.id)}` ? 'disabled' : ''}>${state.actionBusy === `vehicle-${Number(vehicle.id)}` ? 'Đang xóa…' : `${icon('close', 14)} Xóa`}</button></td>` : ''}</tr>`).join('')}</tbody></table></div>`
 }
 
-function renderVehicleRequestsPanel() {
-  // The current backend's Vehicle type omits the apartment field when serializing
-  // pending requests, so the admin queue is intentionally shown across all apartments.
+function renderVehicleRequestsPage() {
+  // VehicleAdditionRequest flattens Vehicle in the API response. The backend
+  // serializes Vehicle.apartment as the top-level JSON field "apartment".
   const requests = state.vehicleRequests
-  const showApartment = requests.some((request) => request.apartment !== undefined)
   const content = requests.length
-    ? `<div class="table-wrap"><table class="data-table vehicle-table"><thead><tr><th>Mã yêu cầu</th><th>Người yêu cầu</th>${showApartment ? '<th>Căn hộ</th>' : ''}<th>Loại phương tiện</th><th>Biển kiểm soát</th><th>Hãng xe</th><th>Năm sản xuất</th><th class="align-right">Thao tác</th></tr></thead><tbody>${requests.map((request) => `<tr><td>#${Number(request.id)}</td><td>${esc(request['requested-by'] || 'Cư dân')}</td>${showApartment ? `<td>${request.apartment ? `Căn ${esc(request.apartment)}` : '—'}</td>` : ''}<td>${esc(vehicleTypeLabel(request.type))}</td><td>${request['license-plate'] ? esc(request['license-plate']) : '—'}</td><td>${request.brand ? esc(request.brand) : '—'}</td><td>${request['manufactured-year'] || '—'}</td><td><div class="vehicle-action-buttons"><button class="button button-primary button-small" type="button" data-action="approve-vehicle-request" data-id="${Number(request.id)}" ${state.actionBusy === `vehicle-request-${Number(request.id)}` ? 'disabled' : ''}>Duyệt</button><button class="button button-quiet-danger button-small" type="button" data-action="reject-vehicle-request" data-id="${Number(request.id)}" ${state.actionBusy === `vehicle-request-${Number(request.id)}` ? 'disabled' : ''}>Từ chối</button></div></td></tr>`).join('')}</tbody></table></div>`
+    ? `<div class="table-wrap"><table class="data-table vehicle-table"><thead><tr><th>Căn hộ yêu cầu</th><th>Người yêu cầu</th><th>Loại phương tiện</th><th>Biển kiểm soát</th><th>Hãng xe</th><th>Năm sản xuất</th><th class="align-right">Thao tác</th></tr></thead><tbody>${requests.map((request) => `<tr><td><strong>${request.apartment ? `Căn ${esc(request.apartment)}` : '—'}</strong></td><td>${esc(request['requested-by'] || 'Cư dân')}</td><td>${esc(vehicleTypeLabel(request.type))}</td><td>${request['license-plate'] ? esc(request['license-plate']) : '—'}</td><td>${request.brand ? esc(request.brand) : '—'}</td><td>${request['manufactured-year'] || '—'}</td><td><div class="vehicle-action-buttons"><button class="button button-primary button-small" type="button" data-action="approve-vehicle-request" data-id="${Number(request.id)}" ${state.actionBusy === `vehicle-request-${Number(request.id)}` ? 'disabled' : ''}>Duyệt</button><button class="button button-quiet-danger button-small" type="button" data-action="reject-vehicle-request" data-id="${Number(request.id)}" ${state.actionBusy === `vehicle-request-${Number(request.id)}` ? 'disabled' : ''}>Từ chối</button></div></td></tr>`).join('')}</tbody></table></div>`
     : `<div class="empty-state compact-empty"><strong>Không có yêu cầu chờ duyệt</strong><p>Hiện không có yêu cầu đăng ký phương tiện nào đang chờ xử lý.</p></div>`
-  return `<section class="vehicle-requests-section"><div class="panel-heading"><div><h3>Yêu cầu phương tiện chờ duyệt</h3><p>${state.vehicleRequestsLoading ? 'Đang tải yêu cầu…' : `${requests.length} yêu cầu chờ xử lý trên toàn hệ thống`}</p></div><button class="button button-secondary button-small" type="button" data-action="refresh-vehicle-requests">${icon('refresh', 15)} Tải lại</button></div>
+  return `<section class="panel vehicle-requests-section vehicle-requests-standalone"><div class="panel-heading"><div><h2>Yêu cầu phương tiện chờ xét duyệt</h2><p>${state.vehicleRequestsLoading ? 'Đang tải yêu cầu…' : `${requests.length} yêu cầu chờ xử lý trên toàn hệ thống`}</p></div><button class="button button-secondary button-small" type="button" data-action="refresh-vehicle-requests">${icon('refresh', 15)} Tải lại</button></div>
     ${state.vehicleRequestsError ? `<div class="alert alert-error">${icon('alert', 17)}<span>${esc(state.vehicleRequestsError)}</span><button class="text-button" data-action="refresh-vehicle-requests">Thử lại</button></div>` : state.vehicleRequestsLoading ? loadingBlock('Đang tải yêu cầu phương tiện…') : content}
   </section>`
 }
@@ -854,7 +862,7 @@ function renderApartmentVehiclesPanel() {
   const isAdmin = state.role === 'admin'
   return `<section class="apartment-tab-content apartment-vehicles-panel"><div class="panel-heading"><div><h2>Phương tiện trong căn hộ</h2><p>${state.vehiclesLoading ? 'Đang tải dữ liệu…' : `${state.vehicles.length} phương tiện đã được duyệt`}</p></div><div class="vehicle-panel-actions"><button class="button button-secondary button-small" type="button" data-action="refresh-apartment-vehicles">${icon('refresh', 15)} Tải lại</button><button class="button button-primary button-small" type="button" data-action="show-vehicle-form">${icon('plus', 15)} ${isAdmin ? 'Thêm phương tiện' : 'Đăng ký phương tiện'}</button></div></div>
     ${state.vehiclesError ? `<div class="alert alert-error">${icon('alert', 17)}<span>${esc(state.vehiclesError)}</span><button class="text-button" data-action="refresh-apartment-vehicles">Thử lại</button></div>` : state.vehiclesLoading ? loadingBlock('Đang tải danh sách phương tiện…') : renderVehicleTable(state.vehicles, { canDelete: isAdmin })}
-    ${isAdmin ? renderVehicleRequestsPanel() : `<p class="table-footnote vehicle-request-note">Yêu cầu đăng ký phương tiện sẽ được gửi tới Ban quản lý để xét duyệt. Phương tiện chỉ xuất hiện trong danh sách sau khi được duyệt.</p>`}
+    ${isAdmin ? '' : `<p class="table-footnote vehicle-request-note">Yêu cầu đăng ký phương tiện sẽ được gửi tới Ban quản lý để xét duyệt. Phương tiện chỉ xuất hiện trong danh sách sau khi được duyệt.</p>`}
   </section>`
 }
 
@@ -1151,7 +1159,6 @@ async function loadSelectedFloor({ force = false } = {}) {
         loadApartmentFees({ renderAfter: false }),
         loadApartmentVehicles({ renderAfter: false }),
         state.role === 'admin' ? loadApartmentResidents({ renderAfter: false }) : Promise.resolve(),
-        state.role === 'admin' ? loadVehicleRequests({ renderAfter: false }) : Promise.resolve(),
       ])
     }
     if (state.page === 'apartments' || state.page === 'ledger') render()
@@ -1407,7 +1414,6 @@ async function handleAction(actionElement, event) {
       loadApartmentFees({ renderAfter: false }),
       loadApartmentVehicles({ renderAfter: false }),
       state.role === 'admin' ? loadApartmentResidents({ renderAfter: false }) : Promise.resolve(),
-      state.role === 'admin' ? loadVehicleRequests({ renderAfter: false }) : Promise.resolve(),
     ])
     render()
   } else if (action === 'refresh-apartment') {
@@ -1415,7 +1421,6 @@ async function handleAction(actionElement, event) {
       loadApartmentFees({ renderAfter: false }),
       loadApartmentVehicles({ renderAfter: false }),
       state.role === 'admin' ? loadApartmentResidents({ renderAfter: false }) : Promise.resolve(),
-      state.role === 'admin' ? loadVehicleRequests({ renderAfter: false }) : Promise.resolve(),
     ])
     render()
   } else if (action === 'select-apartment-tab') {
@@ -1492,10 +1497,7 @@ async function handleAction(actionElement, event) {
     try {
       await api.approveVehicle({ id: requestId, approve })
       showToast(approve ? 'Đã duyệt yêu cầu phương tiện.' : 'Đã từ chối yêu cầu phương tiện.')
-      await Promise.all([
-        loadApartmentVehicles({ renderAfter: false }),
-        loadVehicleRequests({ renderAfter: false }),
-      ])
+      await loadVehicleRequests({ renderAfter: false })
     } catch (error) {
       showToast(error.message, 'error')
     } finally {

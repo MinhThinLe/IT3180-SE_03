@@ -1371,9 +1371,12 @@ select:focus-visible {
   white-space: nowrap;
 }
 .vehicle-requests-section {
-  margin-top: 25px;
-  padding-top: 21px;
-  border-top: 1px solid #edf1f6;
+  padding: 22px;
+}
+.vehicle-requests-standalone .panel-heading h2 {
+  margin: 0;
+  color: #34475e;
+  font-size: 16px;
 }
 .vehicle-requests-section .panel-heading {
   align-items: center;
