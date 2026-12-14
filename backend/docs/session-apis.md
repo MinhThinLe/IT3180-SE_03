@@ -15,11 +15,12 @@ Trong đó, `Admin` truy cập được các API liên quan đến quản lý v�
 
 **Cheat sheet**
 
-| Đã cài đặt | Base URL                               | Loại yêu cầu | Mô tả                 |
-| ---------- | -------------------------------------- | ------------ | --------------------- |
-| ✅         | [`/api/role`](#Lấy-vai-trò-hiện-tại)   | `GET`        | Lấy vai trò hiện tại  |
-| ✅         | [`/api/roles`](#Lấy-danh-sách-vai-trò) | `GET`        | Lấy danh sách vai trò |
-| ✅         | [`/api/logout`](#Đăng-xuất)            | `POST`       | Đăng xuất             |
+| Đã cài đặt | Base URL                                        | Loại yêu cầu | Mô tả                       |
+| ---------- | ----------------------------------------------- | ------------ | --------------------------- |
+| ✅         | [`/api/role`](#Lấy-vai-trò-hiện-tại)            | `GET`        | Lấy vai trò hiện tại        |
+| ✅         | [`/api/username`](#Lấy-tên-người-dùng-hiện-tại) | `GET`        | Lấy tên người dùng hiện tại |
+| ✅         | [`/api/roles`](#Lấy-danh-sách-vai-trò)          | `GET`        | Lấy danh sách vai trò       |
+| ✅         | [`/api/logout`](#Đăng-xuất)                     | `POST`       | Đăng xuất                   |
 
 # Lấy vai trò hiện tại
 
@@ -35,6 +36,21 @@ Trong đó, `Admin` truy cập được các API liên quan đến quản lý v�
 | Tên trường   | Kiểu dữ liệu |
 | ------------ | ------------ |
 | `role`       | `string`     |
+
+# Lấy tên người dùng hiện tại
+
+## Yêu cầu
+
+| Trường      | Thông tin      |
+| ----------- | -------------- |
+| Phương thức | `GET`          |
+| Endpoint    | `api/username` |
+
+## Thân phản hồi
+
+| Tên trường | Kiểu dữ liệu |
+| ---------- | ------------ |
+| `username` | `string`     |
 
 # Lấy danh sách vai trò
 
