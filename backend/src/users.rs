@@ -19,6 +19,7 @@ impl Server {
         self.clone()
             .create_user()
             .or(self.clone().current_role())
+            .or(self.clone().current_username())
             .or(self.clone().delete_user())
             .or(self.clone().edit_user())
             .or(self.clone().roles())
@@ -34,6 +35,19 @@ impl Server {
             .and(auth_token())
             .and_then(|server: Self, token| server.users.current_role_handle(token))
             .recover(handle_rejection)
+    }
+
+    fn current_username(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
+        method::get()
+            .and(path(API_ROOT_URL))
+            .and(path!("username"))
+            .and(self.inject())
+            .and(auth_token())
+            .and_then(|server: Self, token| async move {
+                Ok::<warp::reply::Json, Rejection>(json(
+                    &json!({ "username": server.users.get_username_of(&token).await?}),
+                ))
+            })
     }
 
     fn roles(self) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
