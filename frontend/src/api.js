@@ -88,6 +88,7 @@ export const api = {
     apiRequest(`/apartments/${Number(floor)}`).then((data) => data?.apartments || []),
   apartmentFees: (apartmentId) =>
     apiRequest(`/apartment/${Number(apartmentId)}/fee`).then((data) => data?.fees || []),
+  feeStatus: () => apiRequest('/fee/status').then((data) => data?.fees || []),
   apartmentInfo: (apartmentId) => apiRequest(`/apartment/${Number(apartmentId)}/info`),
   residentInfo: (residentId) => apiRequest(`/resident/${Number(residentId)}/info`),
   createResident: (payload) => apiRequest('/resident/new', { method: 'POST', body: payload }),
