@@ -8,7 +8,7 @@ use warp::reply::{Reply, json, with_status};
 
 use bluemoon_authentication::{AuthenticationError, AuthenticationToken, PrivilegeLevel};
 use bluemoon_database::{
-    Resident, ResidentDeletionRequest, ResidentId, ResidentModificationRequest,
+    DatabaseError, Resident, ResidentDeletionRequest, ResidentId, ResidentModificationRequest,
 };
 
 use crate::server::{API_ROOT_URL, Server, auth_token, handle_rejection};
@@ -76,7 +76,16 @@ impl Server {
             Err(AuthenticationError::UnderAuthenticated)?;
         }
 
-        let usernames = self.database.delete_resident(request).await?;
+        let usernames = match self.database.delete_resident(request).await {
+            Ok(usernames) => usernames,
+            Err(DatabaseError::ConstraintViolation) => {
+                return Ok(with_status(
+                    "Resident accounts still have vehicles",
+                    StatusCode::CONFLICT,
+                ));
+            }
+            Err(error) => return Err(error.into()),
+        };
         for username in usernames {
             if let Some(token) = self.users.get_token_of(&username).await {
                 let _err = self.users.clone().logout_handle(token).await;

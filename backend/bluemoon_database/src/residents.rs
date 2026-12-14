@@ -99,7 +99,7 @@ impl Database {
     /// # Errors
     ///
     /// Returns `DatabaseError::NoRowsAltered` if the resident does not exist,
-    /// `DatabaseError::ResidentHasVehicles` if a linked account has vehicles,
+    /// `DatabaseError::ConstraintViolation` if a linked account has vehicles,
     /// or a database error if the deletion fails.
     pub async fn delete_resident(
         &self,
@@ -109,15 +109,6 @@ impl Database {
 
         let mut database = self.connection.lock().await;
         let transaction = database.transaction()?;
-        let has_vehicles: bool = transaction.query_one(
-            "select exists(select 1 from Vehicles join Users on Users.id = Vehicles.requested_by where Users.belongs_to = ?);",
-            [request.id],
-            |row| row.get(0),
-        )?;
-        if has_vehicles {
-            return Err(DatabaseError::ResidentHasVehicles);
-        }
-
         let usernames = transaction
             .prepare("select username from Users where belongs_to = ?;")?
             .query_map([request.id], |row| row.get(0))?
