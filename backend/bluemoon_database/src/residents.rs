@@ -37,10 +37,16 @@ pub struct ResidentModificationRequest {
     apartment: Option<ApartmentId>,
 }
 
+#[derive(Debug)]
 enum Relation {
     Owner = 0,
     Spouse,
     Child,
+    GrandChild,
+    Parent,
+    GrandParent,
+    Relative,
+    Acquaintance,
 }
 
 impl TryFrom<u32> for Relation {
@@ -50,6 +56,11 @@ impl TryFrom<u32> for Relation {
             0 => Self::Owner,
             1 => Self::Spouse,
             2 => Self::Child,
+            3 => Self::GrandChild,
+            4 => Self::Parent,
+            5 => Self::GrandParent,
+            6 => Self::Relative,
+            7 => Self::Acquaintance,
             _ => return Err(()),
         })
     }
@@ -58,23 +69,21 @@ impl TryFrom<u32> for Relation {
 impl FromStr for Relation {
     type Err = ();
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        Ok(match s {
-            "owner" => Self::Owner,
-            "spouse" => Self::Spouse,
-            "child" => Self::Child,
-            _ => return Err(()),
-        })
+        let mut variant = 0;
+        while let Ok(relation) = Relation::try_from(variant) {
+            if relation.to_string() == s {
+                return Ok(relation);
+            }
+            variant += 1;
+        }
+        Err(())
     }
 }
 
 impl Display for Relation {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let textual_repr = match self {
-            Self::Owner => "owner",
-            Self::Spouse => "spouse",
-            Self::Child => "child",
-        };
-        write!(f, "{textual_repr}")
+        let relation_name = format!("{self:?}").to_lowercase();
+        write!(f, "{relation_name}")
     }
 }
 
@@ -143,7 +152,7 @@ impl Database {
                 let relation = Relation::try_from(relation_id)
                     .map_err(|()| {
                         rusqlite::Error::InvalidColumnName(format!(
-                            "relation exected to be either 0, 1 or 2, found {relation_id}"
+                            "relation exected to be between 1..=7 , found {relation_id}"
                         ))
                     })?
                     .to_string()
