@@ -25,7 +25,6 @@ pub struct VehicleApprovalRequest {
 pub struct Vehicle {
     #[serde(skip_deserializing)]
     pub id: VehicleId,
-    #[serde(skip_serializing)]
     apartment: ApartmentId,
     #[serde(rename = "type")]
     type_name: Box<str>,
@@ -172,7 +171,7 @@ impl Database {
                     brand: row.get(3)?,
                     manufactured_year: row.get(4)?,
 
-                    apartment: 0,
+                    apartment,
                 })
             })?
             .map(|item| item.map_err(DatabaseError::from))
