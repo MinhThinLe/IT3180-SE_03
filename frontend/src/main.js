@@ -42,6 +42,11 @@ const state = {
     apartmentId: null,
   },
   feesLoading: false,
+  feeStatus: [],
+  feeStatusLoading: false,
+  feeStatusError: '',
+  feeStatusQuery: '',
+  feeStatusDetail: null,
   roles: [],
   users: [],
   userFilters: { username: '', displayName: '', role: '' },
@@ -79,6 +84,7 @@ const NAVIGATION = {
   ],
   accountant: [
     { id: 'overview', label: 'Tổng quan', icon: 'grid' },
+    { id: 'fee-types', label: 'Loại khoản thu', icon: 'chart' },
     { id: 'ledger', label: 'Sổ khoản thu', icon: 'receipt' },
   ],
   resident: [
@@ -92,7 +98,7 @@ const TITLES = {
   fees: [
     'TÀI CHÍNH',
     'Quản lý khoản thu',
-    'Tạo khoản thu mới và quản lý các loại khoản thu của tòa nhà.',
+    'Tạo khoản thu mới và theo dõi tình trạng thu phí theo từng căn hộ.',
   ],
   apartments: [
     'DANH SÁCH CĂN HỘ',
@@ -100,6 +106,11 @@ const TITLES = {
     'Tra cứu căn hộ và thông tin khoản thu theo từng căn.',
   ],
   ledger: ['TÀI CHÍNH', 'Sổ khoản thu', 'Theo dõi trạng thái các khoản thu theo căn hộ.'],
+  'fee-types': [
+    'TÀI CHÍNH',
+    'Loại khoản thu',
+    'Theo dõi tình trạng thu phí theo từng loại khoản thu.',
+  ],
   users: [
     'QUẢN TRỊ HỆ THỐNG',
     'Tài khoản',
@@ -272,11 +283,16 @@ function setPage(page) {
   state.pageError = ''
   state.mobileNavOpen = false
   state.selectedResident = null
+  state.feeStatusDetail = null
   state.showCreateResident = false
   state.residentFormError = ''
   render()
   if (page === 'overview') loadDashboard()
-  if (page === 'fees') loadFeeManagement()
+  if (page === 'fees') {
+    loadFeeManagement()
+    loadFeeStatus()
+  }
+  if (page === 'fee-types') loadFeeStatus()
   if (page === 'apartments' || page === 'ledger') loadSelectedFloor()
   if (page === 'users') loadUsers()
   if (page === 'my-apartment') loadResidentApartment()
@@ -442,6 +458,7 @@ function renderShell() {
       </div>
       ${state.showCreateResident ? renderCreateResidentModal() : ''}
       ${state.selectedResident ? renderResidentDetailModal() : ''}
+      ${state.feeStatusDetail ? renderFeeStatusModal() : ''}
       ${state.toast ? `<div class="toast toast-${state.toast.kind}" role="status">${icon(state.toast.kind === 'error' ? 'alert' : 'check', 18)}<span>${esc(state.toast.message)}</span><button type="button" data-action="dismiss-toast" aria-label="Đóng">${icon('close', 16)}</button></div>` : ''}
     </div>`
 }
@@ -449,6 +466,7 @@ function renderShell() {
 function renderCurrentPage() {
   if (state.page === 'overview') return renderOverview()
   if (state.page === 'fees') return renderFeesPage()
+  if (state.page === 'fee-types') return renderFeeTypesPage()
   if (state.page === 'apartments') return renderApartmentsPage(false)
   if (state.page === 'ledger') return renderApartmentsPage(true)
   if (state.page === 'users') return renderUsersPage()
@@ -557,10 +575,40 @@ function loadingBlock(message) {
   return `<div class="loading-panel"><span class="spinner"></span><strong>${esc(message)}</strong></div>`
 }
 
+function feeStatusView() {
+  const fees = state.feeStatus
+  const query = state.feeStatusQuery.trim().toLocaleLowerCase('vi-VN')
+  const filteredFees = fees.filter((fee) => {
+    if (!query) return true
+    const matchesName = String(fee.name || '')
+      .toLocaleLowerCase('vi-VN')
+      .includes(query)
+    const matchesApartment = [...(fee.paid || []), ...(fee.unpaid || [])].some((id) =>
+      String(id).includes(query),
+    )
+    return matchesName || matchesApartment
+  })
+  const totalPaid = fees.reduce((total, fee) => total + (fee.paid?.length || 0), 0)
+  const totalUnpaid = fees.reduce((total, fee) => total + (fee.unpaid?.length || 0), 0)
+  const collectedPercent =
+    totalPaid + totalUnpaid ? Math.round((totalPaid / (totalPaid + totalUnpaid)) * 100) : 0
+  return { fees, filteredFees, totalPaid, totalUnpaid, collectedPercent }
+}
+
+function feeStatusMetrics(fees, totalPaid, totalUnpaid, collectedPercent) {
+  return `<section class="metric-grid" aria-label="Tổng quan khoản thu">
+      ${metricCard('Loại khoản thu', fees.length, 'Khoản thu đang được theo dõi', 'receipt', 'blue')}
+      ${metricCard('Lượt đã thu', totalPaid, `${collectedPercent}% trên ${totalPaid + totalUnpaid} lượt cần thu`, 'check', 'green')}
+      ${metricCard('Lượt chưa thu', totalUnpaid, 'Số lượt cần thu còn lại', 'alert', 'amber')}
+    </section>`
+}
+
 function renderFeesPage() {
   const floors = optionsFloor(state.feeFormFloor)
   const apartmentList = state.floors.get(Number(state.feeFormFloor)) || []
+  const { fees, filteredFees, totalPaid, totalUnpaid, collectedPercent } = feeStatusView()
   return `
+    ${feeStatusMetrics(fees, totalPaid, totalUnpaid, collectedPercent)}
     <div class="content-grid content-grid-fees">
       <section class="panel form-panel"><div class="panel-heading"><div><h2>Tạo khoản thu mới</h2></div><span class="panel-step">01</span></div>
         ${state.feeFormError ? `<div class="alert alert-error">${icon('alert', 17)}<span>${esc(state.feeFormError)}</span></div>` : ''}
@@ -573,11 +621,54 @@ function renderFeesPage() {
           <button class="button button-primary button-large" type="submit" ${state.formBusy ? 'disabled' : ''}>${state.formBusy ? '<span class="spinner spinner-light"></span> Đang tạo…' : icon('plus', 18) + ' Tạo khoản thu'}</button>
         </form>
       </section>
-      <section class="panel list-panel"><div class="panel-heading"><div><h2>Tra cứu khoản thu</h2><p>Dữ liệu theo từng căn hộ</p></div><span class="metric-icon metric-blue">${icon('info', 20)}</span></div>
-        <div class="empty-state"><span class="empty-icon">${icon('receipt', 25)}</span><strong>Tra cứu theo căn hộ được chọn</strong><p>Giao diện chỉ tải các khoản thu của căn hộ cần xem, tránh truyền toàn bộ dữ liệu của tòa nhà. Số liệu tổng hợp sẽ dùng API thống kê riêng khi được tích hợp.</p></div>
-      </section>
+      ${renderFeeStatusPanel(filteredFees, collectedPercent)}
     </div>
     `
+}
+
+function renderFeeTypesPage() {
+  const { fees, filteredFees, totalPaid, totalUnpaid, collectedPercent } = feeStatusView()
+  return `
+    ${feeStatusMetrics(fees, totalPaid, totalUnpaid, collectedPercent)}
+    ${renderFeeStatusPanel(filteredFees, collectedPercent, 'Loại khoản thu')}
+  `
+}
+
+function renderFeeStatusPanel(fees, collectedPercent, title = 'Tra cứu khoản thu') {
+  const showLoading = state.feeStatusLoading && !state.feeStatus.length
+  const table = fees.length
+    ? `<div class="table-wrap"><table class="data-table fee-status-table"><thead><tr><th>Khoản thu</th><th>Hạn nộp</th><th>Tính chất</th><th>Tiến độ thu</th><th class="align-right">Đã thu</th><th class="align-right">Chưa thu</th><th class="align-right">Chi tiết</th></tr></thead><tbody>${fees
+        .map((fee) => {
+          const paid = Array.isArray(fee.paid) ? fee.paid : []
+          const unpaid = Array.isArray(fee.unpaid) ? fee.unpaid : []
+          const count = paid.length + unpaid.length
+          const percent = count ? Math.round((paid.length / count) * 100) : 0
+          return `<tr><td><strong>${esc(fee.name)}</strong></td><td>${dateLabel(fee['due-on'])}</td><td>${fee.optional ? '<span class="tag tag-neutral">Tự nguyện</span>' : '<span class="tag tag-blue">Bắt buộc</span>'}</td><td><div class="fee-progress"><div class="fee-progress-track" role="progressbar" aria-label="Tỷ lệ đã thu của ${esc(fee.name)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}"><span style="width:${percent}%"></span></div><small class="fee-progress-label">${percent}% · ${count} căn</small></div></td><td class="align-right"><strong class="fee-count fee-count-paid">${paid.length}</strong></td><td class="align-right"><strong class="fee-count fee-count-unpaid">${unpaid.length}</strong></td><td class="align-right"><button class="button button-secondary button-small" type="button" data-action="open-fee-status-detail" data-name="${esc(fee.name)}">Xem ${icon('chevron', 14)}</button></td></tr>`
+        })
+        .join('')}</tbody></table></div>`
+    : `<div class="empty-state"><span class="empty-icon">${icon('receipt', 25)}</span><strong>${state.feeStatusQuery ? 'Không tìm thấy khoản thu phù hợp' : 'Chưa có khoản thu'}</strong><p>${state.feeStatusQuery ? 'Hãy thử tên khoản thu khác hoặc mã căn hộ khác.' : 'Tạo khoản thu mới để bắt đầu theo dõi tình trạng thu phí.'}</p></div>`
+  return `<section class="panel list-panel fee-status-panel"><div class="panel-heading"><div><h2>${esc(title)}</h2><p>${state.feeStatusLoading ? 'Đang cập nhật tình trạng thu phí…' : `${fees.length} ${state.feeStatusQuery ? 'khoản thu phù hợp' : 'khoản thu'} · ${collectedPercent}% đã thu`}</p></div><div class="fee-status-actions"><span class="type-summary-total">${collectedPercent}% đã thu</span><button class="button button-secondary button-small" type="button" data-action="refresh-fee-status">${icon('refresh', 15)} Tải lại</button></div></div>
+    <div class="fee-status-toolbar"><div class="search-field">${icon('search', 18)}<input id="fee-status-search" type="search" placeholder="Tìm theo tên khoản thu hoặc mã căn hộ…" value="${esc(state.feeStatusQuery)}"></div></div>
+    ${state.feeStatusError ? `<div class="alert alert-error">${icon('alert', 17)}<span>${esc(state.feeStatusError)}</span><button class="text-button" data-action="refresh-fee-status">Thử lại</button></div>` : showLoading ? loadingBlock('Đang tải tình trạng thu phí…') : table}
+  </section>`
+}
+
+function renderFeeStatusModal() {
+  const fee = state.feeStatus.find((item) => item.name === state.feeStatusDetail)
+  if (!fee) return ''
+  const paid = Array.isArray(fee.paid) ? fee.paid : []
+  const unpaid = Array.isArray(fee.unpaid) ? fee.unpaid : []
+  const count = paid.length + unpaid.length
+  const percent = count ? Math.round((paid.length / count) * 100) : 0
+  return `<div class="modal-backdrop" data-action="close-fee-status-detail"><section class="modal-card fee-status-modal" role="dialog" aria-modal="true" aria-labelledby="fee-status-title" data-modal-content><div class="modal-heading"><div><span class="eyebrow">CHI TIẾT KHOẢN THU</span><h2 id="fee-status-title">${esc(fee.name)}</h2><p>Hạn nộp ${dateLabel(fee['due-on'])} · ${fee.optional ? 'Tự nguyện' : 'Bắt buộc'}</p></div><button class="icon-button" type="button" data-action="close-fee-status-detail" aria-label="Đóng">${icon('close', 19)}</button></div>
+    <div class="fee-progress fee-progress-wide"><div class="fee-progress-track" role="progressbar" aria-label="Tỷ lệ đã thu" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}"><span style="width:${percent}%"></span></div><small class="fee-progress-label">${paid.length}/${count} căn đã thu · ${percent}%</small></div>
+    ${renderFeeApartmentGroup('Đã thu', paid, 'paid')}
+    ${renderFeeApartmentGroup('Chưa thu', unpaid, 'unpaid')}
+  </section></div>`
+}
+
+function renderFeeApartmentGroup(label, ids, tone) {
+  return `<div class="fee-detail-group"><h3>${esc(label)} <span class="fee-detail-count">${ids.length}</span></h3>${ids.length ? `<div class="fee-detail-chips">${ids.map((id) => `<span class="fee-detail-chip fee-detail-chip-${tone}">Căn ${esc(id)}</span>`).join('')}</div>` : '<p class="field-hint">Không có căn hộ nào.</p>'}</div>`
 }
 
 function renderFloorStepper(value) {
@@ -853,6 +944,21 @@ async function loadFeeManagement() {
   }
 }
 
+async function loadFeeStatus({ renderStart = true } = {}) {
+  state.feeStatusLoading = true
+  state.feeStatusError = ''
+  if (renderStart) render()
+  try {
+    state.feeStatus = await api.feeStatus()
+  } catch (error) {
+    state.feeStatusError = error.message
+    state.feeStatus = []
+  } finally {
+    state.feeStatusLoading = false
+    if (state.page === 'fees' || state.page === 'fee-types') render()
+  }
+}
+
 async function loadResidentApartment({ renderAfter = true } = {}) {
   state.residentApartmentLoading = true
   state.residentApartmentError = ''
@@ -1021,6 +1127,8 @@ async function handleAction(actionElement, event) {
     state.residentApartment = null
     state.selectedApartmentId = null
     state.selectedResident = null
+    state.feeStatusDetail = null
+    state.feeStatus = []
     state.showCreateResident = false
     renderLogin()
   } else if (action === 'retry-page') {
@@ -1098,6 +1206,19 @@ async function handleAction(actionElement, event) {
   } else if (action === 'refresh-apartment') {
     await loadApartmentFees()
     if (state.role === 'admin') await loadApartmentResidents()
+  } else if (action === 'refresh-fee-status') {
+    await loadFeeStatus()
+  } else if (action === 'open-fee-status-detail') {
+    state.feeStatusDetail = actionElement.dataset.name
+    render()
+  } else if (action === 'close-fee-status-detail') {
+    if (
+      actionElement.classList.contains('modal-backdrop') &&
+      actionElement.querySelector('[data-modal-content]')?.contains(event.target)
+    )
+      return
+    state.feeStatusDetail = null
+    render()
   } else if (action === 'refresh-resident-apartment') {
     await loadResidentApartment()
   } else if (action === 'show-create-resident') {
@@ -1213,6 +1334,7 @@ async function handleCreateFee(event) {
       optional: false,
     }
     showToast(`Đã tạo khoản thu “${name}” thành công.`)
+    await loadFeeStatus({ renderStart: false })
   } catch (error) {
     state.feeFormError = error.message
   } finally {
@@ -1446,6 +1568,14 @@ function handleTextInput(event) {
       320,
     )
   }
+  if (target.id === 'fee-status-search') {
+    state.feeStatusQuery = target.value
+    const position = target.selectionStart
+    render()
+    const search = document.querySelector('#fee-status-search')
+    search?.focus()
+    if (search && typeof position === 'number') search.setSelectionRange(position, position)
+  }
 }
 
 function bindAppEvents() {
@@ -1480,6 +1610,9 @@ function bindAppEvents() {
         render()
       } else if (state.selectedResident) {
         state.selectedResident = null
+        render()
+      } else if (state.feeStatusDetail) {
+        state.feeStatusDetail = null
         render()
       } else if (state.showCreateUser) {
         state.showCreateUser = false
