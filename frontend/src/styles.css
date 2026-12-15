@@ -1,7 +1,21 @@
 @font-face {
   font-family: 'Be Vietnam Pro';
+  src: url('/fonts/BeVietnamPro-Bold.ttf');
+  font-weight: 700;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: 'Be Vietnam Pro';
+  src: url('/fonts/BeVietnamPro-SemiBold.ttf');
+  font-weight: 600;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: 'Be Vietnam Pro';
   src: url('/fonts/BeVietnamPro-Medium.ttf');
-  font-weight: normal;
+  font-weight: 400;
   font-style: normal;
 }
 
