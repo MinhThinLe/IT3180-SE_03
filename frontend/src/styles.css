@@ -1,5 +1,12 @@
+@font-face {
+    font-family: 'Be Vietnam Pro';
+    src: url('/fonts/BeVietnamPro-Medium.ttf');
+    font-weight: normal;
+    font-style: normal;
+}
+
 :root {
-  font-family: 'Segoe UI', 'Be Vietnam Pro', Inter, sans-serif;
+  font-family: 'Be Vietnam Pro', sans-serif;
   font-size: 15px;
   color: #1d2b3f;
   background: #f5f7fb;
