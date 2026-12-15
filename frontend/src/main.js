@@ -97,7 +97,7 @@ const NAVIGATION = {
   ],
   accountant: [
     { id: 'overview', label: 'Tổng quan', icon: 'grid' },
-    { id: 'fee-types', label: 'Loại thu', icon: 'chart' },
+    { id: 'fee-types', label: 'Khoản thu', icon: 'chart' },
     { id: 'ledger', label: 'Sổ thu', icon: 'receipt' },
   ],
   resident: [
