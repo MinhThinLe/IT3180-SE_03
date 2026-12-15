@@ -145,6 +145,7 @@ select:focus-visible {
   font-weight: 700;
 }
 .nav-item {
+  white-space: nowrap;
   position: relative;
   min-height: 48px;
   width: 100%;
