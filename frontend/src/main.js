@@ -1,6 +1,7 @@
 import { api, ApiError } from './api.js'
 
 const TOTAL_FLOORS = 30
+const SESSION_USERNAME_KEY = 'bluemoon.session.username'
 const appRoot = document.querySelector('#app')
 
 const state = {
@@ -90,15 +91,15 @@ const ROLE_INFO = {
 const NAVIGATION = {
   admin: [
     { id: 'overview', label: 'Tổng quan', icon: 'grid' },
-    { id: 'fees', label: 'Quản lý khoản thu', icon: 'receipt' },
+    { id: 'fees', label: 'Khoản thu', icon: 'receipt' },
     { id: 'apartments', label: 'Căn hộ', icon: 'building' },
-    { id: 'vehicle-requests', label: 'Xét duyệt phương tiện', icon: 'car' },
+    { id: 'vehicle-requests', label: 'Phương tiện', icon: 'car' },
     { id: 'users', label: 'Tài khoản', icon: 'users' },
   ],
   accountant: [
     { id: 'overview', label: 'Tổng quan', icon: 'grid' },
-    { id: 'fee-types', label: 'Loại khoản thu', icon: 'chart' },
-    { id: 'ledger', label: 'Sổ khoản thu', icon: 'receipt' },
+    { id: 'fee-types', label: 'Khoản thu', icon: 'chart' },
+    { id: 'ledger', label: 'Sổ thu', icon: 'receipt' },
   ],
   resident: [
     { id: 'overview', label: 'Tổng quan', icon: 'grid' },
@@ -314,6 +315,27 @@ function currentRoleInfo() {
   return ROLE_INFO[state.role] || { label: 'Tài khoản', short: 'Tài khoản', initials: 'BM' }
 }
 
+function readStoredUsername() {
+  try {
+    return String(window.sessionStorage.getItem(SESSION_USERNAME_KEY) || '').trim()
+  } catch {
+    return ''
+  }
+}
+
+function storeSessionUsername(username) {
+  try {
+    const value = String(username || '').trim()
+    if (value) {
+      window.sessionStorage.setItem(SESSION_USERNAME_KEY, value)
+    } else {
+      window.sessionStorage.removeItem(SESSION_USERNAME_KEY)
+    }
+  } catch {
+    // The app can still run when browser storage is unavailable.
+  }
+}
+
 function showToast(message, kind = 'success') {
   state.toast = { message, kind }
   render()
@@ -358,7 +380,9 @@ async function loadSession() {
       return
     }
     state.role = role
-    state.username = String(session?.username || '')
+    const sessionUsername = String(session?.username || '').trim()
+    state.username = sessionUsername || readStoredUsername()
+    if (sessionUsername) storeSessionUsername(sessionUsername)
     state.page = 'overview'
     render()
     loadDashboard()
@@ -370,6 +394,8 @@ async function loadSession() {
 
 function renderLogin(errorMessage = '') {
   state.role = null
+  state.username = ''
+  storeSessionUsername('')
   appRoot.innerHTML = `
     <main class="login-screen">
       <section class="login-card" aria-labelledby="login-heading">
@@ -447,6 +473,7 @@ async function handleLogin(event) {
       return
     }
     state.username = username
+    storeSessionUsername(username)
     state.role = role
     state.page = 'overview'
     state.floors.clear()
@@ -966,8 +993,12 @@ function renderUsersPage() {
                 .map((user) => {
                   const role = String(user.role || '').toLowerCase()
                   const roleInfo = ROLE_INFO[role] || { label: role, initials: 'BM' }
-                  const isCurrentUser = user.username === state.username
-                  return `<tr><td><div class="user-cell"><span class="avatar avatar-small">${esc(roleInfo.initials)}</span><span><strong>${esc(user['display-name'] || user.display_name || user.username)}</strong><small>${esc(user.username)}${isCurrentUser ? ' · Đang đăng nhập' : ''}</small></span></div></td><td>${esc(user.username)}</td><td><span class="role-pill role-${esc(role)}">${esc(roleInfo.label)}</span></td><td class="align-right">${isCurrentUser ? '<span class="current-user-note">Tài khoản hiện tại</span>' : `<button class="button button-quiet-danger button-small" type="button" data-action="delete-user" data-username="${esc(user.username)}">${icon('close', 15)} Xóa tài khoản</button>`}</td></tr>`
+                  const canIdentifyCurrentUser = Boolean(state.username)
+                  const isCurrentUser = canIdentifyCurrentUser && user.username === state.username
+                  const deleteAction = isCurrentUser
+                    ? '<span class="current-user-note">Tài khoản hiện tại</span>'
+                    : `<button class="button button-quiet-danger button-small" type="button" data-action="delete-user" data-username="${esc(user.username)}" ${canIdentifyCurrentUser ? '' : 'disabled title="Đăng nhập lại để xác định tài khoản đang sử dụng"'}>${icon('close', 15)} Xóa tài khoản</button>`
+                  return `<tr><td><div class="user-cell"><span class="avatar avatar-small">${esc(roleInfo.initials)}</span><span><strong>${esc(user['display-name'] || user.display_name || user.username)}</strong><small>${esc(user.username)}${isCurrentUser ? ' · Đang đăng nhập' : ''}</small></span></div></td><td>${esc(user.username)}</td><td><span class="role-pill role-${esc(role)}">${esc(roleInfo.label)}</span></td><td class="align-right">${deleteAction}</td></tr>`
                 })
                 .join('')}</tbody></table></div>`
             : '<div class="empty-state"><span class="empty-icon">' +
@@ -1319,6 +1350,7 @@ async function handleAction(actionElement, event) {
     await api.logout().catch(() => {})
     state.role = null
     state.username = ''
+    storeSessionUsername('')
     state.floors.clear()
     state.dashboard.loaded = false
     state.apartmentResidents = []
