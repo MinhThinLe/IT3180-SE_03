@@ -90,19 +90,19 @@ const ROLE_INFO = {
 const NAVIGATION = {
   admin: [
     { id: 'overview', label: 'Tổng quan', icon: 'grid' },
-    { id: 'fees', label: 'Quản lý khoản thu', icon: 'receipt' },
+    { id: 'fees', label: 'Khoản thu', icon: 'receipt' },
     { id: 'apartments', label: 'Căn hộ', icon: 'building' },
-    { id: 'vehicle-requests', label: 'Xét duyệt phương tiện', icon: 'car' },
+    { id: 'vehicle-requests', label: 'Phương tiện', icon: 'car' },
     { id: 'users', label: 'Tài khoản', icon: 'users' },
   ],
   accountant: [
     { id: 'overview', label: 'Tổng quan', icon: 'grid' },
-    { id: 'fee-types', label: 'Loại khoản thu', icon: 'chart' },
-    { id: 'ledger', label: 'Sổ khoản thu', icon: 'receipt' },
+    { id: 'fee-types', label: 'Khoản thu', icon: 'chart' },
+    { id: 'ledger', label: 'Sổ thu', icon: 'receipt' },
   ],
   resident: [
     { id: 'overview', label: 'Tổng quan', icon: 'grid' },
-    { id: 'my-apartment', label: 'Căn hộ của tôi', icon: 'building' },
+    { id: 'my-apartment', label: 'Căn hộ', icon: 'building' },
   ],
 }
 
