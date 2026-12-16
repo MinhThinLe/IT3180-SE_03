@@ -6,6 +6,7 @@ const appRoot = document.querySelector('#app')
 const state = {
   role: null,
   username: '',
+  displayName: '',
   page: 'overview',
   loading: false,
   pageError: '',
@@ -62,6 +63,11 @@ const state = {
     dueOn: localDateInput(new Date(Date.now() + 7 * 86400000)),
     optional: false,
   },
+  showAccountModal: false,
+  editingAccount: false,
+  accountFormBusy: false,
+  accountFormError: '',
+  accountFormDraft: { displayName: '', password: '', confirmPassword: '' },
 }
 
 const ROLE_INFO = {
@@ -293,9 +299,11 @@ async function loadSession() {
     }
     state.role = role
     state.username = String(session?.username || '')
+    state.displayName = cachedDisplayName(state.username)
     state.page = 'overview'
     render()
     loadDashboard()
+    loadOwnDisplayName()
   } catch {
     state.role = null
     renderLogin()
@@ -380,6 +388,7 @@ async function handleLogin(event) {
       return
     }
     state.username = username
+    state.displayName = cachedDisplayName(username)
     state.role = role
     state.page = 'overview'
     state.floors.clear()
@@ -393,6 +402,7 @@ async function handleLogin(event) {
     state.showCreateResident = false
     render()
     loadDashboard()
+    loadOwnDisplayName()
   } catch (error) {
     renderLogin(
       error instanceof ApiError && error.status === 403
@@ -430,7 +440,7 @@ function renderShell() {
           <button class="icon-button mobile-menu-button" type="button" data-action="toggle-nav" aria-label="Mở điều hướng">${icon('grid', 20)}</button>
           <div class="breadcrumbs"><span>BLUEMOON</span>${icon('chevron', 14)}<strong>${esc(title)}</strong></div>
           <div class="topbar-right">
-            <div class="user-chip"><span class="avatar">${esc(roleInfo.initials)}</span><span class="user-chip-copy"><strong>${esc(state.username || roleInfo.label)}</strong></span></div>
+            <button class="user-chip user-chip-button" type="button" data-action="open-account-modal" aria-label="Xem th�ng tin t�i kho?n" title="Th�ng tin t�i kho?n"><span class="avatar">${esc(roleInfo.initials)}</span><span class="user-chip-copy"><strong>${esc(state.displayName || state.username || roleInfo.label)}</strong></span></button>
             <button class="icon-button logout-button" type="button" data-action="logout" aria-label="Đăng xuất" title="Đăng xuất">${icon('logout', 19)}</button>
           </div>
         </header>
@@ -442,6 +452,7 @@ function renderShell() {
       </div>
       ${state.showCreateResident ? renderCreateResidentModal() : ''}
       ${state.selectedResident ? renderResidentDetailModal() : ''}
+      ${state.showAccountModal ? renderAccountModal() : ''}
       ${state.toast ? `<div class="toast toast-${state.toast.kind}" role="status">${icon(state.toast.kind === 'error' ? 'alert' : 'check', 18)}<span>${esc(state.toast.message)}</span><button type="button" data-action="dismiss-toast" aria-label="Đóng">${icon('close', 16)}</button></div>` : ''}
     </div>`
 }
@@ -682,6 +693,163 @@ function renderResidentDetailModal() {
   </section></div>`
 }
 
+const DISPLAY_NAME_CACHE_KEY = 'bluemoon:display-name:'
+
+function cachedDisplayName(username) {
+  if (!username) return ''
+  try {
+    return window.localStorage.getItem(DISPLAY_NAME_CACHE_KEY + username) || ''
+  } catch {
+    return ''
+  }
+}
+
+function cacheDisplayName(username, displayName) {
+  if (!username || !displayName) return
+  try {
+    window.localStorage.setItem(DISPLAY_NAME_CACHE_KEY + username, displayName)
+  } catch {
+    /* ignore storage errors */
+  }
+}
+
+async function loadOwnDisplayName() {
+  if (!state.username) return
+  const cached = cachedDisplayName(state.username)
+  if (cached && cached !== state.displayName) {
+    state.displayName = cached
+    render()
+  }
+  if (state.role !== 'admin') return
+  try {
+    const users = await api.users({ username: state.username })
+    const me = users.find((item) => item.username === state.username)
+    const displayName = me && (me['display-name'] || me.display_name)
+    if (displayName && displayName !== state.displayName) {
+      state.displayName = displayName
+      cacheDisplayName(state.username, displayName)
+      render()
+    }
+  } catch {
+    /* ignore lookup errors */
+  }
+}
+
+function renderAccountModal() {
+  const roleInfo = currentRoleInfo()
+  const displayName = state.displayName || state.username || roleInfo.label
+  const draft = state.accountFormDraft
+  const editing = state.editingAccount
+  return `<div class="modal-backdrop" data-action="close-account-modal"><section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="account-modal-title" data-modal-content>
+    <div class="modal-heading"><div><span class="eyebrow">THÔNG TIN TÀI KHOẢN</span><h2 id="account-modal-title">Tài khoản của bạn</h2></div><button class="icon-button" type="button" data-action="close-account-modal" aria-label="Đóng">${icon('close', 19)}</button></div>
+    <div class="user-cell"><span class="avatar">${esc(roleInfo.initials)}</span><span><strong>${esc(displayName)}</strong><small>${esc(state.username)} · ${esc(roleInfo.label)}</small></span></div>
+    ${
+      editing
+        ? `<form id="account-edit-form" class="form-stack">
+      ${state.accountFormError ? `<div class="alert alert-error">${icon('alert', 17)}<span>${esc(state.accountFormError)}</span></div>` : ''}
+      <label class="field"><span>Tên đăng nhập</span><input type="text" value="${esc(state.username)}" disabled></label>
+      <label class="field"><span>Tên hiển thị</span><input name="displayName" type="text" maxlength="100" placeholder="Tên hiển thị" value="${esc(draft.displayName)}"></label>
+      <label class="field"><span>Mật khẩu mới</span><input name="password" type="password" autocomplete="new-password" minlength="6" placeholder="Để trống nếu không đổi"></label>
+      <label class="field"><span>Xác nhận mật khẩu mới</span><input name="confirmPassword" type="password" autocomplete="new-password" minlength="6" placeholder="Nhập lại mật khẩu mới"></label>
+      <p class="field-hint">Đổi mật khẩu sẽ đăng xuất phiên đang dùng của tài khoản này.</p>
+      <div class="modal-actions"><button class="button button-secondary" type="button" data-action="cancel-edit-account">Hủy</button><button class="button button-primary" type="submit" ${state.accountFormBusy ? 'disabled' : ''}>${state.accountFormBusy ? 'Đang lưu...' : 'Lưu thay đổi'}</button></div>
+    </form>`
+        : `<div class="table-wrap"><table class="data-table resident-detail-table"><tbody>
+      <tr><td><strong>Tên đăng nhập</strong></td><td>${esc(state.username)}</td></tr>
+      <tr><td><strong>Tên hiển thị</strong></td><td>${esc(displayName)}</td></tr>
+      <tr><td><strong>Vai trò</strong></td><td><span class="role-pill role-${esc(state.role || '')}">${esc(roleInfo.label)}</span></td></tr>
+    </tbody></table></div>
+    <div class="modal-actions"><button class="button button-secondary" type="button" data-action="close-account-modal">Đóng</button><button class="button button-primary" type="button" data-action="edit-account">Sửa thông tin</button></div>`
+    }
+  </section></div>`
+}
+
+function openAccountModal() {
+  state.showAccountModal = true
+  state.editingAccount = false
+  state.accountFormBusy = false
+  state.accountFormError = ''
+  state.accountFormDraft = {
+    displayName: state.displayName || state.username || '',
+    password: '',
+    confirmPassword: '',
+  }
+  render()
+  loadOwnDisplayName()
+}
+
+function closeAccountModal() {
+  state.showAccountModal = false
+  state.editingAccount = false
+  state.accountFormBusy = false
+  state.accountFormError = ''
+  state.accountFormDraft = { displayName: '', password: '', confirmPassword: '' }
+  render()
+}
+
+async function handleSaveAccount(event) {
+  event.preventDefault()
+  if (state.accountFormBusy) return
+  const form = event.target
+  if (!(form instanceof HTMLFormElement)) return
+  const values = new FormData(form)
+  const displayName = String(values.get('displayName') || '').trim()
+  const password = String(values.get('password') || '')
+  const confirmPassword = String(values.get('confirmPassword') || '')
+
+  if (!displayName && !password) {
+    state.accountFormError = 'Hãy nhập tên hiển thị hoặc mật khẩu mới.'
+    render()
+    return
+  }
+  if (password && password.length < 6) {
+    state.accountFormError = 'Mật khẩu mới phải có ít nhất 6 ký tự.'
+    render()
+    return
+  }
+  if (password && password !== confirmPassword) {
+    state.accountFormError = 'Mật khẩu xác nhận không khớp.'
+    render()
+    return
+  }
+
+  const payload = {}
+  if (displayName && displayName !== (state.displayName || ''))
+    payload['display-name'] = displayName
+  if (password) payload.password = password
+  if (!Object.keys(payload).length) {
+    state.accountFormError = 'Không có thay đổi nào để lưu.'
+    render()
+    return
+  }
+
+  state.accountFormBusy = true
+  state.accountFormError = ''
+  render()
+  try {
+    await api.editUser(payload)
+    state.accountFormBusy = false
+    if (payload['display-name']) {
+      state.displayName = displayName
+      cacheDisplayName(state.username, displayName)
+    }
+    if (payload.password) {
+      state.showAccountModal = false
+      state.editingAccount = false
+      state.role = null
+      renderLogin('Mật khẩu đã được đổi. Vui lòng đăng nhập lại bằng mật khẩu mới.')
+      return
+    }
+    state.editingAccount = false
+    state.accountFormDraft = { displayName: '', password: '', confirmPassword: '' }
+    showToast('Đã cập nhật thông tin tài khoản.')
+    render()
+  } catch (error) {
+    state.accountFormBusy = false
+    state.accountFormError = error.message
+    render()
+  }
+}
 function renderCreateResidentModal() {
   const draft = state.residentFormDraft
   return `<div class="modal-backdrop" data-action="close-resident-modal"><section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="create-resident-title" data-modal-content>
@@ -1014,6 +1182,8 @@ async function handleAction(actionElement, event) {
     await api.logout().catch(() => {})
     state.role = null
     state.username = ''
+    state.displayName = ''
+    state.showAccountModal = false
     state.floors.clear()
     state.dashboard.loaded = false
     state.apartmentResidents = []
@@ -1027,6 +1197,30 @@ async function handleAction(actionElement, event) {
     setPage(state.page)
   } else if (action === 'dismiss-toast') {
     state.toast = null
+    render()
+  } else if (action === 'open-account-modal') {
+    openAccountModal()
+  } else if (action === 'close-account-modal') {
+    if (
+      actionElement.classList.contains('modal-backdrop') &&
+      actionElement.querySelector('[data-modal-content]')?.contains(event.target)
+    )
+      return
+    closeAccountModal()
+  } else if (action === 'edit-account') {
+    state.editingAccount = true
+    state.accountFormError = ''
+    state.accountFormDraft = {
+      displayName: state.displayName || state.username || '',
+      password: '',
+      confirmPassword: '',
+    }
+    render()
+  } else if (action === 'cancel-edit-account') {
+    state.editingAccount = false
+    state.accountFormBusy = false
+    state.accountFormError = ''
+    state.accountFormDraft = { displayName: '', password: '', confirmPassword: '' }
     render()
   } else if (action === 'show-create-user') {
     state.showCreateUser = true
@@ -1466,6 +1660,7 @@ function bindAppEvents() {
     if (event.target.id === 'create-fee-form') handleCreateFee(event)
     if (event.target.id === 'create-user-form') handleCreateUser(event)
     if (event.target.id === 'create-resident-form') handleCreateResident(event)
+    if (event.target.id === 'account-edit-form') handleSaveAccount(event)
   })
   appRoot.addEventListener('keydown', (event) => {
     if (event.key === 'Enter' && event.target?.dataset?.action === 'open-resident-detail') {
@@ -1485,11 +1680,22 @@ function bindAppEvents() {
         state.showCreateUser = false
         state.createUserRole = ''
         render()
+      } else if (state.showAccountModal) {
+        if (state.editingAccount) {
+          state.editingAccount = false
+          state.accountFormError = ''
+          render()
+        } else {
+          closeAccountModal()
+        }
       }
     }
   })
   window.addEventListener('bluemoon:unauthorized', () => {
     state.role = null
+    state.username = ''
+    state.displayName = ''
+    state.showAccountModal = false
     state.dashboard.loaded = false
     state.floors.clear()
     renderLogin('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.')

@@ -246,6 +246,22 @@ select:focus-visible {
   align-items: center;
   gap: 10px;
 }
+.user-chip-button {
+  background: transparent;
+  border: 0;
+  padding: 4px 6px;
+  margin: -4px -6px;
+  border-radius: 14px;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.user-chip-button:hover,
+.user-chip-button:focus-visible {
+  background: #f1f6fd;
+  outline: none;
+}
 .avatar {
   width: 40px;
   height: 40px;

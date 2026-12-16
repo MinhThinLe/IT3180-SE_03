@@ -91,12 +91,14 @@ export const api = {
   apartmentInfo: (apartmentId) => apiRequest(`/apartment/${Number(apartmentId)}/info`),
   residentInfo: (residentId) => apiRequest(`/resident/${Number(residentId)}/info`),
   createResident: (payload) => apiRequest('/resident/new', { method: 'POST', body: payload }),
+  editResident: (payload) => apiRequest('/resident/edit', { method: 'POST', body: payload }),
   createFee: (payload) => apiRequest('/fee/new', { method: 'POST', body: payload }),
   updateFeeStatus: ({ name, apartmentId, paid }) =>
     apiRequest('/fee/edit', {
       method: 'POST',
       body: { name, 'apartment-id': Number(apartmentId), paid: Boolean(paid) },
     }),
+  feeStatus: () => apiRequest('/fee/status').then((data) => data?.fees || []),
   users: (filters = {}) => {
     const body = {}
     if (filters.username) body.username = filters.username
@@ -105,5 +107,6 @@ export const api = {
     return apiRequest('/users', { method: 'POST', body }).then((data) => data?.users || [])
   },
   createUser: (payload) => apiRequest('/user/new', { method: 'POST', body: payload }),
+  editUser: (payload) => apiRequest('/user/edit', { method: 'POST', body: payload }),
   deleteUser: (username) => apiRequest('/user/delete', { method: 'DELETE', body: { username } }),
 }
