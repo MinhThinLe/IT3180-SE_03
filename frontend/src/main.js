@@ -733,10 +733,13 @@ function renderFeeStatusModal() {
   const unpaid = Array.isArray(fee.unpaid) ? fee.unpaid : []
   const count = paid.length + unpaid.length
   const percent = count ? Math.round((paid.length / count) * 100) : 0
+  const canDeleteFee = state.role === 'admin'
+  const deleteKey = `delete-fee-status-${fee.name}`
   return `<div class="modal-backdrop" data-action="close-fee-status-detail"><section class="modal-card fee-status-modal" role="dialog" aria-modal="true" aria-labelledby="fee-status-title" data-modal-content><div class="modal-heading"><div><span class="eyebrow">CHI TIẾT KHOẢN THU</span><h2 id="fee-status-title">${esc(fee.name)}</h2><p>Hạn nộp ${dateLabel(fee['due-on'])} · ${fee.optional ? 'Tự nguyện' : 'Bắt buộc'}</p></div><button class="icon-button" type="button" data-action="close-fee-status-detail" aria-label="Đóng">${icon('close', 19)}</button></div>
     <div class="fee-progress fee-progress-wide"><div class="fee-progress-track" role="progressbar" aria-label="Tỷ lệ đã thu" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}"><span style="width:${percent}%"></span></div><small class="fee-progress-label">${paid.length}/${count} căn đã thu · ${percent}%</small></div>
     ${renderFeeApartmentGroup('Đã thu', paid, 'paid')}
     ${renderFeeApartmentGroup('Chưa thu', unpaid, 'unpaid')}
+    ${canDeleteFee ? `<div class="modal-actions"><button class="button button-secondary" type="button" data-action="close-fee-status-detail">Đóng</button><button class="button button-quiet-danger" type="button" data-action="delete-fee-status" data-name="${esc(fee.name)}" ${state.actionBusy === deleteKey ? 'disabled' : ''}>${state.actionBusy === deleteKey ? 'Đang xóa…' : 'Xóa khoản thu'}</button></div>` : ''}
   </section></div>`
 }
 
@@ -1468,6 +1471,27 @@ async function handleAction(actionElement, event) {
       return
     state.feeStatusDetail = null
     render()
+  } else if (action === 'delete-fee-status') {
+    const name = actionElement.dataset.name
+    if (!name) return
+    const confirmed = window.confirm(
+      `Xóa khoản thu "${name}" ở tất cả căn hộ? Thao tác này không thể hoàn tác.`,
+    )
+    if (!confirmed) return
+    const deleteKey = `delete-fee-status-${name}`
+    state.actionBusy = deleteKey
+    render()
+    try {
+      await api.deleteFee(name)
+      state.feeStatusDetail = null
+      showToast(`Đã xóa khoản thu "${name}".`)
+      await loadFeeStatus({ renderStart: false })
+    } catch (error) {
+      showToast(error.message, 'error')
+    } finally {
+      state.actionBusy = ''
+      if (state.page === 'fees' || state.page === 'fee-types') render()
+    }
   } else if (action === 'refresh-resident-apartment') {
     await loadResidentApartment()
   } else if (action === 'show-vehicle-form') {

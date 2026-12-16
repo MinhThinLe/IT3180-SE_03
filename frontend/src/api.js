@@ -89,6 +89,7 @@ export const api = {
   apartmentFees: (apartmentId) =>
     apiRequest(`/apartment/${Number(apartmentId)}/fee`).then((data) => data?.fees || []),
   feeStatus: () => apiRequest('/fee/status').then((data) => data?.fees || []),
+  deleteFee: (name) => apiRequest('/fee/delete', { method: 'DELETE', body: { name } }),
   apartmentInfo: (apartmentId) => apiRequest(`/apartment/${Number(apartmentId)}/info`),
   residentInfo: (residentId) => apiRequest(`/resident/${Number(residentId)}/info`),
   createResident: (payload) => apiRequest('/resident/new', { method: 'POST', body: payload }),
