@@ -785,11 +785,24 @@ select:focus-visible {
   align-items: start;
 }
 .content-grid-fees {
-  grid-template-columns: minmax(340px, 0.82fr) minmax(0, 1.18fr);
+  grid-template-columns: minmax(300px, 0.66fr) minmax(0, 1.34fr);
   align-items: stretch;
 }
 .content-grid-fees > .panel {
   height: 100%;
+  min-width: 0;
+}
+.content-grid-fees .list-panel {
+  display: flex;
+  flex-direction: column;
+}
+.content-grid-fees .fee-status-toolbar {
+  flex: 0 0 auto;
+}
+.content-grid-fees .table-wrap {
+  flex: 1 1 auto;
+  overflow-x: auto;
+  overflow-y: auto;
 }
 .form-panel,
 .list-panel {
@@ -805,6 +818,22 @@ select:focus-visible {
   flex-direction: column;
   gap: 15px;
   padding-top: 19px;
+}
+.form-divider {
+  margin: 22px 0 4px;
+  border-top: 1px solid var(--line);
+}
+.panel-heading-compact {
+  padding-top: 14px;
+  align-items: flex-start;
+}
+.panel-heading-compact h3 {
+  margin: 0;
+  font-size: 16px;
+  color: #253246;
+}
+.panel-heading-compact .field-hint {
+  margin-top: 6px;
 }
 .field {
   display: flex;
@@ -855,6 +884,43 @@ select:focus-visible {
 }
 .field input[type='date'] {
   color-scheme: light;
+}
+.field input[type='file'] {
+  padding: 7px 12px;
+  color: #8794a5;
+  cursor: pointer;
+}
+.field input[type='file']::file-selector-button {
+  margin-right: 10px;
+  padding: 5px 10px;
+  border: 1px solid #dfe6ef;
+  border-radius: 6px;
+  background: #f5f8fc;
+  color: #3c70b8;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.field input:disabled,
+.field select:disabled {
+  background: #f1f4f8;
+  color: #aab4c0;
+  cursor: not-allowed;
+}
+.field input:disabled::file-selector-button {
+  background: #e6eaf0;
+  color: #aab4c0;
+  cursor: not-allowed;
+}
+.field-muted > span,
+.field-muted .segmented span {
+  color: #aab4c0;
+}
+.field-muted .segmented {
+  background: #eef1f5;
+}
+.field-muted .segmented span {
+  cursor: not-allowed;
 }
 .form-row {
   display: grid;
