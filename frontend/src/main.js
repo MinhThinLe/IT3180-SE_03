@@ -703,7 +703,7 @@ function renderFeeTypesPage() {
   const { fees, filteredFees, totalPaid, totalUnpaid, collectedPercent } = feeStatusView()
   return `
     ${feeStatusMetrics(fees, totalPaid, totalUnpaid, collectedPercent)}
-    ${renderFeeStatusPanel(filteredFees, collectedPercent, 'Loại Khoản Thu')}
+    ${renderFeeStatusPanel(filteredFees, collectedPercent, 'Khoản Thu')}
   `
 }
 
