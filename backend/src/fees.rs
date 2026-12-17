@@ -168,7 +168,9 @@ impl Server {
                         let key = field.name().into();
                         let mut value = "".into();
                         match field.name() {
-                            "name" | "content" | "due-date" => value = extract_form_data(&mut field).await,
+                            "name" | "content" | "due-date" => {
+                                value = extract_form_data(&mut field).await;
+                            }
                             _other => (),
                         }
                         Ok((key, value))
