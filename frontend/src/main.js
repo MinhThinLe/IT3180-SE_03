@@ -595,7 +595,7 @@ function renderOverviewInsightPanel() {
     ? 'Không tải được danh sách yêu cầu phương tiện.'
     : 'Yêu cầu đăng ký đang chờ xử lý.'
 
-  return `<section class="panel dashboard-panel"><div class="panel-heading"><h2>${isAdmin ? 'Số Liệu' : 'Tình hình thu phí'}</h2></div><div class="dashboard-insight-list">
+  return `<section class="panel dashboard-panel"><div class="panel-heading"><h2>${isAdmin ? 'Chỉ Số Vận Hành' : 'Tình Hình Thu Phí'}</h2></div><div class="dashboard-insight-list">
     ${metricCard('Còn Cần Thu', remainingAmount, remainingNote, 'wallet', 'amber')}
     ${metricCard('Hộ Tham Gia Thiện Nguyện', voluntaryRate, voluntaryNote, 'chart', 'green')}
     ${isAdmin ? metricCard('Phương Tiện Chờ Duyệt', pendingVehicles, pendingVehiclesNote, 'car', 'violet') : ''}
