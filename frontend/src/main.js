@@ -18,6 +18,7 @@ const state = {
   selectedApartmentId: null,
   apartmentFees: [],
   apartmentFeesError: '',
+  feeFormCsvFile: null,
   vehicles: [],
   vehiclesLoading: false,
   vehiclesError: '',
@@ -79,6 +80,7 @@ const state = {
     amount: '',
     dueOn: localDateInput(new Date(Date.now() + 7 * 86400000)),
     optional: false,
+    bulk: false,
   },
 }
 
@@ -680,17 +682,19 @@ function renderFeesPage() {
   const floors = optionsFloor(state.feeFormFloor)
   const apartmentList = state.floors.get(Number(state.feeFormFloor)) || []
   const { fees, filteredFees, totalPaid, totalUnpaid, collectedPercent } = feeStatusView()
+  const bulkFee = Boolean(state.feeFormDraft.bulk)
   return `
     ${feeStatusMetrics(fees, totalPaid, totalUnpaid, collectedPercent)}
     <div class="content-grid content-grid-fees">
       <section class="panel form-panel"><div class="panel-heading"><div><h2>Tạo</h2></div><span class="panel-step">01</span></div>
         ${state.feeFormError ? `<div class="alert alert-error">${icon('alert', 17)}<span>${esc(state.feeFormError)}</span></div>` : ''}
         <form id="create-fee-form" class="form-stack">
-          <label class="field"><span>Tên khoản thu <em>*</em></span><input name="name" type="text" maxlength="100" placeholder="Ví dụ: Phí quản lý tháng 12/2026" value="${esc(state.feeFormDraft.name)}" required></label>
-          <div class="form-row"><label class="field"><span>Số tiền (VND) <em>*</em></span><input name="amount" type="number" min="1" step="1" placeholder="Ví dụ: 560000" value="${esc(state.feeFormDraft.amount)}" required></label><label class="field"><span>Hạn nộp <em>*</em></span><input name="dueOn" type="date" min="${localDateInput()}" value="${esc(state.feeFormDraft.dueOn)}" required></label></div>
-          <div class="field"><span>Phạm vi áp dụng</span><div class="segmented"><label><input type="radio" name="scope" value="all" ${state.feeFormScope === 'all' ? 'checked' : ''}><span>Tất cả căn hộ</span></label><label><input type="radio" name="scope" value="selected" ${state.feeFormScope === 'selected' ? 'checked' : ''}><span>Chọn căn hộ</span></label></div></div>
-          ${state.feeFormScope === 'selected' ? `<div class="apartment-selection"><label class="field"><span>Chọn tầng</span><select name="feeFloor">${floors}</select></label><div class="selection-toolbar"><span>${state.selectedApartmentIds.size} căn hộ đã chọn</span><button type="button" class="text-button" data-action="toggle-floor-apartments">${state.selectedApartmentIds.size === apartmentList.length && apartmentList.length ? 'Bỏ chọn tầng này' : 'Chọn tất cả tầng này'}</button></div><div class="checkbox-grid">${apartmentList.length ? apartmentList.map((apartment) => `<label class="apartment-checkbox"><input type="checkbox" name="apartmentIds" value="${Number(apartment.id)}" ${state.selectedApartmentIds.has(Number(apartment.id)) ? 'checked' : ''}><span><strong>${esc(apartment.id)}</strong><small>${Number(apartment.area).toLocaleString('vi-VN')} m² · ${esc(apartment.type || apartment['type-name'] || apartment.type_name || 'Căn hộ')}</small></span></label>`).join('') : '<p class="field-hint">Tầng này chưa có căn hộ. Hãy chọn tầng khác hoặc kiểm tra dữ liệu căn hộ.</p>'}</div></div>` : ''}
-          <label class="check-field"><input type="checkbox" name="optional" ${state.feeFormDraft.optional ? 'checked' : ''}><span><strong>Tự nguyện</strong></span></label>
+          <label class="field"><span>Tên Khoản Thu <em>*</em></span><input name="name" type="text" maxlength="100" placeholder="Ví dụ: Phí quản lý tháng 12/2026" value="${esc(state.feeFormDraft.name)}" required></label>
+          <div class="field"><div class="fee-amount-mode"><label class="field fee-mode-option${bulkFee ? ' field-muted' : ''}" data-action="set-fee-mode" data-mode="amount"><span>Số Tiền (VND)</span><input name="amount" type="number" min="1" step="1" placeholder="Ví dụ: 560000" value="${esc(state.feeFormDraft.amount)}" ${bulkFee ? 'disabled' : 'required'}></label><label class="field fee-mode-option${bulkFee ? '' : ' field-muted'}" data-action="set-fee-mode" data-mode="csv"><span>Chọn File CSV</span><input name="content" type="file" accept=".csv,text/csv" ${bulkFee ? 'required' : 'disabled'}></label></div></div>
+          <label class="field"><span>Hạn Nộp <em>*</em></span><input name="dueOn" type="date" min="${localDateInput()}" value="${esc(state.feeFormDraft.dueOn)}" required></label>
+          <div class="field${bulkFee ? ' field-muted' : ''}"><span>Tạo Cho</span><div class="segmented"><label><input type="radio" name="scope" value="all" ${state.feeFormScope === 'all' ? 'checked' : ''} ${bulkFee ? 'disabled' : ''}><span>Tất Cả Căn Hộ</span></label><label><input type="radio" name="scope" value="selected" ${state.feeFormScope === 'selected' ? 'checked' : ''} ${bulkFee ? 'disabled' : ''}><span>Chọn Căn Hộ</span></label></div></div>
+          ${!bulkFee && state.feeFormScope === 'selected' ? `<div class="apartment-selection"><label class="field"><span>Chọn Tầng</span><select name="feeFloor">${floors}</select></label><div class="selection-toolbar"><span>${state.selectedApartmentIds.size} căn hộ đã chọn</span><button type="button" class="text-button" data-action="toggle-floor-apartments">${state.selectedApartmentIds.size === apartmentList.length && apartmentList.length ? 'Bỏ chọn tầng này' : 'Chọn tất cả tầng này'}</button></div><div class="checkbox-grid">${apartmentList.length ? apartmentList.map((apartment) => `<label class="apartment-checkbox"><input type="checkbox" name="apartmentIds" value="${Number(apartment.id)}" ${state.selectedApartmentIds.has(Number(apartment.id)) ? 'checked' : ''}><span><strong>${esc(apartment.id)}</strong><small>${Number(apartment.area).toLocaleString('vi-VN')} m² · ${esc(apartment.type || apartment['type-name'] || apartment.type_name || 'Căn hộ')}</small></span></label>`).join('') : '<p class="field-hint">Tầng này chưa có căn hộ. Hãy chọn tầng khác hoặc kiểm tra dữ liệu căn hộ.</p>'}</div></div>` : ''}
+          <label class="check-field"><input type="checkbox" name="optional" ${state.feeFormDraft.optional ? 'checked' : ''}><span><strong>Tự Nguyện</strong></span></label>
           <button class="button button-primary button-large" type="submit" ${state.formBusy ? 'disabled' : ''}>${state.formBusy ? '<span class="spinner spinner-light"></span> Đang tạo…' : icon('plus', 18) + ' Tạo'}</button>
         </form>
       </section>
@@ -777,7 +781,7 @@ function renderMyApartmentPage() {
     return `<div class="alert alert-error">${icon('alert', 18)}<span>${esc(state.residentApartmentError)}</span><button class="text-button" data-action="retry-page">Thử lại</button></div>`
   if (!apartment)
     return '<div class="empty-state"><strong>Chưa có thông tin căn hộ</strong><p>Tài khoản hiện chưa được liên kết với hồ sơ cư dân.</p></div>'
-  return `<section class="panel apartment-detail resident-apartment-summary"><div class="panel-heading"><h2>Căn hộ ${esc(apartment.id)}.</h2></div><button class="icon-button" type="button" data-action="refresh-resident-apartment" aria-label="Tải lại">${icon('refresh', 18)}</button></div>
+  return `<section class="panel apartment-detail resident-apartment-summary"><div class="panel-heading"><div><h2>Căn hộ ${esc(apartment.id)}</h2></div><button class="icon-button" type="button" data-action="refresh-resident-apartment" aria-label="Tải lại">${icon('refresh', 18)}</button></div>
     <div class="metric-grid resident-summary-metrics"><article class="metric-card"><div class="metric-card-top"><span>Diện tích</span><span class="metric-icon metric-blue">${icon('home', 20)}</span></div><strong class="metric-value">${Number(apartment.area || 0).toLocaleString('vi-VN')} m²</strong></article><article class="metric-card"><div class="metric-card-top"><span>Loại căn hộ</span><span class="metric-icon metric-green">${icon('building', 20)}</span></div><strong class="metric-value">${esc(apartment.type || apartment['type-name'] || '—')}</strong></article><article class="metric-card"><div class="metric-card-top"><span>Phí dịch vụ</span><span class="metric-icon metric-amber">${icon('receipt', 20)}</span></div><strong class="metric-value">${money(apartment['service-rate'] ?? apartment.service_rate ?? 0)}</strong></article></div>
   </section>
   ${renderApartmentTabs()}`
@@ -1332,6 +1336,12 @@ async function handleAction(actionElement, event) {
   } else if (action === 'close-nav') {
     state.mobileNavOpen = false
     render()
+  } else if (action === 'set-fee-mode') {
+    const nextBulk = actionElement.dataset.mode === 'csv'
+    if (state.feeFormDraft.bulk === nextBulk) return
+    state.feeFormDraft.bulk = nextBulk
+    if (!nextBulk) state.feeFormCsvFile = null
+    render()
   } else if (action === 'logout') {
     if (!window.confirm('Bạn có chắc chắn muốn đăng xuất khỏi hệ thống?')) return
     await api.logout().catch(() => {})
@@ -1697,24 +1707,72 @@ async function handleCreateFee(event) {
   if (!(form instanceof HTMLFormElement)) return
   const values = new FormData(form)
   const name = String(values.get('name') || '').trim()
-  const amount = Number(values.get('amount'))
   const dueOn = String(values.get('dueOn') || '')
-  const selectedIds = [...form.querySelectorAll('input[name="apartmentIds"]:checked')].map((item) =>
-    Number(item.value),
-  )
-  if (!name || !Number.isSafeInteger(amount) || amount <= 0 || !dueOn) {
-    state.feeFormError = 'Vui lòng nhập đầy đủ tên khoản thu, số tiền hợp lệ và hạn nộp.'
-    render()
-    return
-  }
-  if (state.feeFormScope === 'selected' && selectedIds.length === 0) {
-    state.feeFormError = 'Hãy chọn ít nhất một căn hộ để áp dụng khoản thu.'
+  const bulkFee = Boolean(state.feeFormDraft.bulk)
+  if (!name || !dueOn) {
+    state.feeFormError = 'Vui lòng nhập tên khoản thu và hạn nộp.'
     render()
     return
   }
   const dueTimestamp = Math.floor(new Date(`${dueOn}T23:59:59`).getTime() / 1000)
   if (!Number.isFinite(dueTimestamp)) {
     state.feeFormError = 'Ngày hạn nộp không hợp lệ.'
+    render()
+    return
+  }
+
+  if (bulkFee) {
+    const inputFile = values.get('content')
+    const csvFile = inputFile instanceof File && inputFile.size ? inputFile : state.feeFormCsvFile
+    if (!(csvFile instanceof File) || !csvFile.size) {
+      state.feeFormError = 'Vui lòng chọn tệp CSV hợp lệ.'
+      render()
+      return
+    }
+    const payload = new FormData()
+    payload.append('name', name)
+    payload.append('content', csvFile)
+    payload.append('due-date', String(dueTimestamp))
+    state.formBusy = true
+    state.feeFormError = ''
+    render()
+    try {
+      await api.bulkCreateFees(payload)
+      state.feeFormScope = 'all'
+      state.selectedApartmentIds.clear()
+      state.feeFormCsvFile = null
+      state.feeFormDraft = {
+        name: '',
+        amount: '',
+        dueOn: localDateInput(new Date(Date.now() + 7 * 86400000)),
+        optional: false,
+        bulk: false,
+      }
+      showToast(`Đã nhập khoản thu “${name}” từ CSV.`)
+      await loadFeeStatus({ renderStart: false })
+    } catch (error) {
+      state.feeFormError =
+        error.status === 400
+          ? 'Không thể nhập CSV. Hãy kiểm tra tên khoản thu chưa tồn tại và mỗi dòng có dạng CCCD,số_tiền với CCCD có trong hệ thống.'
+          : error.message
+    } finally {
+      state.formBusy = false
+      if (state.page === 'fees') render()
+    }
+    return
+  }
+
+  const amount = Number(values.get('amount'))
+  const selectedIds = [...form.querySelectorAll('input[name="apartmentIds"]:checked')].map((item) =>
+    Number(item.value),
+  )
+  if (!Number.isSafeInteger(amount) || amount <= 0) {
+    state.feeFormError = 'Vui lòng nhập số tiền hợp lệ.'
+    render()
+    return
+  }
+  if (state.feeFormScope === 'selected' && selectedIds.length === 0) {
+    state.feeFormError = 'Hãy chọn ít nhất một căn hộ để áp dụng khoản thu.'
     render()
     return
   }
@@ -1732,11 +1790,13 @@ async function handleCreateFee(event) {
     await api.createFee(payload)
     state.feeFormScope = 'all'
     state.selectedApartmentIds.clear()
+    state.feeFormCsvFile = null
     state.feeFormDraft = {
       name: '',
       amount: '',
       dueOn: localDateInput(new Date(Date.now() + 7 * 86400000)),
       optional: false,
+      bulk: false,
     }
     showToast(`Đã tạo khoản thu “${name}” thành công.`)
     await loadFeeStatus({ renderStart: false })
@@ -1993,6 +2053,13 @@ function handleInputChange(event) {
   if (['name', 'amount', 'dueOn'].includes(target.name))
     state.feeFormDraft[target.name] = target.value
   if (target.name === 'optional') state.feeFormDraft.optional = target.checked
+  if (target.name === 'bulk') {
+    state.feeFormDraft.bulk = target.checked
+    if (!target.checked) state.feeFormCsvFile = null
+    render()
+  }
+  if (target.name === 'content' && target instanceof HTMLInputElement)
+    state.feeFormCsvFile = target.files?.[0] ?? null
   if (target.name === 'scope') {
     state.feeFormScope = target.value
     if (target.value === 'selected') {
@@ -2032,6 +2099,8 @@ function handleTextInput(event) {
   updateResidentDraft(target)
   if (['name', 'amount', 'dueOn'].includes(target.name))
     state.feeFormDraft[target.name] = target.value
+  if (target.name === 'content' && target instanceof HTMLInputElement)
+    state.feeFormCsvFile = target.files?.[0] ?? null
   if (target.id === 'user-search') {
     state.userFilters.username = target.value
     window.clearTimeout(handleTextInput.searchTimer)
