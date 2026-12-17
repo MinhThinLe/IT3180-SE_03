@@ -69,6 +69,7 @@ pub struct FeeModificationRequest {
 pub struct BulkFeeAdditionRequest {
     fee_name: Box<str>,
     records: Vec<FeeRecord>,
+    due_date: UnixTime,
 }
 
 struct FeeRecord {
@@ -82,6 +83,7 @@ impl BulkFeeAdditionRequest {
         Self {
             fee_name: name.into(),
             records: Vec::new(),
+            due_date: 0,
         }
     }
 
@@ -99,6 +101,11 @@ impl BulkFeeAdditionRequest {
                 .collect(),
             ..self
         }
+    }
+
+    #[must_use]
+    pub fn due_on(self, due_date: UnixTime) -> Self {
+        Self { due_date, ..self }
     }
 }
 
@@ -366,12 +373,19 @@ impl Database {
         let mut database = self.connection.lock().await;
         let transaction = database.transaction()?;
 
-        let fee_type_id = add_service_fee_type(&transaction, request.fee_name.into())?;
+        let fee_type = FeeAdditionRequest {
+            name: request.fee_name.to_string(),
+            due_on: request.due_date,
+            optional: false,
+            amount: 0,
+            for_apartments: None,
+        };
+        let fee_type_id = add_fee_type(&transaction, &fee_type)?;
         for record in request.records {
-            dbg!(transaction.execute(
+            transaction.execute(
                 QUERY,
                 params![record.amount, fee_type_id, record.citizen_id],
-            ))?;
+            )?;
         }
 
         transaction.commit()?;

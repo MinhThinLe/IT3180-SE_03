@@ -21,6 +21,7 @@ use crate::server::{API_ROOT_URL, Server, handle_rejection};
 enum FormError {
     NameNotFound,
     NoContent,
+    NoDueDate,
     InvalidCSV,
 }
 
@@ -157,6 +158,7 @@ impl Server {
         struct FeeRequest {
             name: Box<str>,
             data: Box<str>,
+            due_date: i64,
         }
 
         impl FeeRequest {
@@ -166,7 +168,9 @@ impl Server {
                         let key = field.name().into();
                         let mut value = "".into();
                         match field.name() {
-                            "name" | "content" => value = extract_form_data(&mut field).await,
+                            "name" | "content" | "due-date" => {
+                                value = extract_form_data(&mut field).await;
+                            }
                             _other => (),
                         }
                         Ok((key, value))
@@ -187,7 +191,18 @@ impl Server {
                     .ok_or(FormError::NoContent)?
                     .clone();
 
-                Ok(Self { name, data })
+                let due_date = form_values
+                    .iter()
+                    .find_map(|(name, value)| {
+                        (name.as_ref() == "due-date").then_some(value.parse().ok()?)
+                    })
+                    .ok_or(FormError::NoDueDate)?;
+
+                Ok(Self {
+                    name,
+                    data,
+                    due_date,
+                })
             }
         }
 
@@ -205,7 +220,9 @@ impl Server {
             Err(AuthenticationError::UnderAuthenticated)?;
         }
         let form_data = FeeRequest::try_from_form(form).await?;
-        let request = BulkFeeAdditionRequest::new(form_data.name).with_csv_data(&form_data.data);
+        let request = BulkFeeAdditionRequest::new(form_data.name)
+            .with_csv_data(&form_data.data)
+            .due_on(form_data.due_date);
 
         self.database.bulk_insert_fees(request).await?;
 

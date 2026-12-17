@@ -182,6 +182,7 @@ FeeStatus {
 [Biểu mẫu](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/form) với:
 - name: Tên của khoản thu (không được trùng)
 - content: File csv đính kèm, với cấu trúc sau
+- due-date: Hạn chót của khoản phí này, định dạng Unixtime
 
 <số CCCD của cư dân căn hộ>/<số tiền họ phải nộp>
 
