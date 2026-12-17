@@ -169,7 +169,7 @@ impl Server {
                         let mut value = "".into();
                         match field.name() {
                             "name" | "content" | "due-date" => {
-                                value = extract_form_data(&mut field).await
+                                value = extract_form_data(&mut field).await;
                             }
                             _other => (),
                         }
