@@ -26,6 +26,7 @@ async function readPayload(response) {
 
 export async function apiRequest(path, { method = 'GET', body, headers = {} } = {}) {
   const hasBody = body !== undefined && body !== null
+  const isFormData = typeof FormData !== 'undefined' && body instanceof FormData
   let response
   try {
     response = await fetch(`${API_ROOT}${path}`, {
@@ -33,10 +34,10 @@ export async function apiRequest(path, { method = 'GET', body, headers = {} } = 
       credentials: 'same-origin',
       headers: {
         Accept: 'application/json, text/plain;q=0.9',
-        ...(hasBody ? { 'Content-Type': 'application/json' } : {}),
+        ...(hasBody && !isFormData ? { 'Content-Type': 'application/json' } : {}),
         ...headers,
       },
-      ...(hasBody ? { body: JSON.stringify(body) } : {}),
+      ...(hasBody ? { body: isFormData ? body : JSON.stringify(body) } : {}),
     })
   } catch (error) {
     throw new ApiError('Không thể kết nối đến máy chủ. Hãy kiểm tra backend và thử lại.', 0, error)
@@ -90,6 +91,7 @@ export const api = {
     apiRequest(`/apartment/${Number(apartmentId)}/fee`).then((data) => data?.fees || []),
   feeStatus: () => apiRequest('/fee/status').then((data) => data?.fees || []),
   deleteFee: (name) => apiRequest('/fee/delete', { method: 'DELETE', body: { name } }),
+  bulkCreateFees: (formData) => apiRequest('/fee/bulk', { method: 'POST', body: formData }),
   apartmentInfo: (apartmentId) => apiRequest(`/apartment/${Number(apartmentId)}/info`),
   residentInfo: (residentId) => apiRequest(`/resident/${Number(residentId)}/info`),
   createResident: (payload) => apiRequest('/resident/new', { method: 'POST', body: payload }),
