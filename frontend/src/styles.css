@@ -481,12 +481,6 @@ select:focus-visible {
 .resident-summary-metrics .metric-value {
   margin-top: 11px;
 }
-.dashboard-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(300px, 0.85fr);
-  gap: 18px;
-  margin-bottom: 18px;
-}
 .panel {
   background: #fff;
   border: 1px solid #e8edf4;
@@ -496,6 +490,37 @@ select:focus-visible {
 }
 .dashboard-panel {
   padding: 20px 21px;
+}
+.dashboard-insight-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  gap: 12px;
+  padding-top: 16px;
+}
+.dashboard-insight-list .metric-card {
+  min-width: 0;
+  min-height: 0;
+  padding: 13px 15px;
+  background: #fbfcfe;
+  box-shadow: none;
+}
+.dashboard-insight-list .metric-card-top {
+  gap: 12px;
+  font-size: 12px;
+}
+.dashboard-insight-list .metric-icon {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 auto;
+  border-radius: 10px;
+}
+.dashboard-insight-list .metric-value {
+  margin-top: 7px;
+  font-size: 23px;
+  overflow-wrap: anywhere;
+}
+.dashboard-insight-list .metric-card p {
+  line-height: 1.45;
 }
 .panel-heading {
   display: flex;
@@ -530,56 +555,6 @@ select:focus-visible {
   font-size: 11px;
   font-weight: 700;
   white-space: nowrap;
-}
-.apartment-type-list {
-  display: flex;
-  flex-direction: column;
-  gap: 17px;
-  padding-top: 18px;
-}
-.apartment-type-item {
-  min-width: 0;
-}
-.apartment-type-meta {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 12px;
-  margin-bottom: 8px;
-  color: #6d7c90;
-  font-size: 12px;
-}
-.apartment-type-meta strong {
-  min-width: 0;
-  color: #34465c;
-  font-weight: 650;
-  overflow-wrap: anywhere;
-}
-.apartment-type-meta span {
-  flex: 0 0 auto;
-  color: #8d9bad;
-  font-size: 11px;
-  white-space: nowrap;
-}
-.apartment-type-track {
-  height: 8px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: #f0f4f9;
-}
-.apartment-type-track span {
-  display: block;
-  height: 100%;
-  min-width: 3px;
-  border-radius: inherit;
-  background: linear-gradient(90deg, #80a9dc, #4f86ca);
-}
-.apartment-type-footer {
-  margin-top: 17px;
-  padding-top: 12px;
-  border-top: 1px solid #f0f3f7;
-  color: #99a5b4;
-  font-size: 11px;
 }
 .role-pill {
   display: inline-flex;
@@ -2008,9 +1983,6 @@ select:focus-visible {
   .content-grid-fees {
     grid-template-columns: minmax(0, 1fr);
   }
-  .dashboard-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 @media (max-width: 850px) {
   .app-shell {
@@ -2158,9 +2130,6 @@ select:focus-visible {
   .list-panel,
   .users-panel {
     padding: 16px;
-  }
-  .dashboard-grid {
-    gap: 12px;
   }
   .floor-bars {
     gap: 12px;
