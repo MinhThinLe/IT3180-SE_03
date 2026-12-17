@@ -13,6 +13,15 @@ const state = {
   toast: null,
   mobileNavOpen: false,
   dashboard: { users: [], apartments: [], loaded: false, partialErrors: 0 },
+  overviewMetricsLoading: false,
+  overviewFeeStatusError: '',
+  overviewAmountError: '',
+  overviewVehicleRequestsError: '',
+  overviewRemainingAmount: null,
+  overviewVoluntaryRate: null,
+  overviewVoluntaryPaid: 0,
+  overviewVoluntaryTotal: 0,
+  overviewPendingVehicleCount: null,
   floors: new Map(),
   selectedFloor: 1,
   selectedApartmentId: null,
@@ -382,7 +391,7 @@ function renderLogin(errorMessage = '') {
           <div><strong>Bluemoon</strong><span>Resident & Management Portal</span></div>
         </div>
         <div class="login-intro">
-          <span class="eyebrow">Cổng Quản Trị Chung Cư</span>
+          <span class="eyebrow">Cổng quản trị chung cư.</span>
           <h1 id="login-heading">Chào mừng trở lại.</h1>
         </div>
         ${errorMessage ? `<div class="alert alert-error" role="alert">${icon('alert', 18)}<span>${esc(errorMessage)}</span></div>` : ''}
@@ -550,6 +559,45 @@ function renderCurrentPage() {
   return renderOverview()
 }
 
+function renderOverviewInsightPanel() {
+  const isAdmin = state.role === 'admin'
+  const loading = state.overviewMetricsLoading
+  const remainingAmount = loading
+    ? '…'
+    : state.overviewRemainingAmount === null
+      ? '—'
+      : money(state.overviewRemainingAmount)
+  const remainingNote = state.overviewFeeStatusError
+    ? 'Không tải được trạng thái thu phí.'
+    : state.overviewAmountError
+      ? 'Không thể tải đủ chi tiết để tính số tiền.'
+      : `Các khoản bắt buộc có hạn nộp trong tháng này.`
+  const voluntaryRate = loading
+    ? '…'
+    : state.overviewVoluntaryRate === null
+      ? '—'
+      : `${state.overviewVoluntaryRate}%`
+  const voluntaryNote = state.overviewFeeStatusError
+    ? 'Không tải được trạng thái thu phí.'
+    : state.overviewVoluntaryTotal
+      ? `${state.overviewVoluntaryPaid.toLocaleString('vi-VN')}/${state.overviewVoluntaryTotal.toLocaleString('vi-VN')} lượt đóng góp đã được ghi nhận.`
+      : 'Chưa có khoản đóng góp tự nguyện được ghi nhận.'
+  const pendingVehicles = loading
+    ? '…'
+    : state.overviewPendingVehicleCount === null
+      ? '—'
+      : state.overviewPendingVehicleCount
+  const pendingVehiclesNote = state.overviewVehicleRequestsError
+    ? 'Không tải được danh sách yêu cầu phương tiện.'
+    : 'Yêu cầu đăng ký đang chờ xử lý.'
+
+  return `<section class="panel dashboard-panel"><div class="panel-heading"><h2>${isAdmin ? 'Chỉ Số Vận Hành' : 'Tình Hình Thu Phí'}</h2></div><div class="dashboard-insight-list">
+    ${metricCard('Còn Cần Thu', remainingAmount, remainingNote, 'wallet', 'amber')}
+    ${metricCard('Hộ Tham Gia Thiện Nguyện', voluntaryRate, voluntaryNote, 'chart', 'green')}
+    ${isAdmin ? metricCard('Phương Tiện Chờ Duyệt', pendingVehicles, pendingVehiclesNote, 'car', 'violet') : ''}
+  </div></section>`
+}
+
 function renderOverview() {
   if (state.loading && !state.dashboard.loaded)
     return loadingBlock('Đang tổng hợp dữ liệu hệ thống…')
@@ -576,10 +624,7 @@ function renderOverview() {
       ${state.role === 'admin' ? metricCard('Tài Khoản', accountCount, `${roleCounts.admin || 0} quản trị · ${roleCounts.accountant || 0} kế toán · ${roleCounts.resident || 0} cư dân.`, 'users', 'violet') : metricCard('Khoản thu tra cứu', '—', 'Xem dữ liệu theo từng căn hộ', 'receipt', 'green')}
       ${metricCard('Tầng có dữ liệu', floorCount, `Trên ${TOTAL_FLOORS} tầng được cấu hình`, 'chart', 'amber')}
     </section>
-    <div class="dashboard-grid">
-      ${renderApartmentTypeSummary(apartments)}
-      <section class="panel dashboard-panel"><div class="panel-heading"><div><h2>Phân quyền hiện tại</h2></div><span class="role-pill role-${esc(state.role)}">${esc(currentRoleInfo().label)}</span></div><div class="permission-list">${permissionLine('Xem danh sách căn hộ', true)}${permissionLine('Xem khoản thu theo căn hộ', true)}${permissionLine('Cập nhật trạng thái thu', state.role === 'accountant')}${permissionLine('Tạo và xóa khoản thu', state.role === 'admin')}${permissionLine('Quản lý tài khoản', state.role === 'admin')}</div></section>
-    </div>
+    ${renderOverviewInsightPanel()}
     <section class="panel floor-summary"><div class="panel-heading"><div><h2>Tổng quan theo tầng</h2><p>Số căn hộ được ghi nhận ở từng tầng</p></div><button class="button button-secondary button-small" data-page="${state.role === 'accountant' ? 'ledger' : 'apartments'}">Xem danh sách ${icon('chevron', 15)}</button></div><div class="floor-bars">${
       Array.from({ length: TOTAL_FLOORS }, (_, index) => index + 1)
         .filter((floor) => state.floors.has(floor) && state.floors.get(floor).length)
@@ -598,52 +643,6 @@ function renderOverview() {
 
 function metricCard(label, value, note, iconName, tone) {
   return `<article class="metric-card"><div class="metric-card-top"><span>${esc(label)}</span><span class="metric-icon metric-${tone}">${icon(iconName, 20)}</span></div><strong class="metric-value">${typeof value === 'number' ? value.toLocaleString('vi-VN') : esc(value)}</strong><p>${esc(note)}</p></article>`
-}
-
-function renderApartmentTypeSummary(apartments) {
-  const typeCounts = new Map()
-
-  apartments.forEach((apartment) => {
-    const name =
-      String(apartment['type-name'] ?? apartment.type ?? apartment.type_name ?? '').trim() ||
-      'Chưa phân loại'
-    const key = name.toLocaleLowerCase('vi-VN')
-    const existing = typeCounts.get(key)
-
-    if (existing) existing.count += 1
-    else typeCounts.set(key, { name, count: 1 })
-  })
-
-  const types = [...typeCounts.values()].sort(
-    (a, b) => b.count - a.count || a.name.localeCompare(b.name, 'vi-VN'),
-  )
-  const total = apartments.length
-
-  return `<section class="panel dashboard-panel apartment-type-summary">
-    <div class="panel-heading">
-      <div><h2>Cơ Cấu Căn Hộ</h2><p>Phân bổ số lượng căn hộ theo loại hình.</p></div>
-      <span class="type-summary-total">${total.toLocaleString('vi-VN')} căn hộ</span>
-    </div>
-    ${
-      types.length
-        ? `<div class="apartment-type-list">${types
-            .map((type) => {
-              const percentage = total ? Math.round((type.count / total) * 100) : 0
-              return `<div class="apartment-type-item">
-          <div class="apartment-type-meta"><strong>${esc(type.name)}</strong><span>${type.count.toLocaleString('vi-VN')} căn · ${percentage}%</span></div>
-          <div class="apartment-type-track" role="progressbar" aria-label="Tỷ lệ căn hộ ${esc(type.name)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percentage}"><span style="width:${percentage}%"></span></div>
-        </div>`
-            })
-            .join(
-              '',
-            )}</div><div class="apartment-type-footer">${types.length} loại căn hộ đang được ghi nhận</div>`
-        : `<div class="empty-state compact-empty"><span class="empty-icon">${icon('building', 22)}</span><strong>Chưa có dữ liệu căn hộ</strong><p>Chưa có loại căn hộ nào được ghi nhận trong hệ thống.</p></div>`
-    }
-  </section>`
-}
-
-function permissionLine(label, allowed) {
-  return `<div class="permission-line"><span>${esc(label)}</span><span class="permission-state ${allowed ? 'allowed' : 'restricted'}">${allowed ? icon('check', 15) + ' Được phép' : 'Không có quyền'}</span></div>`
 }
 
 function loadingBlock(message) {
@@ -1050,6 +1049,156 @@ async function loadAllFloors() {
   return { apartments, failures }
 }
 
+function isDueInCurrentMonth(unixSeconds) {
+  const timestamp = Number(unixSeconds)
+  if (!Number.isFinite(timestamp) || timestamp <= 0) return false
+  const dueDate = new Date(timestamp * 1000)
+  const now = new Date()
+  return dueDate.getFullYear() === now.getFullYear() && dueDate.getMonth() === now.getMonth()
+}
+
+function feeDueOn(fee) {
+  return fee?.['due-on'] ?? fee?.due_on ?? fee?.dueOn
+}
+
+function feeStatusKey(fee) {
+  return `${String(fee.name || '')}::${Number(feeDueOn(fee))}`
+}
+
+async function calculateMonthlyOutstandingAmount(feeStatuses) {
+  const monthlyRequiredFees = feeStatuses.filter(
+    (fee) => !fee.optional && isDueInCurrentMonth(feeDueOn(fee)),
+  )
+  const unpaidApartmentsByFee = new Map()
+  const apartmentIds = new Set()
+
+  monthlyRequiredFees.forEach((fee) => {
+    const unpaidIds = new Set((Array.isArray(fee.unpaid) ? fee.unpaid : []).map(String))
+    unpaidApartmentsByFee.set(feeStatusKey(fee), unpaidIds)
+    unpaidIds.forEach((id) => apartmentIds.add(id))
+  })
+
+  if (!apartmentIds.size) return 0
+
+  const ids = [...apartmentIds]
+  const feeDetailsByApartment = new Map()
+  let cursor = 0
+  let failures = 0
+  const workers = Array.from({ length: Math.min(6, ids.length) }, async () => {
+    while (cursor < ids.length) {
+      const apartmentId = ids[cursor++]
+      try {
+        const fees = await api.apartmentFees(apartmentId)
+        feeDetailsByApartment.set(apartmentId, fees)
+      } catch {
+        failures += 1
+      }
+    }
+  })
+  await Promise.all(workers)
+
+  if (failures) {
+    throw new Error(`Không tải được chi tiết của ${failures} căn hộ.`)
+  }
+
+  const expectedUnpaidCount = [...unpaidApartmentsByFee.values()].reduce(
+    (total, idsForFee) => total + idsForFee.size,
+    0,
+  )
+  let matchedUnpaidCount = 0
+  let totalAmount = 0
+
+  feeDetailsByApartment.forEach((fees, apartmentId) => {
+    fees.forEach((fee) => {
+      const unpaidIds = unpaidApartmentsByFee.get(feeStatusKey(fee))
+      if (
+        !unpaidIds ||
+        !unpaidIds.has(apartmentId) ||
+        fee.paid !== false ||
+        fee.optional ||
+        !isDueInCurrentMonth(feeDueOn(fee))
+      ) {
+        return
+      }
+
+      const amount = Number(fee.amount)
+      if (!Number.isFinite(amount) || amount < 0) {
+        throw new Error('Dữ liệu số tiền của khoản thu không hợp lệ.')
+      }
+      totalAmount += amount
+      matchedUnpaidCount += 1
+    })
+  })
+
+  if (matchedUnpaidCount !== expectedUnpaidCount) {
+    throw new Error('Dữ liệu chi tiết khoản thu không khớp với trạng thái thu phí.')
+  }
+
+  return totalAmount
+}
+
+async function loadOverviewMetrics() {
+  if (!['admin', 'accountant'].includes(state.role)) return
+
+  state.overviewMetricsLoading = true
+  state.overviewFeeStatusError = ''
+  state.overviewAmountError = ''
+  state.overviewVehicleRequestsError = ''
+  state.overviewRemainingAmount = null
+  state.overviewVoluntaryRate = null
+  state.overviewVoluntaryPaid = 0
+  state.overviewVoluntaryTotal = 0
+  state.overviewPendingVehicleCount = null
+  if (state.page === 'overview') render()
+
+  const [feeStatusResult, vehicleRequestsResult] = await Promise.allSettled([
+    api.feeStatus(),
+    state.role === 'admin' ? api.vehicleRequests() : Promise.resolve([]),
+  ])
+
+  if (feeStatusResult.status === 'fulfilled') {
+    const voluntaryFees = feeStatusResult.value.filter((fee) => fee.optional)
+    const voluntaryPaid = voluntaryFees.reduce(
+      (total, fee) => total + (Array.isArray(fee.paid) ? fee.paid.length : 0),
+      0,
+    )
+    const voluntaryTotal = voluntaryFees.reduce(
+      (total, fee) =>
+        total +
+        (Array.isArray(fee.paid) ? fee.paid.length : 0) +
+        (Array.isArray(fee.unpaid) ? fee.unpaid.length : 0),
+      0,
+    )
+    state.overviewVoluntaryPaid = voluntaryPaid
+    state.overviewVoluntaryTotal = voluntaryTotal
+    state.overviewVoluntaryRate = voluntaryTotal
+      ? Math.round((voluntaryPaid / voluntaryTotal) * 100)
+      : null
+
+    try {
+      state.overviewRemainingAmount = await calculateMonthlyOutstandingAmount(feeStatusResult.value)
+    } catch (error) {
+      state.overviewAmountError = error.message
+    }
+  } else {
+    state.overviewFeeStatusError =
+      feeStatusResult.reason?.message || 'Không tải được trạng thái thu phí.'
+  }
+
+  if (state.role === 'admin') {
+    if (vehicleRequestsResult.status === 'fulfilled') {
+      state.vehicleRequests = vehicleRequestsResult.value
+      state.overviewPendingVehicleCount = vehicleRequestsResult.value.length
+    } else {
+      state.overviewVehicleRequestsError =
+        vehicleRequestsResult.reason?.message || 'Không tải được yêu cầu phương tiện.'
+    }
+  }
+
+  state.overviewMetricsLoading = false
+  if (state.page === 'overview') render()
+}
+
 async function loadDashboard() {
   state.loading = true
   state.pageError = ''
@@ -1090,6 +1239,8 @@ async function loadDashboard() {
     state.loading = false
     if (state.page === 'overview') render()
   }
+
+  if (state.dashboard.loaded) await loadOverviewMetrics()
 }
 
 async function loadFeeManagement() {
