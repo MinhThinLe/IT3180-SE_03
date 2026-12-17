@@ -561,10 +561,6 @@ function renderCurrentPage() {
 
 function renderOverviewInsightPanel() {
   const isAdmin = state.role === 'admin'
-  const monthLabel = new Intl.DateTimeFormat('vi-VN', {
-    month: 'long',
-    year: 'numeric',
-  }).format(new Date())
   const loading = state.overviewMetricsLoading
   const remainingAmount = loading
     ? '…'
