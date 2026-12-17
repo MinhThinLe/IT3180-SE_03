@@ -490,6 +490,7 @@ select:focus-visible {
 }
 .dashboard-panel {
   padding: 20px 21px;
+  margin-bottom: 22px;
 }
 .dashboard-insight-list {
   display: grid;

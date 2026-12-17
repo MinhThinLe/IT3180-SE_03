@@ -391,7 +391,7 @@ function renderLogin(errorMessage = '') {
           <div><strong>Bluemoon</strong><span>Resident & Management Portal</span></div>
         </div>
         <div class="login-intro">
-          <span class="eyebrow">Cổng Quản Trị Chung Cư</span>
+          <span class="eyebrow">Cổng quản trị chung cư.</span>
           <h1 id="login-heading">Chào mừng trở lại.</h1>
         </div>
         ${errorMessage ? `<div class="alert alert-error" role="alert">${icon('alert', 18)}<span>${esc(errorMessage)}</span></div>` : ''}
@@ -575,7 +575,7 @@ function renderOverviewInsightPanel() {
     ? 'Không tải được trạng thái thu phí.'
     : state.overviewAmountError
       ? 'Không thể tải đủ chi tiết để tính số tiền.'
-      : `Các khoản bắt buộc có hạn nộp trong ${monthLabel}.`
+      : `Các khoản bắt buộc có hạn nộp trong tháng này.`
   const voluntaryRate = loading
     ? '…'
     : state.overviewVoluntaryRate === null
@@ -595,10 +595,10 @@ function renderOverviewInsightPanel() {
     ? 'Không tải được danh sách yêu cầu phương tiện.'
     : 'Yêu cầu đăng ký đang chờ xử lý.'
 
-  return `<section class="panel dashboard-panel"><div class="panel-heading"><h2>${isAdmin ? 'Chỉ số vận hành' : 'Tình hình thu phí'}</h2></div><div class="dashboard-insight-list">
-    ${metricCard('Số tiền còn cần thu tháng này', remainingAmount, remainingNote, 'wallet', 'amber')}
-    ${metricCard('Tỉ lệ tham gia đóng góp tự nguyện', voluntaryRate, voluntaryNote, 'chart', 'green')}
-    ${isAdmin ? metricCard('Số phương tiện đang chờ duyệt', pendingVehicles, pendingVehiclesNote, 'car', 'violet') : ''}
+  return `<section class="panel dashboard-panel"><div class="panel-heading"><h2>${isAdmin ? 'Số Liệu' : 'Tình hình thu phí'}</h2></div><div class="dashboard-insight-list">
+    ${metricCard('Còn Cần Thu', remainingAmount, remainingNote, 'wallet', 'amber')}
+    ${metricCard('Hộ Tham Gia Thiện Nguyện', voluntaryRate, voluntaryNote, 'chart', 'green')}
+    ${isAdmin ? metricCard('Phương Tiện Chờ Duyệt', pendingVehicles, pendingVehiclesNote, 'car', 'violet') : ''}
   </div></section>`
 }
 
