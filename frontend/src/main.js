@@ -689,10 +689,9 @@ function renderFeesPage() {
       <section class="panel form-panel"><div class="panel-heading"><div><h2>Tạo</h2></div><span class="panel-step">01</span></div>
         ${state.feeFormError ? `<div class="alert alert-error">${icon('alert', 17)}<span>${esc(state.feeFormError)}</span></div>` : ''}
         <form id="create-fee-form" class="form-stack">
-          <label class="check-field"><input type="checkbox" name="bulk" ${bulkFee ? 'checked' : ''}><span><strong>Thu hộ hàng loạt</strong></span></label>
           <label class="field"><span>Tên khoản thu <em>*</em></span><input name="name" type="text" maxlength="100" placeholder="Ví dụ: Phí quản lý tháng 12/2026" value="${esc(state.feeFormDraft.name)}" required></label>
-          <label class="field${bulkFee ? '' : ' field-muted'}"><span>Chọn file CSV ${bulkFee ? '<em>*</em>' : ''}</span><input name="content" type="file" accept=".csv,text/csv" ${bulkFee ? '' : 'disabled'}></label>
-          <div class="form-row"><label class="field${bulkFee ? ' field-muted' : ''}"><span>Số tiền (VND) ${bulkFee ? '' : '<em>*</em>'}</span><input name="amount" type="number" min="1" step="1" placeholder="Ví dụ: 560000" value="${esc(state.feeFormDraft.amount)}" ${bulkFee ? 'disabled' : 'required'}></label><label class="field"><span>Hạn nộp <em>*</em></span><input name="dueOn" type="date" min="${localDateInput()}" value="${esc(state.feeFormDraft.dueOn)}" required></label></div>
+          <div class="field"><span>Số tiền hoặc chọn file CSV (thu hộ hàng loạt) <em>*</em></span><div class="fee-amount-mode"><label class="field fee-mode-option${bulkFee ? ' field-muted' : ''}" data-action="set-fee-mode" data-mode="amount"><span>Số tiền (VND)</span><input name="amount" type="number" min="1" step="1" placeholder="Ví dụ: 560000" value="${esc(state.feeFormDraft.amount)}" ${bulkFee ? 'disabled' : 'required'}></label><label class="field fee-mode-option${bulkFee ? '' : ' field-muted'}" data-action="set-fee-mode" data-mode="csv"><span>Chọn file CSV</span><input name="content" type="file" accept=".csv,text/csv" ${bulkFee ? 'required' : 'disabled'}></label></div></div>
+          <label class="field"><span>Hạn nộp <em>*</em></span><input name="dueOn" type="date" min="${localDateInput()}" value="${esc(state.feeFormDraft.dueOn)}" required></label>
           <div class="field${bulkFee ? ' field-muted' : ''}"><span>Phạm vi áp dụng</span><div class="segmented"><label><input type="radio" name="scope" value="all" ${state.feeFormScope === 'all' ? 'checked' : ''} ${bulkFee ? 'disabled' : ''}><span>Tất cả căn hộ</span></label><label><input type="radio" name="scope" value="selected" ${state.feeFormScope === 'selected' ? 'checked' : ''} ${bulkFee ? 'disabled' : ''}><span>Chọn căn hộ</span></label></div></div>
           ${!bulkFee && state.feeFormScope === 'selected' ? `<div class="apartment-selection"><label class="field"><span>Chọn tầng</span><select name="feeFloor">${floors}</select></label><div class="selection-toolbar"><span>${state.selectedApartmentIds.size} căn hộ đã chọn</span><button type="button" class="text-button" data-action="toggle-floor-apartments">${state.selectedApartmentIds.size === apartmentList.length && apartmentList.length ? 'Bỏ chọn tầng này' : 'Chọn tất cả tầng này'}</button></div><div class="checkbox-grid">${apartmentList.length ? apartmentList.map((apartment) => `<label class="apartment-checkbox"><input type="checkbox" name="apartmentIds" value="${Number(apartment.id)}" ${state.selectedApartmentIds.has(Number(apartment.id)) ? 'checked' : ''}><span><strong>${esc(apartment.id)}</strong><small>${Number(apartment.area).toLocaleString('vi-VN')} m² · ${esc(apartment.type || apartment['type-name'] || apartment.type_name || 'Căn hộ')}</small></span></label>`).join('') : '<p class="field-hint">Tầng này chưa có căn hộ. Hãy chọn tầng khác hoặc kiểm tra dữ liệu căn hộ.</p>'}</div></div>` : ''}
           <label class="check-field"><input type="checkbox" name="optional" ${state.feeFormDraft.optional ? 'checked' : ''}><span><strong>Khoản đóng góp tự nguyện</strong></span></label>
@@ -1337,6 +1336,12 @@ async function handleAction(actionElement, event) {
   } else if (action === 'close-nav') {
     state.mobileNavOpen = false
     render()
+  } else if (action === 'set-fee-mode') {
+    const nextBulk = actionElement.dataset.mode === 'csv'
+    if (state.feeFormDraft.bulk === nextBulk) return
+    state.feeFormDraft.bulk = nextBulk
+    if (!nextBulk) state.feeFormCsvFile = null
+    render()
   } else if (action === 'logout') {
     if (!window.confirm('Bạn có chắc chắn muốn đăng xuất khỏi hệ thống?')) return
     await api.logout().catch(() => {})
@@ -1727,6 +1732,7 @@ async function handleCreateFee(event) {
     const payload = new FormData()
     payload.append('name', name)
     payload.append('content', csvFile)
+    payload.append('due-date', String(dueTimestamp))
     state.formBusy = true
     state.feeFormError = ''
     render()

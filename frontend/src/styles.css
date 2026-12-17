@@ -922,6 +922,23 @@ select:focus-visible {
 .field-muted .segmented span {
   cursor: not-allowed;
 }
+.fee-amount-mode {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 13px;
+}
+.fee-mode-option {
+  gap: 8px;
+}
+.fee-mode-option > span {
+  font-size: 11px;
+}
+.fee-mode-option.field-muted input {
+  pointer-events: none;
+}
+.fee-mode-option:not(.field-muted) {
+  cursor: text;
+}
 .form-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
