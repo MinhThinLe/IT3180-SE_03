@@ -68,6 +68,7 @@ const state = {
   accountFormBusy: false,
   accountFormError: '',
   accountFormDraft: { displayName: '', password: '', confirmPassword: '' },
+  accountTarget: null,
 }
 
 const ROLE_INFO = {
@@ -736,46 +737,59 @@ async function loadOwnDisplayName() {
 }
 
 function renderAccountModal() {
-  const roleInfo = currentRoleInfo()
-  const displayName = state.displayName || state.username || roleInfo.label
+  const target = state.accountTarget
+  const isSelf = !target || target.username === state.username
+  const role = String((target && target.role) || (isSelf ? state.role : '') || '').toLowerCase()
+  const roleInfo = ROLE_INFO[role] || currentRoleInfo()
+  const displayName = (target && target.displayName) || (isSelf ? (state.displayName || state.username) : '') || roleInfo.label
+  const username = (target && target.username) || state.username || ''
   const draft = state.accountFormDraft
   const editing = state.editingAccount
+  const canDelete = !isSelf && state.role === 'admin' && !!username
+  const passwordHint = isSelf
+    ? 'Đổi mật khẩu sẽ đăng xuất phiên đang dùng của tài khoản này.'
+    : 'Để trống nếu không muốn đổi mật khẩu. Đổi mật khẩu sẽ đăng xuất phiên hiện tại của tài khoản này.'
   return `<div class="modal-backdrop" data-action="close-account-modal"><section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="account-modal-title" data-modal-content>
-    <div class="modal-heading"><div><span class="eyebrow">THÔNG TIN TÀI KHOẢN</span><h2 id="account-modal-title">Tài khoản của bạn</h2></div><button class="icon-button" type="button" data-action="close-account-modal" aria-label="Đóng">${icon('close', 19)}</button></div>
-    <div class="user-cell"><span class="avatar">${esc(roleInfo.initials)}</span><span><strong>${esc(displayName)}</strong><small>${esc(state.username)} · ${esc(roleInfo.label)}</small></span></div>
+    <div class="modal-heading"><div><span class="eyebrow">THÔNG TIN TÀI KHOẢN</span><h2 id="account-modal-title">Chi tiết tài khoản</h2></div><button class="icon-button" type="button" data-action="close-account-modal" aria-label="Đóng">${icon('close', 19)}</button></div>
+    <div class="user-cell"><span class="avatar">${esc(roleInfo.initials)}</span><span><strong>${esc(displayName)}</strong><small>${esc(roleInfo.label)}${username ? ` · ${esc(username)}` : ''}</small></span></div>
     ${
       editing
         ? `<form id="account-edit-form" class="form-stack">
       ${state.accountFormError ? `<div class="alert alert-error">${icon('alert', 17)}<span>${esc(state.accountFormError)}</span></div>` : ''}
-      <label class="field"><span>Tên đăng nhập</span><input type="text" value="${esc(state.username)}" disabled></label>
       <label class="field"><span>Tên hiển thị</span><input name="displayName" type="text" maxlength="100" placeholder="Tên hiển thị" value="${esc(draft.displayName)}"></label>
       <label class="field"><span>Mật khẩu mới</span><input name="password" type="password" autocomplete="new-password" minlength="6" placeholder="Để trống nếu không đổi"></label>
       <label class="field"><span>Xác nhận mật khẩu mới</span><input name="confirmPassword" type="password" autocomplete="new-password" minlength="6" placeholder="Nhập lại mật khẩu mới"></label>
-      <p class="field-hint">Đổi mật khẩu sẽ đăng xuất phiên đang dùng của tài khoản này.</p>
-      <div class="modal-actions"><button class="button button-secondary" type="button" data-action="cancel-edit-account">Hủy</button><button class="button button-primary" type="submit" ${state.accountFormBusy ? 'disabled' : ''}>${state.accountFormBusy ? 'Đang lưu...' : 'Lưu thay đổi'}</button></div>
+      <p class="field-hint">${esc(passwordHint)}</p>
+      <div class="modal-actions">${canDelete ? `<button class="button button-quiet-danger" type="button" data-action="delete-user" data-username="${esc(username)}">${icon('close', 16)} Xóa tài khoản</button>` : ''}<button class="button button-secondary" type="button" data-action="cancel-edit-account">Hủy</button><button class="button button-primary" type="submit" ${state.accountFormBusy ? 'disabled' : ''}>${state.accountFormBusy ? 'Đang lưu...' : 'Lưu thay đổi'}</button></div>
     </form>`
         : `<div class="table-wrap"><table class="data-table resident-detail-table"><tbody>
-      <tr><td><strong>Tên đăng nhập</strong></td><td>${esc(state.username)}</td></tr>
       <tr><td><strong>Tên hiển thị</strong></td><td>${esc(displayName)}</td></tr>
-      <tr><td><strong>Vai trò</strong></td><td><span class="role-pill role-${esc(state.role || '')}">${esc(roleInfo.label)}</span></td></tr>
+      <tr><td><strong>Tên đăng nhập</strong></td><td>${esc(username)}</td></tr>
+      <tr><td><strong>Vai trò</strong></td><td><span class="role-pill role-${esc(role)}">${esc(roleInfo.label)}</span></td></tr>
     </tbody></table></div>
-    <div class="modal-actions"><button class="button button-secondary" type="button" data-action="close-account-modal">Đóng</button><button class="button button-primary" type="button" data-action="edit-account">Sửa thông tin</button></div>`
+    <div class="modal-actions">${canDelete ? `<button class="button button-quiet-danger" type="button" data-action="delete-user" data-username="${esc(username)}">${icon('close', 16)} Xóa tài khoản</button>` : ''}<button class="button button-secondary" type="button" data-action="close-account-modal">Đóng</button><button class="button button-primary" type="button" data-action="edit-account">Sửa thông tin</button></div>`
     }
   </section></div>`
 }
 
-function openAccountModal() {
+function openAccountModal(target = null) {
+  state.accountTarget = target
+    ? {
+        username: String(target.username || ''),
+        displayName: String(target.displayName || target['display-name'] || target.display_name || target.username || ''),
+        role: String(target.role || ''),
+      }
+    : null
   state.showAccountModal = true
   state.editingAccount = false
   state.accountFormBusy = false
   state.accountFormError = ''
-  state.accountFormDraft = {
-    displayName: state.displayName || state.username || '',
-    password: '',
-    confirmPassword: '',
-  }
+  const displayName = state.accountTarget
+    ? state.accountTarget.displayName
+    : state.displayName || state.username || ''
+  state.accountFormDraft = { displayName, password: '', confirmPassword: '' }
   render()
-  loadOwnDisplayName()
+  if (!state.accountTarget) loadOwnDisplayName()
 }
 
 function closeAccountModal() {
@@ -784,6 +798,7 @@ function closeAccountModal() {
   state.accountFormBusy = false
   state.accountFormError = ''
   state.accountFormDraft = { displayName: '', password: '', confirmPassword: '' }
+  state.accountTarget = null
   render()
 }
 
@@ -796,6 +811,8 @@ async function handleSaveAccount(event) {
   const displayName = String(values.get('displayName') || '').trim()
   const password = String(values.get('password') || '')
   const confirmPassword = String(values.get('confirmPassword') || '')
+  const target = state.accountTarget
+  const isSelf = !target || target.username === state.username
 
   if (!displayName && !password) {
     state.accountFormError = 'Hãy nhập tên hiển thị hoặc mật khẩu mới.'
@@ -814,10 +831,12 @@ async function handleSaveAccount(event) {
   }
 
   const payload = {}
-  if (displayName && displayName !== (state.displayName || ''))
+  const currentDisplayName = isSelf ? (state.displayName || '') : (target.displayName || '')
+  if (displayName && displayName !== currentDisplayName)
     payload['display-name'] = displayName
   if (password) payload.password = password
-  if (!Object.keys(payload).length) {
+  if (!isSelf && target?.username) payload.username = target.username
+  if (!payload['display-name'] && !payload.password) {
     state.accountFormError = 'Không có thay đổi nào để lưu.'
     render()
     return
@@ -829,19 +848,31 @@ async function handleSaveAccount(event) {
   try {
     await api.editUser(payload)
     state.accountFormBusy = false
-    if (payload['display-name']) {
+    if (isSelf && payload['display-name']) {
       state.displayName = displayName
       cacheDisplayName(state.username, displayName)
     }
-    if (payload.password) {
+    if (isSelf && payload.password) {
       state.showAccountModal = false
       state.editingAccount = false
+      state.accountTarget = null
       state.role = null
       renderLogin('Mật khẩu đã được đổi. Vui lòng đăng nhập lại bằng mật khẩu mới.')
       return
     }
+    if (!isSelf && payload['display-name'] && target) {
+      target.displayName = displayName
+      state.accountTarget = { ...target }
+    }
     state.editingAccount = false
     state.accountFormDraft = { displayName: '', password: '', confirmPassword: '' }
+    if (!isSelf) {
+      state.showAccountModal = false
+      state.accountTarget = null
+      showToast('Đã cập nhật thông tin tài khoản.')
+      await loadUsers({ renderStart: false })
+      return
+    }
     showToast('Đã cập nhật thông tin tài khoản.')
     render()
   } catch (error) {
@@ -902,9 +933,12 @@ function renderUsersPage() {
                 .map((user) => {
                   const role = String(user.role || '').toLowerCase()
                   const roleInfo = ROLE_INFO[role] || { label: role, initials: 'BM' }
-                  const isCurrentUser = user.username === state.username
-                  return `<tr><td><div class="user-cell"><span class="avatar avatar-small">${esc(roleInfo.initials)}</span><span><strong>${esc(user['display-name'] || user.display_name || user.username)}</strong><small>${esc(user.username)}${isCurrentUser ? ' · Đang đăng nhập' : ''}</small></span></div></td><td>${esc(user.username)}</td><td><span class="role-pill role-${esc(role)}">${esc(roleInfo.label)}</span></td><td class="align-right">${isCurrentUser ? '<span class="current-user-note">Tài khoản hiện tại</span>' : `<button class="button button-quiet-danger button-small" type="button" data-action="delete-user" data-username="${esc(user.username)}">${icon('close', 15)} Xóa tài khoản</button>`}</td></tr>`
-                })
+                  const canIdentifyCurrentUser = Boolean(state.username)
+                  const isCurrentUser = canIdentifyCurrentUser && user.username === state.username
+                  const displayName = user['display-name'] || user.display_name || user.username
+                  const detailAction = `<button class="button button-secondary button-small" type="button" data-action="open-user-detail" data-username="${esc(user.username)}" data-display-name="${esc(displayName)}" data-role="${esc(role)}">${icon('eye', 15)} Chi tiết</button>`
+                  return `<tr><td><div class="user-cell"><span class="avatar avatar-small">${esc(roleInfo.initials)}</span><span><strong>${esc(displayName)}</strong><small>${esc(user.username)}${isCurrentUser ? ' · Đang đăng nhập' : ''}</small></span></div></td><td>${esc(user.username)}</td><td><span class="role-pill role-${esc(role)}">${esc(roleInfo.label)}</span></td><td class="align-right">${detailAction}</td></tr>`
+                              })
                 .join('')}</tbody></table></div>`
             : '<div class="empty-state"><span class="empty-icon">' +
               icon('users', 25) +
@@ -1200,6 +1234,15 @@ async function handleAction(actionElement, event) {
     render()
   } else if (action === 'open-account-modal') {
     openAccountModal()
+  } else if (action === 'open-user-detail') {
+    if (state.role !== 'admin') return
+    const username = String(actionElement.dataset.username || '')
+    if (!username) return
+    openAccountModal({
+      username,
+      displayName: String(actionElement.dataset.displayName || username),
+      role: String(actionElement.dataset.role || ''),
+    })
   } else if (action === 'close-account-modal') {
     if (
       actionElement.classList.contains('modal-backdrop') &&
@@ -1210,8 +1253,10 @@ async function handleAction(actionElement, event) {
   } else if (action === 'edit-account') {
     state.editingAccount = true
     state.accountFormError = ''
+    const target = state.accountTarget
+    const isSelf = !target || target.username === state.username
     state.accountFormDraft = {
-      displayName: state.displayName || state.username || '',
+      displayName: isSelf ? (state.displayName || state.username || '') : (target.displayName || target.username || ''),
       password: '',
       confirmPassword: '',
     }
@@ -1260,8 +1305,10 @@ async function handleAction(actionElement, event) {
     render()
     try {
       await api.deleteUser(username)
+      const deletedFromModal = state.showAccountModal && state.accountTarget?.username === username
+      if (deletedFromModal) closeAccountModal()
       showToast(`Đã xóa tài khoản ${username}.`)
-      await loadUsers()
+      await loadUsers({ renderStart: false })
     } catch (error) {
       showToast(error.message, 'error')
     } finally {
