@@ -372,6 +372,7 @@ Không sử dụng
 | `date-of-birth` | `datetime`   |
 | `moved-in`      | `datetime`   |
 | `relation`      | `string`     |
+| `has-account`   | `boolean`    |
 
 
 # Sửa thông tin một cư dân
