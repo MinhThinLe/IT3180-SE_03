@@ -20,6 +20,8 @@ pub struct Resident {
     date_of_birth: UnixTime,
     moved_in: UnixTime,
     relation: Box<str>,
+    #[serde(skip_deserializing)]
+    has_account: bool,
     #[serde(skip_serializing)]
     pub apartment: ApartmentId,
 }
@@ -173,16 +175,17 @@ impl Database {
                 date_of_birth,
                 moved_in,
                 apartment_id,
+                (select exists(select Users.id from Users where belongs_to = ?1)),
                 relation
             from Residents
-            where id = ?;
+            where id = ?1;
             ";
 
         self.connection
             .lock()
             .await
             .query_one(QUERY, [resident_id], |row| {
-                let relation_id: u32 = row.get(6)?;
+                let relation_id: u32 = row.get(7)?;
                 let relation = Relation::try_from(relation_id)
                     .map_err(|()| {
                         rusqlite::Error::InvalidColumnName(format!(
@@ -199,6 +202,7 @@ impl Database {
                     date_of_birth: row.get(3)?,
                     moved_in: row.get(4)?,
                     apartment: row.get(5)?,
+                    has_account: row.get(6)?,
                     relation,
                 })
             })
