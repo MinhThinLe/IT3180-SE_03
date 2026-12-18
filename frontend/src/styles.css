@@ -1864,6 +1864,29 @@ select:focus-visible {
   color: #98a4b2;
   font-size: 11px;
 }
+.user-chip-button {
+  border: 0;
+  background: transparent;
+  padding: 4px 6px;
+  margin: -4px -6px;
+  border-radius: 14px;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+.user-chip-button:hover,
+.user-chip-button:focus-visible {
+  background: #f1f6fd;
+  outline: none;
+}
+.table-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 .modal-actions {
   display: flex;
   justify-content: flex-end;

@@ -110,6 +110,7 @@ export const api = {
     return apiRequest('/users', { method: 'POST', body }).then((data) => data?.users || [])
   },
   createUser: (payload) => apiRequest('/user/new', { method: 'POST', body: payload }),
+  editUser: (payload) => apiRequest('/user/edit', { method: 'POST', body: payload }),
   deleteUser: (username) => apiRequest('/user/delete', { method: 'DELETE', body: { username } }),
   vehicles: (apartmentId) =>
     apiRequest(`/vehicles/${Number(apartmentId)}`).then((data) => data?.vehicles || []),
