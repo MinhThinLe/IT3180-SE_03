@@ -1983,6 +1983,7 @@ select:focus-visible {
 .account-edit-summary {
   display: grid;
   gap: 0;
+  margin-top: 19px;
   margin-bottom: 13px;
   overflow: hidden;
   border: 1px solid #e8edf4;
@@ -2027,7 +2028,9 @@ select:focus-visible {
 .user-row-action-group > .current-user-note {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   min-height: 34px;
+  text-align: right;
 }
 .user-row-actions {
   min-width: 240px;

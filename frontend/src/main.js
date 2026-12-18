@@ -1080,7 +1080,7 @@ function renderEditUserModal() {
   return `<div class="modal-backdrop" data-action="close-edit-user-modal"><section class="modal-card account-edit-modal-card" role="dialog" aria-modal="true" aria-labelledby="edit-user-title" data-modal-content>
     <div class="modal-heading"><h2 id="edit-user-title">Sửa Tài Khoản</h2><button class="icon-button" type="button" data-action="close-edit-user-modal" aria-label="Đóng">${icon('close', 19)}</button></div>
     <div class="account-edit-summary">
-      <div class="account-edit-summary-row"><span>Tên Hiển Thị Hiện Tại</span><strong>${esc(displayName || 'Chưa có dữ liệu')}</strong></div>
+      <div class="account-edit-summary-row"><span>Tên hiển thị hiện tại:</span><strong>${esc(displayName || 'Chưa có dữ liệu')}</strong></div>
     </div>
     ${state.userEditFormError ? `<div class="alert alert-error">${icon('alert', 17)}<span>${esc(state.userEditFormError)}</span></div>` : ''}
     <form id="edit-user-form" class="form-stack">
