@@ -83,6 +83,8 @@ export const api = {
     })
   },
   role: () => apiRequest('/role'),
+  currentUsername: () =>
+    apiRequest('/username').then((data) => String(data?.username || '').trim()),
   roles: () => apiRequest('/roles').then((data) => data?.roles || []),
   logout: () => apiRequest('/logout', { method: 'POST' }),
   apartments: (floor) =>
@@ -110,6 +112,7 @@ export const api = {
     return apiRequest('/users', { method: 'POST', body }).then((data) => data?.users || [])
   },
   createUser: (payload) => apiRequest('/user/new', { method: 'POST', body: payload }),
+  editUser: (payload) => apiRequest('/user/edit', { method: 'POST', body: payload }),
   deleteUser: (username) => apiRequest('/user/delete', { method: 'DELETE', body: { username } }),
   vehicles: (apartmentId) =>
     apiRequest(`/vehicles/${Number(apartmentId)}`).then((data) => data?.vehicles || []),
