@@ -7,6 +7,12 @@ const appRoot = document.querySelector('#app')
 const state = {
   role: null,
   username: '',
+  showAccountModal: false,
+  profileLoading: false,
+  profileError: '',
+  profileEditMode: '',
+  profileFormError: '',
+  profileFormBusy: false,
   page: 'overview',
   loading: false,
   pageError: '',
@@ -80,6 +86,9 @@ const state = {
   formBusy: false,
   actionBusy: '',
   showCreateUser: false,
+  editingUser: null,
+  userEditFormError: '',
+  userEditFormBusy: false,
   createUserRole: '',
   createUserBelongsTo: '',
   userFormError: '',
@@ -490,6 +499,67 @@ async function handleLogin(event) {
   }
 }
 
+async function loadAccountProfile() {
+  state.profileLoading = true
+  state.profileError = ''
+  render()
+
+  try {
+    const current = await api.currentUsername()
+    const username = current || state.username || readStoredUsername()
+    if (!username) {
+      throw new Error('Không xác định được tên đăng nhập của phiên hiện tại.')
+    }
+
+    state.username = username
+    storeSessionUsername(username)
+  } catch (error) {
+    state.profileError = error.message
+  } finally {
+    state.profileLoading = false
+    if (state.showAccountModal && state.role) render()
+  }
+}
+
+function renderAccountModal() {
+  if (!state.showAccountModal) return ''
+  let editor = ''
+
+  if (state.profileEditMode === 'password') {
+    editor = `<form id="profile-password-form" class="form-stack profile-editor">
+      <label class="field"><span>Mật khẩu mới <em>*</em></span><input name="newPassword" type="password" autocomplete="new-password" minlength="6" placeholder="Nhập mật khẩu mới" required autofocus></label>
+      <label class="field"><span>Xác nhận mật khẩu mới <em>*</em></span><input name="confirmPassword" type="password" autocomplete="new-password" minlength="6" placeholder="Nhập lại mật khẩu mới" required></label>
+      <p class="profile-form-hint">Sau khi đổi mật khẩu, phiên đăng nhập hiện tại sẽ bị thu hồi. Bạn cần đăng nhập lại bằng mật khẩu mới.</p>
+      ${state.profileFormError ? `<div class="alert alert-error">${icon('alert', 17)}<span>${esc(state.profileFormError)}</span></div>` : ''}
+      <div class="modal-actions"><button class="button button-secondary" type="button" data-action="cancel-profile-edit">Hủy</button><button class="button button-primary" type="submit" ${state.profileFormBusy ? 'disabled' : ''}>${state.profileFormBusy ? 'Đang cập nhật…' : 'Đổi mật khẩu'}</button></div>
+    </form>`
+  }
+
+  return `<div class="modal-backdrop profile-modal-backdrop" data-action="close-account-modal">
+    <section class="modal-card profile-modal-card" role="dialog" aria-modal="true" aria-labelledby="account-modal-title" data-modal-content>
+      <div class="modal-heading">
+        <h2 id="account-modal-title">Thông tin tài khoản</h2>
+        <button class="icon-button" type="button" data-action="close-account-modal" aria-label="Đóng">${icon('close', 19)}</button>
+      </div>
+      <div class="profile-identity profile-role-identity">
+        <span class="avatar profile-avatar">${esc(currentRoleInfo().initials)}</span>
+        <div class="profile-identity-copy"><strong>${esc(currentRoleInfo().label)}</strong></div>
+      </div>
+      <div class="profile-details">
+        <div class="profile-detail-row"><span>Tên đăng nhập:</span><strong>${esc(state.username || '—')}</strong></div>
+      </div>
+      ${state.profileLoading ? `<div class="profile-loading"><span class="spinner"></span> Đang tải thông tin tài khoản…</div>` : ''}
+      ${state.profileError ? `<div class="alert alert-error">${icon('alert', 17)}<span>${esc(state.profileError)}</span></div>` : ''}
+      <div class="profile-action-grid profile-action-grid-single">
+        <button class="button button-secondary" type="button" data-action="edit-profile-password">${icon('shield', 16)} Sửa mật khẩu</button>
+      </div>
+      ${editor}
+      <div class="profile-logout-divider"></div>
+      <button class="button button-quiet-danger profile-logout-button" type="button" data-action="logout">${icon('logout', 17)} Đăng xuất</button>
+    </section>
+  </div>`
+}
+
 function renderShell() {
   const roleInfo = currentRoleInfo()
   const navItems = NAVIGATION[state.role] || []
@@ -527,8 +597,10 @@ function renderShell() {
             }
           </div>
           <div class="topbar-right">
-            <div class="user-chip"><span class="avatar">${esc(roleInfo.initials)}</span><span class="user-chip-copy"><strong>${esc(state.username || roleInfo.label)}</strong></span></div>
-            <button class="icon-button logout-button" type="button" data-action="logout" aria-label="Đăng xuất" title="Đăng xuất">${icon('logout', 19)}</button>
+            <button class="user-chip user-chip-button" type="button" data-action="open-account-modal" aria-haspopup="dialog" aria-label="Mở thông tin tài khoản">
+              <span class="avatar">${esc(roleInfo.initials)}</span>
+              <span class="user-chip-copy"><strong>${esc(state.username || roleInfo.label)}</strong></span>
+            </button>
           </div>
         </header>
         <main class="page-main" id="main-content">
@@ -542,6 +614,7 @@ function renderShell() {
       ${state.showVehicleForm ? renderVehicleFormModal() : ''}
       ${state.selectedResident ? renderResidentDetailModal() : ''}
       ${state.feeStatusDetail ? renderFeeStatusModal() : ''}
+      ${renderAccountModal()}
       ${state.toast ? `<div class="toast toast-${state.toast.kind}" role="status">${icon(state.toast.kind === 'error' ? 'alert' : 'check', 18)}<span>${esc(state.toast.message)}</span><button type="button" data-action="dismiss-toast" aria-label="Đóng">${icon('close', 16)}</button></div>` : ''}
     </div>`
 }
@@ -986,10 +1059,11 @@ function renderUsersPage() {
                   const roleInfo = ROLE_INFO[role] || { label: role, initials: 'BM' }
                   const canIdentifyCurrentUser = Boolean(state.username)
                   const isCurrentUser = canIdentifyCurrentUser && user.username === state.username
+                  const editAction = `<button class="button button-secondary button-small" type="button" data-action="edit-user" data-username="${esc(user.username)}" ${state.userEditFormBusy ? 'disabled' : ''}>${icon('edit', 15)} Sửa</button>`
                   const deleteAction = isCurrentUser
                     ? '<span class="current-user-note">Tài khoản hiện tại</span>'
                     : `<button class="button button-quiet-danger button-small" type="button" data-action="delete-user" data-username="${esc(user.username)}" ${canIdentifyCurrentUser ? '' : 'disabled title="Đăng nhập lại để xác định tài khoản đang sử dụng"'}>${icon('close', 15)} Xóa tài khoản</button>`
-                  return `<tr><td><div class="user-cell"><span class="avatar avatar-small">${esc(roleInfo.initials)}</span><span>${esc(user['display-name'] || user.display_name || user.username)}</span></div></td><td>${esc(user.username)}</td><td><span class="role-pill role-${esc(role)}">${esc(roleInfo.label)}</span></td><td class="align-right">${deleteAction}</td></tr>`
+                  return `<tr><td><div class="user-cell"><span class="avatar avatar-small">${esc(roleInfo.initials)}</span><span>${esc(user['display-name'] || user.display_name || user.username)}</span></div></td><td>${esc(user.username)}</td><td><span class="role-pill role-${esc(role)}">${esc(roleInfo.label)}</span></td><td class="align-right user-row-actions"><div class="user-row-action-group">${editAction}${deleteAction}</div></td></tr>`
                 })
                 .join('')}</tbody></table></div>`
             : '<div class="empty-state"><span class="empty-icon">' +
@@ -997,7 +1071,33 @@ function renderUsersPage() {
               '</span><strong>Không tìm thấy tài khoản</strong><p>Hãy thay đổi từ khóa hoặc bộ lọc vai trò.</p></div>'
       }
     </section>
-    ${state.showCreateUser ? renderCreateUserModal() : ''}`
+    ${state.showCreateUser ? renderCreateUserModal() : ''}
+    ${state.editingUser ? renderEditUserModal() : ''}`
+}
+
+function renderEditUserModal() {
+  const user = state.editingUser
+  if (!user) return ''
+  const role = String(user.role || '').toLowerCase()
+  const roleLabel = ROLE_INFO[role]?.label || user.role || 'Không xác định'
+  const displayName = String(user['display-name'] || user.display_name || '').trim()
+
+  return `<div class="modal-backdrop" data-action="close-edit-user-modal"><section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="edit-user-title" data-modal-content>
+    <div class="modal-heading"><div><span class="eyebrow">QUẢN LÝ TÀI KHOẢN</span><h2 id="edit-user-title">Sửa tài khoản</h2></div><button class="icon-button" type="button" data-action="close-edit-user-modal" aria-label="Đóng">${icon('close', 19)}</button></div>
+    <div class="account-edit-summary">
+      <div class="account-edit-summary-row"><span>Tên đăng nhập</span><strong>${esc(user.username)}</strong></div>
+      <div class="account-edit-summary-row"><span>Vai trò</span><strong>${esc(roleLabel)}</strong></div>
+      <div class="account-edit-summary-row"><span>Tên hiển thị hiện tại</span><strong>${esc(displayName || 'Chưa có dữ liệu')}</strong></div>
+    </div>
+    <p class="profile-form-hint account-edit-hint">Tên đăng nhập chỉ dùng để xác định tài khoản và không thể thay đổi bằng API hiện tại. Admin có thể cập nhật tên hiển thị và/hoặc mật khẩu.</p>
+    ${state.userEditFormError ? `<div class="alert alert-error">${icon('alert', 17)}<span>${esc(state.userEditFormError)}</span></div>` : ''}
+    <form id="edit-user-form" class="form-stack">
+      <label class="field"><span>Tên hiển thị mới</span><input name="displayName" type="text" maxlength="100" placeholder="Để trống nếu không thay đổi"></label>
+      <label class="field"><span>Mật khẩu mới</span><input name="newPassword" type="password" autocomplete="new-password" minlength="6" placeholder="Để trống nếu không thay đổi"></label>
+      <label class="field"><span>Xác nhận mật khẩu mới</span><input name="confirmPassword" type="password" autocomplete="new-password" minlength="6" placeholder="Nhập lại mật khẩu mới"></label>
+      <div class="modal-actions"><button class="button button-secondary" type="button" data-action="cancel-edit-user">Hủy</button><button class="button button-primary" type="submit" ${state.userEditFormBusy ? 'disabled' : ''}>${state.userEditFormBusy ? 'Đang lưu…' : 'Lưu thay đổi'}</button></div>
+    </form>
+  </section></div>`
 }
 
 function renderCreateUserModal() {
@@ -1480,9 +1580,134 @@ async function loadUsers({ renderStart = true, restoreSearch = false } = {}) {
   }
 }
 
+async function submitProfileEdit(event) {
+  event.preventDefault()
+  const form = event.target
+  if (!(form instanceof HTMLFormElement)) return
+  const values = new FormData(form)
+  const password = String(values.get('newPassword') || '')
+  const confirmation = String(values.get('confirmPassword') || '')
+  state.profileFormError = ''
+
+  if (password.length < 6) {
+    state.profileFormError = 'Mật khẩu mới cần có ít nhất 6 ký tự.'
+    render()
+    return
+  }
+  if (password !== confirmation) {
+    state.profileFormError = 'Mật khẩu xác nhận không khớp.'
+    render()
+    return
+  }
+
+  state.profileFormBusy = true
+  render()
+  try {
+    await api.editUser({ password })
+    state.showAccountModal = false
+    state.profileEditMode = ''
+    state.profileFormBusy = false
+    state.role = null
+    state.username = ''
+    storeSessionUsername('')
+    renderLogin('Mật khẩu đã được cập nhật. Vui lòng đăng nhập lại bằng mật khẩu mới.')
+  } catch (error) {
+    state.profileFormError = error.message
+    state.profileFormBusy = false
+    if (state.showAccountModal) render()
+  }
+}
+
+async function handleEditUser(event) {
+  event.preventDefault()
+  const form = event.target
+  if (!(form instanceof HTMLFormElement) || state.role !== 'admin' || !state.editingUser) return
+
+  const values = new FormData(form)
+  const displayName = String(values.get('displayName') || '').trim()
+  const password = String(values.get('newPassword') || '')
+  const confirmation = String(values.get('confirmPassword') || '')
+
+  if (!displayName && !password) {
+    state.userEditFormError = 'Hãy nhập tên hiển thị mới hoặc mật khẩu mới.'
+    render()
+    return
+  }
+  if (password && password.length < 6) {
+    state.userEditFormError = 'Mật khẩu mới cần có ít nhất 6 ký tự.'
+    render()
+    return
+  }
+  if (password && password !== confirmation) {
+    state.userEditFormError = 'Mật khẩu xác nhận không khớp.'
+    render()
+    return
+  }
+
+  const targetUsername = String(state.editingUser.username || '').trim()
+  const isCurrentUser = targetUsername === state.username
+  const payload = { username: targetUsername }
+  if (displayName) payload['display-name'] = displayName
+  if (password) payload.password = password
+
+  state.userEditFormBusy = true
+  state.userEditFormError = ''
+  render()
+  try {
+    await api.editUser(payload)
+    state.editingUser = null
+    state.userEditFormBusy = false
+
+    if (isCurrentUser && password) {
+      state.role = null
+      state.username = ''
+      storeSessionUsername('')
+      renderLogin(
+        'Mật khẩu tài khoản hiện tại đã được cập nhật. Vui lòng đăng nhập lại bằng mật khẩu mới.',
+      )
+      return
+    }
+
+    showToast(
+      password
+        ? `Đã cập nhật tài khoản ${targetUsername}. Người dùng cần đăng nhập lại bằng mật khẩu mới.`
+        : `Đã cập nhật tên hiển thị cho tài khoản ${targetUsername}.`,
+    )
+    await loadUsers({ renderStart: false })
+  } catch (error) {
+    state.userEditFormError = error.message
+  } finally {
+    state.userEditFormBusy = false
+    if (state.editingUser && state.page === 'users') render()
+  }
+}
+
 async function handleAction(actionElement, event) {
   const action = actionElement.dataset.action
-  if (action === 'toggle-nav') {
+  if (action === 'open-account-modal') {
+    state.showAccountModal = true
+    state.profileEditMode = ''
+    state.profileFormError = ''
+    await loadAccountProfile()
+  } else if (action === 'close-account-modal') {
+    if (
+      actionElement.classList.contains('modal-backdrop') &&
+      actionElement.querySelector('[data-modal-content]')?.contains(event.target)
+    )
+      return
+    state.showAccountModal = false
+    state.profileEditMode = ''
+    state.profileFormError = ''
+    render()
+  } else if (action === 'edit-profile-password') {
+    state.profileEditMode = 'password'
+    state.profileFormError = ''
+    render()
+  } else if (action === 'cancel-profile-edit') {
+    state.profileEditMode = ''
+    state.profileFormError = ''
+    render()
+  } else if (action === 'toggle-nav') {
     state.mobileNavOpen = !state.mobileNavOpen
     render()
   } else if (action === 'close-nav') {
@@ -1499,6 +1724,12 @@ async function handleAction(actionElement, event) {
     await api.logout().catch(() => {})
     state.role = null
     state.username = ''
+    state.showAccountModal = false
+    state.profileEditMode = ''
+    state.profileError = ''
+    state.editingUser = null
+    state.userEditFormError = ''
+    state.userEditFormBusy = false
     storeSessionUsername('')
     state.floors.clear()
     state.dashboard.loaded = false
@@ -1549,6 +1780,25 @@ async function handleAction(actionElement, event) {
     setPage('users')
   } else if (action === 'refresh-users') {
     await loadUsers()
+  } else if (action === 'edit-user') {
+    if (state.role !== 'admin') return
+    const username = actionElement.dataset.username
+    const user = state.users.find((item) => String(item.username || '') === username)
+    if (!user) return
+    state.editingUser = user
+    state.userEditFormError = ''
+    state.userEditFormBusy = false
+    render()
+  } else if (action === 'close-edit-user-modal' || action === 'cancel-edit-user') {
+    if (
+      actionElement.classList.contains('modal-backdrop') &&
+      actionElement.querySelector('[data-modal-content]')?.contains(event.target)
+    )
+      return
+    state.editingUser = null
+    state.userEditFormError = ''
+    state.userEditFormBusy = false
+    render()
   } else if (action === 'delete-user') {
     const username = actionElement.dataset.username
     if (
@@ -2288,6 +2538,8 @@ function bindAppEvents() {
   appRoot.addEventListener('submit', (event) => {
     if (event.target.id === 'create-fee-form') handleCreateFee(event)
     if (event.target.id === 'create-user-form') handleCreateUser(event)
+    if (event.target.id === 'profile-password-form') submitProfileEdit(event)
+    if (event.target.id === 'edit-user-form') handleEditUser(event)
     if (event.target.id === 'create-resident-form') handleCreateResident(event)
     if (event.target.id === 'edit-resident-form') handleEditResident(event)
     if (event.target.id === 'vehicle-request-form') handleCreateVehicle(event)
@@ -2315,15 +2567,30 @@ function bindAppEvents() {
       } else if (state.feeStatusDetail) {
         state.feeStatusDetail = null
         render()
+      } else if (state.editingUser) {
+        state.editingUser = null
+        state.userEditFormError = ''
+        state.userEditFormBusy = false
+        render()
       } else if (state.showCreateUser) {
         state.showCreateUser = false
         state.createUserRole = ''
+        render()
+      } else if (state.showAccountModal) {
+        state.showAccountModal = false
+        state.profileEditMode = ''
+        state.profileFormError = ''
         render()
       }
     }
   })
   window.addEventListener('bluemoon:unauthorized', () => {
     state.role = null
+    state.showAccountModal = false
+    state.profileEditMode = ''
+    state.profileFormError = ''
+    state.editingUser = null
+    state.userEditFormError = ''
     state.dashboard.loaded = false
     state.floors.clear()
     renderLogin('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.')
