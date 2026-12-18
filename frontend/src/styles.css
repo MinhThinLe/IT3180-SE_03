@@ -1715,6 +1715,7 @@ select:focus-visible {
   color: #8290a1;
   font-size: 11px;
   white-space: nowrap;
+  margin-right: 20px;
 }
 
 .loading-panel {
