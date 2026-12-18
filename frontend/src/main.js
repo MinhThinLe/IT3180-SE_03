@@ -527,35 +527,32 @@ function renderAccountModal() {
 
   if (state.profileEditMode === 'password') {
     editor = `<form id="profile-password-form" class="form-stack profile-editor">
-      <label class="field"><span>Mật khẩu mới <em>*</em></span><input name="newPassword" type="password" autocomplete="new-password" minlength="6" placeholder="Nhập mật khẩu mới" required autofocus></label>
-      <label class="field"><span>Xác nhận mật khẩu mới <em>*</em></span><input name="confirmPassword" type="password" autocomplete="new-password" minlength="6" placeholder="Nhập lại mật khẩu mới" required></label>
+      <label class="field"><span>Mật Khẩu Mới <em>*</em></span><input name="newPassword" type="password" autocomplete="new-password" minlength="6" placeholder="Nhập mật khẩu mới" required autofocus></label>
+      <label class="field"><span>Xác Nhận Mật Khẩu Mới <em>*</em></span><input name="confirmPassword" type="password" autocomplete="new-password" minlength="6" placeholder="Nhập lại mật khẩu mới" required></label>
       <p class="profile-form-hint">Sau khi đổi mật khẩu, phiên đăng nhập hiện tại sẽ bị thu hồi. Bạn cần đăng nhập lại bằng mật khẩu mới.</p>
       ${state.profileFormError ? `<div class="alert alert-error">${icon('alert', 17)}<span>${esc(state.profileFormError)}</span></div>` : ''}
-      <div class="modal-actions"><button class="button button-secondary" type="button" data-action="cancel-profile-edit">Hủy</button><button class="button button-primary" type="submit" ${state.profileFormBusy ? 'disabled' : ''}>${state.profileFormBusy ? 'Đang cập nhật…' : 'Đổi mật khẩu'}</button></div>
+      <div class="modal-actions"><button class="button button-secondary" type="button" data-action="cancel-profile-edit">Hủy</button><button class="button button-primary" type="submit" ${state.profileFormBusy ? 'disabled' : ''}>${state.profileFormBusy ? 'Đang cập nhật…' : 'Đổi Mật Khẩu'}</button></div>
     </form>`
   }
 
   return `<div class="modal-backdrop profile-modal-backdrop" data-action="close-account-modal">
     <section class="modal-card profile-modal-card" role="dialog" aria-modal="true" aria-labelledby="account-modal-title" data-modal-content>
       <div class="modal-heading">
-        <h2 id="account-modal-title">Thông tin tài khoản</h2>
+        <h2 id="account-modal-title">Thông Tin</h2>
         <button class="icon-button" type="button" data-action="close-account-modal" aria-label="Đóng">${icon('close', 19)}</button>
       </div>
       <div class="profile-identity profile-role-identity">
         <span class="avatar profile-avatar">${esc(currentRoleInfo().initials)}</span>
         <div class="profile-identity-copy"><strong>${esc(currentRoleInfo().label)}</strong></div>
       </div>
-      <div class="profile-details">
-        <div class="profile-detail-row"><span>Tên đăng nhập:</span><strong>${esc(state.username || '—')}</strong></div>
-      </div>
       ${state.profileLoading ? `<div class="profile-loading"><span class="spinner"></span> Đang tải thông tin tài khoản…</div>` : ''}
       ${state.profileError ? `<div class="alert alert-error">${icon('alert', 17)}<span>${esc(state.profileError)}</span></div>` : ''}
       <div class="profile-action-grid profile-action-grid-single">
-        <button class="button button-secondary" type="button" data-action="edit-profile-password">${icon('shield', 16)} Sửa mật khẩu</button>
+        <button class="button button-secondary" type="button" data-action="edit-profile-password">${icon('shield', 16)} Sửa Mật Khẩu</button>
       </div>
       ${editor}
       <div class="profile-logout-divider"></div>
-      <button class="button button-quiet-danger profile-logout-button" type="button" data-action="logout">${icon('logout', 17)} Đăng xuất</button>
+      <button class="button button-quiet-danger profile-logout-button" type="button" data-action="logout">${icon('logout', 17)} Đăng Xuất</button>
     </section>
   </div>`
 }
@@ -597,7 +594,7 @@ function renderShell() {
             }
           </div>
           <div class="topbar-right">
-            <button class="user-chip user-chip-button" type="button" data-action="open-account-modal" aria-haspopup="dialog" aria-label="Mở thông tin tài khoản">
+            <button class="user-chip user-chip-button" type="button" data-action="open-account-modal" aria-haspopup="dialog" aria-label="Mở thông tin">
               <span class="avatar">${esc(roleInfo.initials)}</span>
               <span class="user-chip-copy"><strong>${esc(state.username || roleInfo.label)}</strong></span>
             </button>
@@ -1078,24 +1075,19 @@ function renderUsersPage() {
 function renderEditUserModal() {
   const user = state.editingUser
   if (!user) return ''
-  const role = String(user.role || '').toLowerCase()
-  const roleLabel = ROLE_INFO[role]?.label || user.role || 'Không xác định'
   const displayName = String(user['display-name'] || user.display_name || '').trim()
 
-  return `<div class="modal-backdrop" data-action="close-edit-user-modal"><section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="edit-user-title" data-modal-content>
-    <div class="modal-heading"><div><span class="eyebrow">QUẢN LÝ TÀI KHOẢN</span><h2 id="edit-user-title">Sửa tài khoản</h2></div><button class="icon-button" type="button" data-action="close-edit-user-modal" aria-label="Đóng">${icon('close', 19)}</button></div>
+  return `<div class="modal-backdrop" data-action="close-edit-user-modal"><section class="modal-card account-edit-modal-card" role="dialog" aria-modal="true" aria-labelledby="edit-user-title" data-modal-content>
+    <div class="modal-heading"><h2 id="edit-user-title">Sửa Tài Khoản</h2><button class="icon-button" type="button" data-action="close-edit-user-modal" aria-label="Đóng">${icon('close', 19)}</button></div>
     <div class="account-edit-summary">
-      <div class="account-edit-summary-row"><span>Tên đăng nhập</span><strong>${esc(user.username)}</strong></div>
-      <div class="account-edit-summary-row"><span>Vai trò</span><strong>${esc(roleLabel)}</strong></div>
-      <div class="account-edit-summary-row"><span>Tên hiển thị hiện tại</span><strong>${esc(displayName || 'Chưa có dữ liệu')}</strong></div>
+      <div class="account-edit-summary-row"><span>Tên Hiển Thị Hiện Tại</span><strong>${esc(displayName || 'Chưa có dữ liệu')}</strong></div>
     </div>
-    <p class="profile-form-hint account-edit-hint">Tên đăng nhập chỉ dùng để xác định tài khoản và không thể thay đổi bằng API hiện tại. Admin có thể cập nhật tên hiển thị và/hoặc mật khẩu.</p>
     ${state.userEditFormError ? `<div class="alert alert-error">${icon('alert', 17)}<span>${esc(state.userEditFormError)}</span></div>` : ''}
     <form id="edit-user-form" class="form-stack">
-      <label class="field"><span>Tên hiển thị mới</span><input name="displayName" type="text" maxlength="100" placeholder="Để trống nếu không thay đổi"></label>
-      <label class="field"><span>Mật khẩu mới</span><input name="newPassword" type="password" autocomplete="new-password" minlength="6" placeholder="Để trống nếu không thay đổi"></label>
-      <label class="field"><span>Xác nhận mật khẩu mới</span><input name="confirmPassword" type="password" autocomplete="new-password" minlength="6" placeholder="Nhập lại mật khẩu mới"></label>
-      <div class="modal-actions"><button class="button button-secondary" type="button" data-action="cancel-edit-user">Hủy</button><button class="button button-primary" type="submit" ${state.userEditFormBusy ? 'disabled' : ''}>${state.userEditFormBusy ? 'Đang lưu…' : 'Lưu thay đổi'}</button></div>
+      <label class="field"><span>Tên Hiển Thị Mới</span><input name="displayName" type="text" maxlength="100" placeholder="Để trống nếu không thay đổi"></label>
+      <label class="field"><span>Mật Khẩu Mới</span><input name="newPassword" type="password" autocomplete="new-password" minlength="6" placeholder="Để trống nếu không thay đổi"></label>
+      <label class="field"><span>Xác Nhận Mật Khẩu Mới</span><input name="confirmPassword" type="password" autocomplete="new-password" minlength="6" placeholder="Nhập lại mật khẩu mới"></label>
+      <div class="modal-actions"><button class="button button-secondary" type="button" data-action="cancel-edit-user">Hủy</button><button class="button button-primary" type="submit" ${state.userEditFormBusy ? 'disabled' : ''}>${state.userEditFormBusy ? 'Đang lưu…' : 'Lưu Thay Đổi'}</button></div>
     </form>
   </section></div>`
 }

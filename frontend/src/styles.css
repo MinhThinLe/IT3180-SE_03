@@ -1888,7 +1888,11 @@ select:focus-visible {
   padding-top: 5px;
 }
 .profile-modal-card {
-  width: min(500px, 100%);
+  width: min(410px, 100%);
+  padding: 19px;
+}
+.account-edit-modal-card {
+  width: min(420px, 100%);
 }
 .profile-role-identity .profile-identity-copy strong {
   color: #33445a;
@@ -1898,8 +1902,8 @@ select:focus-visible {
   display: flex;
   align-items: center;
   gap: 14px;
-  margin: 22px 0 16px;
-  padding: 16px;
+  margin: 15px 0 13px;
+  padding: 13px;
   border: 1px solid #e8edf4;
   border-radius: 14px;
   background: #f8fafd;
@@ -2009,14 +2013,24 @@ select:focus-visible {
   margin-bottom: 13px;
 }
 .user-row-action-group {
-  display: flex;
+  display: grid;
+  grid-template-columns: 76px 140px;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: end;
   gap: 8px;
   white-space: nowrap;
 }
+.user-row-action-group > .button {
+  width: 100%;
+  justify-content: center;
+}
+.user-row-action-group > .current-user-note {
+  display: flex;
+  align-items: center;
+  min-height: 34px;
+}
 .user-row-actions {
-  min-width: 230px;
+  min-width: 240px;
 }
 .profile-editor {
   margin-top: 17px;
@@ -2041,7 +2055,7 @@ select:focus-visible {
 }
 .profile-logout-divider {
   height: 1px;
-  margin: 19px 0 13px;
+  margin: 14px 0 11px;
   background: #edf1f6;
 }
 .profile-logout-button {
@@ -2406,5 +2420,19 @@ select:focus-visible {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+
+/* Compact account dialogs and keep account-row actions aligned. */
+@media (max-width: 560px) {
+  .profile-modal-card,
+  .account-edit-modal-card {
+    width: 100%;
+    padding: 17px;
+  }
+
+  .user-row-actions {
+    min-width: 240px;
   }
 }
