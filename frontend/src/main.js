@@ -793,7 +793,8 @@ function renderApartmentDetail(apartment, { isLedger = false } = {}) {
     state.role === 'admin' || state.role === 'accountant'
       ? ''
       : `<section class="panel apartment-detail"><div class="panel-heading"><div><span class="eyebrow">CHI TIẾT CĂN HỘ</span><h2>${esc(title)}</h2><p>${apartment ? `${Number(apartment.area).toLocaleString('vi-VN')} m² · ${esc(apartment.type || apartment['type-name'] || apartment.type_name || 'Căn hộ')}` : 'Thông tin căn hộ đang chọn.'}</p></div><button class="icon-button" type="button" data-action="refresh-apartment" aria-label="Tải lại dữ liệu căn hộ">${icon('refresh', 18)}</button></div></section>`
-  if (isLedger) return `${summary}${renderApartmentFeesPanel({ roleCanEdit })}`
+  if (isLedger)
+    return `${summary}<section class="panel accountant-ledger-panel">${renderApartmentFeesPanel({ roleCanEdit })}</section>`
   return `${summary}${renderApartmentTabs()}`
 }
 
