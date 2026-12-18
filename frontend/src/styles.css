@@ -2423,7 +2423,6 @@ select:focus-visible {
   }
 }
 
-
 /* Compact account dialogs and keep account-row actions aligned. */
 @media (max-width: 560px) {
   .profile-modal-card,
