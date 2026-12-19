@@ -917,11 +917,11 @@ function renderApartmentFeesPanel({ roleCanEdit = false } = {}) {
   const bulkToolbar = roleCanEdit
     ? `<div class="fee-bulk-toolbar">
         <div class="fee-bulk-actions">
-          <button class="button button-secondary button-small" type="button" data-action="select-all-unpaid-fees" ${unpaidCount ? '' : 'disabled'}>Chọn tất cả khoản chưa thu (${unpaidCount})</button>
+          <button class="button button-secondary button-small" type="button" data-action="select-all-unpaid-fees" ${unpaidCount ? '' : 'disabled'}>Chọn tất cả khoản chưa thu</button>
           <button class="button button-secondary button-small" type="button" data-action="clear-fee-selection" ${selectedFees.length && !busy ? '' : 'disabled'}>Bỏ chọn</button>
         </div>
         <div class="fee-bulk-summary">
-          <span>${selectedFees.length} khoản đã chọn</span>
+          <span>${selectedFees.length} đã chọn</span>
           <strong>Tổng tiền: ${money(selectedAmount)}</strong>
           <button class="button button-primary button-small" type="button" data-action="bulk-update-fees" data-paid="${selectedStatus === true ? 'false' : 'true'}" ${selectedFees.length && !busy ? '' : 'disabled'}>${busy ? 'Đang cập nhật…' : selectedStatus === true ? 'Hoàn tác các khoản đã chọn' : 'Xác nhận thu các khoản đã chọn'}</button>
         </div>
@@ -941,7 +941,7 @@ function renderApartmentFeesPanel({ roleCanEdit = false } = {}) {
         )}</tbody></table></div><div class="table-footnote">${roleCanEdit ? 'Chỉ có thể chọn các khoản cùng trạng thái. Có thể chọn tất cả khoản chưa thu để thao tác nhanh.' : 'Chế độ chỉ xem: dữ liệu không thể chỉnh sửa bằng tài khoản này.'}</div>`
     : `<div class="empty-state compact-empty"><span class="empty-icon">${icon('wallet', 25)}</span><strong>Chưa có khoản thu</strong><p>Căn hộ này hiện chưa có khoản thu được ghi nhận.</p></div>`
 
-  return `<section class="apartment-tab-content apartment-fees-panel"><div class="panel-heading"><div><h2>Khoản thu</h2><p>${state.feesLoading ? 'Đang tải dữ liệu khoản thu…' : `${fees.length} khoản thu được ghi nhận.`}</p></div><button class="button button-secondary button-small" type="button" data-action="refresh-apartment-fees">${icon('refresh', 15)} Tải lại</button></div>
+  return `<section class="apartment-tab-content apartment-fees-panel"><div class="panel-heading"><div><h2>Khoản Thu</h2><p>${state.feesLoading ? 'Đang tải dữ liệu khoản thu…' : `${fees.length} khoản thu được ghi nhận.`}</p></div><button class="button button-secondary button-small" type="button" data-action="refresh-apartment-fees">${icon('refresh', 15)} Tải lại</button></div>
     ${state.apartmentFeesError ? `<div class="alert alert-error">${icon('alert', 17)}<span>${esc(state.apartmentFeesError)}</span><button class="text-button" data-action="refresh-apartment-fees">Thử lại</button></div>` : state.feesLoading ? loadingBlock('Đang tải khoản thu…') : `${bulkToolbar}${table}`}
   </section>`
 }
