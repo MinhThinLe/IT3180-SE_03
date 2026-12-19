@@ -33,6 +33,7 @@ const state = {
   selectedApartmentId: null,
   apartmentFees: [],
   apartmentFeesError: '',
+  selectedFeeNames: new Set(),
   feeFormCsvFile: null,
   vehicles: [],
   vehiclesLoading: false,
@@ -907,19 +908,41 @@ function renderApartmentTabs() {
 
 function renderApartmentFeesPanel({ roleCanEdit = false } = {}) {
   const fees = state.apartmentFees
+  const selectedFees = roleCanEdit ? fees.filter((fee) => state.selectedFeeNames.has(fee.name)) : []
+  const selectedStatus = selectedFees.length ? Boolean(selectedFees[0].paid) : null
+  const selectedAmount = selectedFees.reduce((total, fee) => total + Number(fee.amount || 0), 0)
+  const unpaidCount = fees.filter((fee) => !fee.paid).length
+  const busy = state.actionBusy === 'bulk-fees'
+
+  const bulkToolbar = roleCanEdit
+    ? `<div class="fee-bulk-toolbar">
+        <div class="fee-bulk-actions">
+          <button class="button button-secondary button-small" type="button" data-action="select-all-unpaid-fees" ${unpaidCount ? '' : 'disabled'}>Chọn tất cả khoản chưa thu (${unpaidCount})</button>
+          <button class="button button-secondary button-small" type="button" data-action="clear-fee-selection" ${selectedFees.length && !busy ? '' : 'disabled'}>Bỏ chọn</button>
+        </div>
+        <div class="fee-bulk-summary">
+          <span>${selectedFees.length} khoản đã chọn</span>
+          <strong>Tổng tiền: ${money(selectedAmount)}</strong>
+          <button class="button button-primary button-small" type="button" data-action="bulk-update-fees" data-paid="${selectedStatus === true ? 'false' : 'true'}" ${selectedFees.length && !busy ? '' : 'disabled'}>${busy ? 'Đang cập nhật…' : selectedStatus === true ? 'Hoàn tác các khoản đã chọn' : 'Xác nhận thu các khoản đã chọn'}</button>
+        </div>
+      </div>`
+    : ''
+
   const table = fees.length
-    ? `<div class="table-wrap"><table class="data-table fee-status-table"><thead><tr><th>Tên</th><th>Hạn nộp</th><th>Tính Chất</th><th class="align-right">Số Tiền</th><th>Trạng Thái</th>${roleCanEdit ? '<th class="align-right">Thao Tác</th>' : ''}</tr></thead><tbody>${fees
+    ? `<div class="table-wrap"><table class="data-table fee-status-table"><thead><tr>${roleCanEdit ? '<th class="fee-select-column">Chọn</th>' : ''}<th>Tên</th><th>Hạn nộp</th><th>Tính chất</th><th class="align-right">Số tiền</th><th>Trạng thái</th>${roleCanEdit ? '<th class="align-right">Thao tác</th>' : ''}</tr></thead><tbody>${fees
         .map((fee) => {
           const isPaid = Boolean(fee.paid)
           const key = `${fee.name}-${state.selectedApartmentId}`
-          return `<tr><td>${esc(fee.name)}<small class="table-subtext">Tạo ngày ${dateLabel(fee['created-at'] || fee.created_at)}</small></td><td>${dateLabel(fee['due-on'] || fee.due_on)}</td><td>${fee.optional ? '<span class="tag tag-neutral">Tự nguyện</span>' : '<span class="tag tag-blue">Bắt buộc</span>'}</td><td class="align-right amount-cell">${money(fee.amount)}</td><td><span class="status-pill ${isPaid ? 'status-paid' : 'status-pending'}"><span></span>${isPaid ? 'Đã thu' : 'Chưa thu'}</span></td>${roleCanEdit ? `<td class="align-right"><button class="button ${isPaid ? 'button-secondary' : 'button-primary'} button-small" data-action="toggle-paid" data-name="${esc(fee.name)}" data-paid="${isPaid ? 'false' : 'true'}" ${state.actionBusy === key ? 'disabled' : ''}>${state.actionBusy === key ? 'Đang lưu…' : isPaid ? 'Hoàn tác' : 'Xác nhận thu'}</button></td>` : ''}</tr>`
+          const isSelected = roleCanEdit && state.selectedFeeNames.has(fee.name)
+          return `<tr class="${isSelected ? 'fee-row-selected' : ''}">${roleCanEdit ? `<td class="fee-select-column"><input class="fee-row-checkbox" type="checkbox" data-fee-select="${esc(fee.name)}" aria-label="Chọn khoản thu ${esc(fee.name)}" ${isSelected ? 'checked' : ''} ${busy ? 'disabled' : ''}></td>` : ''}<td>${esc(fee.name)}<small class="table-subtext">Tạo ngày ${dateLabel(fee['created-at'] || fee.created_at)}</small></td><td>${dateLabel(fee['due-on'] || fee.due_on)}</td><td>${fee.optional ? '<span class="tag tag-neutral">Tự nguyện</span>' : '<span class="tag tag-blue">Bắt buộc</span>'}</td><td class="align-right amount-cell">${money(fee.amount)}</td><td><span class="status-pill ${isPaid ? 'status-paid' : 'status-pending'}"><span></span>${isPaid ? 'Đã thu' : 'Chưa thu'}</span></td>${roleCanEdit ? `<td class="align-right"><button class="button ${isPaid ? 'button-secondary' : 'button-primary'} button-small" data-action="toggle-paid" data-name="${esc(fee.name)}" data-paid="${isPaid ? 'false' : 'true'}" ${state.actionBusy === key || busy ? 'disabled' : ''}>${state.actionBusy === key ? 'Đang lưu…' : isPaid ? 'Hoàn tác' : 'Xác nhận thu'}</button></td>` : ''}</tr>`
         })
         .join(
           '',
-        )}</tbody></table></div><div class="table-footnote">${roleCanEdit ? 'Thay đổi trạng thái sẽ được lưu trực tiếp vào hệ thống.' : 'Chế độ chỉ xem: dữ liệu không thể chỉnh sửa bằng tài khoản này.'}</div>`
+        )}</tbody></table></div><div class="table-footnote">${roleCanEdit ? 'Chỉ có thể chọn các khoản cùng trạng thái. Có thể chọn tất cả khoản chưa thu để thao tác nhanh.' : 'Chế độ chỉ xem: dữ liệu không thể chỉnh sửa bằng tài khoản này.'}</div>`
     : `<div class="empty-state compact-empty"><span class="empty-icon">${icon('wallet', 25)}</span><strong>Chưa có khoản thu</strong><p>Căn hộ này hiện chưa có khoản thu được ghi nhận.</p></div>`
-  return `<section class="apartment-tab-content apartment-fees-panel"><div class="panel-heading"><div><h2>Khoản Thu</h2><p>${state.feesLoading ? 'Đang tải dữ liệu khoản thu…' : `${fees.length} khoản thu được ghi nhận.`}</p></div><button class="button button-secondary button-small" type="button" data-action="refresh-apartment-fees">${icon('refresh', 15)} Tải lại</button></div>
-    ${state.apartmentFeesError ? `<div class="alert alert-error">${icon('alert', 17)}<span>${esc(state.apartmentFeesError)}</span><button class="text-button" data-action="refresh-apartment-fees">Thử lại</button></div>` : state.feesLoading ? loadingBlock('Đang tải khoản thu…') : table}
+
+  return `<section class="apartment-tab-content apartment-fees-panel"><div class="panel-heading"><div><h2>Khoản thu</h2><p>${state.feesLoading ? 'Đang tải dữ liệu khoản thu…' : `${fees.length} khoản thu được ghi nhận.`}</p></div><button class="button button-secondary button-small" type="button" data-action="refresh-apartment-fees">${icon('refresh', 15)} Tải lại</button></div>
+    ${state.apartmentFeesError ? `<div class="alert alert-error">${icon('alert', 17)}<span>${esc(state.apartmentFeesError)}</span><button class="text-button" data-action="refresh-apartment-fees">Thử lại</button></div>` : state.feesLoading ? loadingBlock('Đang tải khoản thu…') : `${bulkToolbar}${table}`}
   </section>`
 }
 
@@ -1828,6 +1851,7 @@ async function handleAction(actionElement, event) {
     render()
   } else if (action === 'select-apartment') {
     state.selectedApartmentId = Number(actionElement.dataset.id)
+    state.selectedFeeNames.clear()
     state.apartmentFees = []
     state.apartmentFeesError = ''
     state.apartmentResidents = []
@@ -1843,6 +1867,7 @@ async function handleAction(actionElement, event) {
     ])
     render()
   } else if (action === 'refresh-apartment') {
+    state.selectedFeeNames.clear()
     await Promise.all([
       loadApartmentFees({ renderAfter: false }),
       loadApartmentVehicles({ renderAfter: false }),
@@ -1856,6 +1881,7 @@ async function handleAction(actionElement, event) {
       render()
     }
   } else if (action === 'refresh-apartment-fees') {
+    state.selectedFeeNames.clear()
     await loadApartmentFees({
       apartmentId: state.role === 'resident' ? 0 : state.selectedApartmentId,
     })
@@ -2006,7 +2032,88 @@ async function handleAction(actionElement, event) {
     await loadApartmentResidents()
   } else if (action === 'retry-household-residents') {
     await loadHouseholdResidents()
+  } else if (action === 'select-all-unpaid-fees') {
+    const selectedFees = state.apartmentFees.filter((fee) => state.selectedFeeNames.has(fee.name))
+    if (selectedFees.some((fee) => Boolean(fee.paid))) {
+      showToast(
+        'Không thể trộn khoản đã thu và chưa thu. Hãy bỏ chọn nhóm hiện tại trước.',
+        'error',
+      )
+      return
+    }
+    state.apartmentFees
+      .filter((fee) => !fee.paid)
+      .forEach((fee) => {
+        state.selectedFeeNames.add(fee.name)
+      })
+    render()
+  } else if (action === 'clear-fee-selection') {
+    state.selectedFeeNames.clear()
+    render()
+  } else if (action === 'bulk-update-fees') {
+    if (state.role !== 'accountant' || state.actionBusy === 'bulk-fees') return
+    const selectedFees = state.apartmentFees.filter((fee) => state.selectedFeeNames.has(fee.name))
+    if (!selectedFees.length) return
+    const statuses = new Set(selectedFees.map((fee) => Boolean(fee.paid)))
+    if (statuses.size !== 1) {
+      showToast(
+        'Không thể xử lý đồng thời khoản đã thu và chưa thu. Hãy chọn lại các khoản cùng trạng thái.',
+        'error',
+      )
+      return
+    }
+    const targetPaid = !selectedFees[0].paid
+    const totalAmount = selectedFees.reduce((total, fee) => total + Number(fee.amount || 0), 0)
+    const actionLabel = targetPaid ? 'xác nhận đã thu' : 'hoàn tác trạng thái đã thu'
+    if (
+      !window.confirm(
+        `Bạn có chắc muốn ${actionLabel} ${selectedFees.length} khoản thu với tổng số tiền ${money(totalAmount)}?`,
+      )
+    )
+      return
+
+    state.actionBusy = 'bulk-fees'
+    render()
+    let updatedCount = 0
+    let updateError = null
+    try {
+      // The existing backend endpoint updates one fee name per request.
+      // Send sequential requests so a failure can be reported with an exact count.
+      for (const fee of selectedFees) {
+        try {
+          await api.updateFeeStatus({
+            name: fee.name,
+            apartmentId: state.selectedApartmentId,
+            paid: targetPaid,
+          })
+          updatedCount += 1
+        } catch (error) {
+          updateError = error
+          break
+        }
+      }
+      state.selectedFeeNames.clear()
+      await loadApartmentFees({ renderAfter: false })
+      if (updateError) {
+        showToast(
+          updatedCount
+            ? `Đã cập nhật ${updatedCount}/${selectedFees.length} khoản. Các khoản còn lại chưa được cập nhật: ${updateError.message}`
+            : updateError.message,
+          'error',
+        )
+      } else {
+        showToast(
+          targetPaid
+            ? `Đã xác nhận thu ${updatedCount} khoản, tổng ${money(totalAmount)}.`
+            : `Đã hoàn tác ${updatedCount} khoản thu.`,
+        )
+      }
+    } finally {
+      state.actionBusy = ''
+      if (state.page === 'ledger' || state.page === 'apartments') render()
+    }
   } else if (action === 'toggle-paid') {
+    state.selectedFeeNames.clear()
     const name = actionElement.dataset.name
     const paid = actionElement.dataset.paid === 'true'
     const key = `${name}-${state.selectedApartmentId}`
@@ -2426,6 +2533,29 @@ async function updateSelectedFloor(value) {
 
 function handleInputChange(event) {
   const target = event.target
+  if (target instanceof HTMLInputElement && target.hasAttribute('data-fee-select')) {
+    const feeName = target.dataset.feeSelect
+    const fee = state.apartmentFees.find((item) => item.name === feeName)
+    if (!fee || state.role !== 'accountant') return
+    if (target.checked) {
+      const selectedFees = state.apartmentFees.filter((item) =>
+        state.selectedFeeNames.has(item.name),
+      )
+      const selectedStatus = selectedFees.length ? Boolean(selectedFees[0].paid) : null
+      if (selectedStatus !== null && selectedStatus !== Boolean(fee.paid)) {
+        showToast(
+          'Không thể trộn khoản đã thu và chưa thu. Hãy bỏ chọn nhóm hiện tại trước.',
+          'error',
+        )
+        return
+      }
+      state.selectedFeeNames.add(feeName)
+    } else {
+      state.selectedFeeNames.delete(feeName)
+    }
+    render()
+    return
+  }
   updateResidentDraft(target)
   if (target.name === 'role' && state.showCreateUser) {
     state.createUserRole = String(target.value || '').toLowerCase()

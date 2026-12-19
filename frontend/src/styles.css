@@ -2444,3 +2444,68 @@ select:focus-visible {
     min-width: 240px;
   }
 }
+
+/* Multi-fee collection controls for the Accountant ledger. */
+.fee-bulk-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin: 0 0 15px;
+  padding: 13px 14px;
+  border: 1px solid #e3eaf2;
+  border-radius: 13px;
+  background: #f8fafd;
+}
+.fee-bulk-actions,
+.fee-bulk-summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.fee-bulk-summary {
+  margin-left: auto;
+}
+.fee-bulk-summary > span {
+  color: #7d8b9c;
+  font-size: 12px;
+}
+.fee-bulk-summary > strong {
+  color: #34475e;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.fee-select-column {
+  width: 48px;
+  text-align: center !important;
+}
+.fee-row-checkbox {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: #397cc5;
+  cursor: pointer;
+  vertical-align: middle;
+}
+.fee-row-checkbox:disabled {
+  cursor: not-allowed;
+}
+.fee-status-table tbody tr.fee-row-selected {
+  background: #f2f7ff;
+}
+@media (max-width: 760px) {
+  .fee-bulk-toolbar,
+  .fee-bulk-actions,
+  .fee-bulk-summary {
+    align-items: stretch;
+    width: 100%;
+  }
+  .fee-bulk-summary {
+    margin-left: 0;
+  }
+  .fee-bulk-summary .button {
+    flex: 1 1 100%;
+  }
+}
