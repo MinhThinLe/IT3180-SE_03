@@ -1,0 +1,198 @@
+/* Bluemoon fee workspace. Polish guided by unslop by @heydamir (CC BY 4.0). */
+
+.fee-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  margin-bottom: 24px;
+  padding: 24px 0;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.fee-stat {
+  padding-inline: 24px;
+  min-width: 0;
+}
+.fee-stat + .fee-stat {
+  border-left: 1px solid var(--line);
+}
+.fee-stat > span {
+  color: #526276;
+  font-size: 13px;
+}
+.fee-stat strong {
+  display: block;
+  margin-top: 8px;
+  color: var(--ink);
+  font-size: 32px;
+  font-weight: 500;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+.fee-stat p {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.fees-workspace .content-grid-fees {
+  grid-template-columns: minmax(320px, 0.8fr) minmax(0, 1.8fr);
+  gap: 24px;
+  align-items: start;
+}
+.fees-workspace .content-grid-fees > .panel {
+  height: auto;
+}
+
+.fee-fields,
+.fee-mode-fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.fee-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.fee-mode-fieldset legend {
+  margin-bottom: 8px;
+  color: #526276;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.fees-workspace .fee-status-toolbar {
+  padding-top: 20px;
+}
+.fee-list-summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.fee-list-summary strong {
+  margin-left: auto;
+  color: var(--blue-dark);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.fees-workspace .fee-status-table {
+  min-width: 720px;
+  table-layout: auto;
+  font-variant-numeric: tabular-nums;
+}
+.fees-workspace .fee-status-table thead th {
+  padding: 12px;
+  background: #f4f6f9;
+  color: #526276;
+  font-size: 12px;
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+}
+.fees-workspace .fee-status-table tbody th,
+.fees-workspace .fee-status-table td {
+  padding: 20px 12px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.6;
+}
+.fees-workspace .fee-status-table tbody th {
+  min-width: 184px;
+  max-width: 280px;
+  text-align: left;
+  overflow-wrap: break-word;
+  font-weight: 500;
+}
+.fees-workspace .fee-status-table .align-right {
+  text-align: right;
+}
+.fees-workspace .fee-status-table tbody tr:hover {
+  background: #f8faff;
+}
+.fees-workspace .fee-status-table tbody tr:focus-within {
+  background: #edf4ff;
+}
+.fees-workspace .fee-status-table td:nth-child(2) {
+  white-space: nowrap;
+}
+.fees-workspace .fee-count {
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.fees-workspace .fee-progress {
+  min-width: 104px;
+  gap: 8px;
+}
+.fees-workspace .fee-progress-track {
+  height: 4px;
+  background: #e5eaf1;
+}
+.fees-workspace .fee-progress-track span {
+  background: var(--blue);
+}
+.fees-workspace .fee-progress-label {
+  color: var(--muted);
+  font-size: 11px;
+}
+.fees-workspace .alert-error {
+  color: #a12d3c;
+  font-size: 13px;
+  margin-block: 16px;
+}
+.fee-status-modal {
+  padding: 24px;
+  border-radius: 12px;
+}
+.fee-status-modal .eyebrow {
+  color: #526276;
+  letter-spacing: 0;
+  font-weight: 500;
+}
+.fee-status-modal .modal-heading h2 {
+  font-weight: 500;
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+}
+.fee-status-modal .modal-heading p,
+.fee-status-modal .fee-progress-label,
+.fee-status-modal .field-hint {
+  color: #59697b;
+  font-size: 12px;
+}
+.fee-status-modal .fee-detail-chip-paid {
+  color: #21624d;
+}
+.fee-status-modal .fee-detail-chip-unpaid {
+  color: #805519;
+}
+
+/* Keep the form before the list on narrower desktop windows. */
+@media (max-width: 1499px) {
+  .fees-workspace .content-grid-fees {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fees-workspace .fee-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+  .fees-workspace .fee-fields > .apartment-selection,
+  .fees-workspace .fee-fields > .field-hint,
+  .fees-workspace .fee-fields > .button {
+    grid-column: 1 / -1;
+  }
+  .fees-workspace .fee-fields > .button {
+    justify-self: start;
+  }
+}

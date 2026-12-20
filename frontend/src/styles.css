@@ -1,22 +1,25 @@
 @font-face {
   font-family: 'Be Vietnam Pro';
-  src: url('/fonts/BeVietnamPro-Bold.ttf');
-  font-weight: 700;
-  font-style: normal;
-}
-
-@font-face {
-  font-family: 'Be Vietnam Pro';
-  src: url('/fonts/BeVietnamPro-SemiBold.ttf');
-  font-weight: 600;
-  font-style: normal;
-}
-
-@font-face {
-  font-family: 'Be Vietnam Pro';
-  src: url('/fonts/BeVietnamPro-Medium.ttf');
+  src: url('/fonts/BeVietnamPro-Regular.ttf') format('truetype');
   font-weight: 400;
   font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Be Vietnam Pro';
+  src: url('/fonts/BeVietnamPro-SemiBold.ttf') format('truetype');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Be Vietnam Pro';
+  src: url('/fonts/BeVietnamPro-Medium.ttf') format('truetype');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
 }
 
 :root {
@@ -27,7 +30,7 @@
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   --ink: #1d2b3f;
-  --muted: #7e8b9d;
+  --muted: #627186;
   --muted-dark: #627186;
   --line: #e7edf4;
   --blue: #3976c9;
@@ -75,7 +78,7 @@ button:disabled {
 button:focus-visible,
 input:focus-visible,
 select:focus-visible {
-  outline: 3px solid rgba(57, 118, 201, 0.2);
+  outline: 2px solid var(--blue-dark);
   outline-offset: 2px;
 }
 
@@ -107,11 +110,11 @@ select:focus-visible {
   width: 49px;
   height: 49px;
   border-radius: 15px;
-  background: linear-gradient(145deg, #4c8de1, #2863b8);
+  background: var(--blue);
   color: #fff;
   display: grid;
   place-items: center;
-  box-shadow: 0 7px 17px rgba(55, 117, 198, 0.2);
+
   flex: 0 0 auto;
 }
 .brand-copy {
@@ -128,8 +131,8 @@ select:focus-visible {
 .brand-copy small {
   font-size: 11px;
   letter-spacing: 1.7px;
-  font-weight: 700;
-  color: #98a3b1;
+  font-weight: 600;
+  color: var(--muted);
 }
 .side-nav {
   display: flex;
@@ -139,10 +142,10 @@ select:focus-visible {
 .nav-caption {
   display: block;
   padding: 0 15px 11px;
-  color: #9aa5b2;
+  color: var(--muted);
   font-size: 12px;
   letter-spacing: 1px;
-  font-weight: 700;
+  font-weight: 600;
 }
 .nav-item {
   white-space: nowrap;
@@ -154,7 +157,7 @@ select:focus-visible {
   align-items: center;
   gap: 13px;
   text-align: left;
-  color: #778598;
+  color: var(--muted);
   background: transparent;
   border: 1px solid transparent;
   border-radius: 12px;
@@ -219,7 +222,7 @@ select:focus-visible {
 .sidebar-footer-copy strong {
   color: #50647d;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
 }
 .sidebar-footer-copy small {
   color: #9aa8b8;
@@ -244,7 +247,7 @@ select:focus-visible {
   display: flex;
   align-items: center;
   gap: 13px;
-  color: #a0aab7;
+  color: var(--muted);
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.35px;
@@ -294,7 +297,7 @@ select:focus-visible {
   place-items: center;
   color: var(--blue-dark);
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 0.2px;
   flex: 0 0 auto;
 }
@@ -314,7 +317,7 @@ select:focus-visible {
 }
 .user-chip-copy small {
   font-size: 11px;
-  color: #9aa5b2;
+  color: var(--muted);
 }
 .icon-button {
   width: 39px;
@@ -324,7 +327,7 @@ select:focus-visible {
   border: 1px solid #e8edf4;
   border-radius: 12px;
   background: #fff;
-  color: #8190a2;
+  color: var(--muted);
   transition:
     color 0.15s,
     border-color 0.15s,
@@ -357,10 +360,10 @@ select:focus-visible {
 }
 .eyebrow {
   display: block;
-  color: #7894b7;
+  color: var(--muted);
   font-size: 12px;
   letter-spacing: 1.35px;
-  font-weight: 700;
+  font-weight: 600;
   margin-bottom: 9px;
 }
 .page-heading h1 {
@@ -369,11 +372,11 @@ select:focus-visible {
   font-size: clamp(26px, 2.25vw, 34px);
   line-height: 1.2;
   letter-spacing: -1.05px;
-  font-weight: 800;
+  font-weight: 600;
 }
 .page-heading p {
   margin: 9px 0 0;
-  color: #8794a4;
+  color: var(--muted);
   font-size: 14px;
   line-height: 1.7;
 }
@@ -485,11 +488,11 @@ select:focus-visible {
   font-size: 28px;
   line-height: 1.25;
   letter-spacing: -0.7px;
-  font-weight: 800;
+  font-weight: 600;
 }
 .metric-card p {
   margin: 5px 0 0;
-  color: #a0aab7;
+  color: var(--muted);
   font-size: 12px;
 }
 .resident-summary-metrics .metric-card {
@@ -553,13 +556,13 @@ select:focus-visible {
   margin: 0;
   color: #2b3c51;
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.2px;
 }
 .panel-heading p,
 .apartment-browser-head p {
   margin: 5px 0 0;
-  color: #9aa5b2;
+  color: var(--muted);
   font-size: 12px;
   line-height: 1.6;
 }
@@ -571,7 +574,7 @@ select:focus-visible {
   background: #f1f6fd;
   color: #5c82b1;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   white-space: nowrap;
 }
 .role-pill {
@@ -579,7 +582,7 @@ select:focus-visible {
   padding: 6px 10px;
   border-radius: 20px;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   white-space: nowrap;
 }
 .role-admin {
@@ -684,7 +687,7 @@ select:focus-visible {
 .floor-bar-label strong {
   color: #657c99;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
 }
 .app-footer {
   min-height: 45px;
@@ -708,7 +711,7 @@ select:focus-visible {
   border: 1px solid transparent;
   border-radius: 10px;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   white-space: nowrap;
   transition:
     background 0.15s,
@@ -765,7 +768,7 @@ select:focus-visible {
   background: transparent;
   color: #4b7eb9;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
 }
 .text-button:hover {
   color: #265f9e;
@@ -803,7 +806,7 @@ select:focus-visible {
 }
 .panel-step {
   color: #d3dce7;
-  font-weight: 800;
+  font-weight: 600;
   font-size: 18px;
 }
 .form-stack {
@@ -846,6 +849,7 @@ select:focus-visible {
 .field em {
   color: #d76d74;
   font-style: normal;
+  font-display: swap;
 }
 .field input,
 .field select,
@@ -866,7 +870,7 @@ select:focus-visible {
 }
 .field input::placeholder,
 .search-field input::placeholder {
-  color: #b0bac6;
+  color: var(--muted);
 }
 .field input:focus,
 .field select:focus,
@@ -880,7 +884,7 @@ select:focus-visible {
 }
 .field input[type='file'] {
   padding: 7px 12px;
-  color: #8794a5;
+  color: var(--muted);
   cursor: pointer;
 }
 .field input[type='file']::file-selector-button {
@@ -915,23 +919,6 @@ select:focus-visible {
 .field-muted .segmented span {
   cursor: not-allowed;
 }
-.fee-amount-mode {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 13px;
-}
-.fee-mode-option {
-  gap: 8px;
-}
-.fee-mode-option > span {
-  font-size: 11px;
-}
-.fee-mode-option.field-muted input {
-  pointer-events: none;
-}
-.fee-mode-option:not(.field-muted) {
-  cursor: text;
-}
 .form-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -958,7 +945,7 @@ select:focus-visible {
   display: grid;
   place-items: center;
   min-height: 34px;
-  color: #8794a5;
+  color: var(--muted);
   border-radius: 7px;
   font-size: 12px;
   cursor: pointer;
@@ -967,7 +954,7 @@ select:focus-visible {
   color: #3c70b2;
   background: #fff;
   box-shadow: 0 1px 5px rgba(33, 55, 82, 0.08);
-  font-weight: 700;
+  font-weight: 600;
 }
 .segmented input:focus-visible + span {
   outline: 3px solid rgba(57, 118, 201, 0.2);
@@ -987,7 +974,7 @@ select:focus-visible {
   justify-content: space-between;
   gap: 10px;
   padding-bottom: 9px;
-  color: #8a97a7;
+  color: var(--muted);
   font-size: 11px;
 }
 .checkbox-grid {
@@ -1030,14 +1017,14 @@ select:focus-visible {
   font-size: 11px;
 }
 .apartment-checkbox small {
-  color: #a1acb9;
+  color: var(--muted);
   font-size: 10px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .field-hint {
-  color: #9ba7b4;
+  color: var(--muted);
   font-size: 11px;
   margin: 7px 0;
 }
@@ -1060,7 +1047,7 @@ select:focus-visible {
   font-size: 12px;
 }
 .check-field small {
-  color: #9ca7b4;
+  color: var(--muted);
   font-size: 11px;
 }
 .fee-type-list {
@@ -1098,7 +1085,7 @@ select:focus-visible {
   overflow-wrap: anywhere;
 }
 .fee-type-name small {
-  color: #a1acb8;
+  color: var(--muted);
   font-size: 11px;
 }
 .fee-type-row .button {
@@ -1138,12 +1125,11 @@ select:focus-visible {
 .fee-progress-track span {
   display: block;
   height: 100%;
-  min-width: 2px;
   border-radius: inherit;
-  background: linear-gradient(90deg, #7dc1a4, #42a985);
+  background: #23765b;
 }
 .fee-progress-label {
-  color: #8d9bad;
+  color: var(--muted);
   font-size: 11px;
   white-space: nowrap;
 }
@@ -1170,7 +1156,7 @@ select:focus-visible {
   margin: 0 0 10px;
   color: #3c4e63;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
 }
 .fee-detail-count {
   display: inline-flex;
@@ -1271,7 +1257,7 @@ select:focus-visible {
   background: transparent;
   color: #263e59;
   font-size: 17px;
-  font-weight: 800;
+  font-weight: 600;
   text-align: center;
   outline: none;
   appearance: textfield;
@@ -1329,7 +1315,7 @@ select:focus-visible {
 .apartment-card-id {
   color: #324960;
   font-size: 15px;
-  font-weight: 800;
+  font-weight: 600;
 }
 .apartment-card-meta {
   color: #8292a4;
@@ -1337,7 +1323,7 @@ select:focus-visible {
   margin-top: 4px;
 }
 .apartment-card-type {
-  color: #a0aab7;
+  color: var(--muted);
   font-size: 10px;
   margin-top: 3px;
 }
@@ -1382,7 +1368,7 @@ select:focus-visible {
   color: #8492a4;
   font: inherit;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
   transition:
@@ -1537,7 +1523,7 @@ select:focus-visible {
   color: #8d9aaa;
   text-align: left;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   white-space: nowrap;
 }
 .data-table td {
@@ -1557,7 +1543,7 @@ select:focus-visible {
   display: block;
   color: #40536a;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
 }
 .table-subtext {
   display: block;
@@ -1570,7 +1556,7 @@ select:focus-visible {
 }
 .amount-cell {
   color: #2f4762 !important;
-  font-weight: 700;
+  font-weight: 600;
   white-space: nowrap;
 }
 .tag {
@@ -1583,7 +1569,7 @@ select:focus-visible {
 }
 .tag-neutral {
   background: #f3f5f8;
-  color: #8794a4;
+  color: var(--muted);
 }
 .tag-blue {
   background: #eef5ff;
@@ -1632,7 +1618,7 @@ select:focus-visible {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  color: #96a3b1;
+  color: var(--muted);
   text-align: center;
 }
 .placeholder-icon {
@@ -1669,7 +1655,7 @@ select:focus-visible {
   width: min(330px, 100%);
   min-height: 40px;
   padding: 0 11px;
-  color: #9aa7b6;
+  color: var(--muted);
   border: 1px solid #e5ebf2;
   border-radius: 9px;
   background: #fff;
@@ -1707,7 +1693,7 @@ select:focus-visible {
   gap: 4px;
 }
 .user-cell small {
-  color: #a3adba;
+  color: var(--muted);
   font-size: 10px;
 }
 .avatar-small {
@@ -1717,7 +1703,7 @@ select:focus-visible {
   font-size: 11px;
 }
 .current-user-note {
-  color: #8290a1;
+  color: var(--muted);
   font-size: 11px;
   white-space: nowrap;
   margin-right: 20px;
@@ -1846,7 +1832,7 @@ select:focus-visible {
   place-items: center;
   border: 0;
   background: transparent;
-  color: #9aa7b5;
+  color: var(--muted);
   margin-left: 7px;
 }
 
@@ -1884,7 +1870,7 @@ select:focus-visible {
 }
 .modal-heading p {
   margin: 6px 0 0;
-  color: #98a4b2;
+  color: var(--muted);
   font-size: 11px;
 }
 .modal-actions {
@@ -1927,7 +1913,7 @@ select:focus-visible {
   gap: 5px;
 }
 .profile-identity-label {
-  color: #8794a4;
+  color: var(--muted);
   font-size: 11px;
 }
 .profile-identity-copy strong {
@@ -1936,7 +1922,7 @@ select:focus-visible {
   font-size: 15px;
 }
 .profile-identity-copy > span:last-child {
-  color: #8794a4;
+  color: var(--muted);
   font-size: 12px;
 }
 .profile-details {
@@ -1959,7 +1945,7 @@ select:focus-visible {
   border-top: 1px solid #edf1f6;
 }
 .profile-detail-row span {
-  color: #8190a2;
+  color: var(--muted);
   font-size: 12px;
 }
 .profile-detail-row strong {
@@ -1970,7 +1956,7 @@ select:focus-visible {
   overflow-wrap: anywhere;
 }
 .profile-value-muted {
-  color: #9aa7b5;
+  color: var(--muted);
   font-weight: 500;
 }
 .profile-action-grid {
@@ -2007,7 +1993,7 @@ select:focus-visible {
   border-top: 1px solid #edf1f6;
 }
 .account-edit-summary-row span {
-  color: #8190a2;
+  color: var(--muted);
   font-size: 12px;
 }
 .account-edit-summary-row strong {
@@ -2050,7 +2036,7 @@ select:focus-visible {
 }
 .profile-form-hint {
   margin: 0;
-  color: #8290a1;
+  color: var(--muted);
   font-size: 12px;
   line-height: 1.55;
 }
@@ -2059,7 +2045,7 @@ select:focus-visible {
   align-items: center;
   gap: 9px;
   margin: 0 0 14px;
-  color: #8290a1;
+  color: var(--muted);
   font-size: 12px;
 }
 .profile-logout-divider {
@@ -2108,11 +2094,11 @@ select:focus-visible {
   font-size: 23px;
   letter-spacing: -0.8px;
 }
-.login-brand small {
-  color: #9aa8b7;
+.login-brand span {
+  color: var(--muted);
   letter-spacing: 1.1px;
   font-size: 10px;
-  font-weight: 700;
+  font-weight: 600;
 }
 .login-intro .eyebrow {
   margin-bottom: 9px;
@@ -2121,12 +2107,12 @@ select:focus-visible {
   margin: 0;
   color: #1f3045;
   font-size: 28px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: -0.8px;
 }
 .login-intro p {
   margin: 9px 0 0;
-  color: #8e9aaa;
+  color: var(--muted);
   font-size: 13px;
   line-height: 1.7;
 }
