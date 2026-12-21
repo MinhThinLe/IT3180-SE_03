@@ -53,6 +53,8 @@ enum Relation {
     GrandChild,
     Parent,
     GrandParent,
+    Sibling,
+    Cousin,
     Relative,
     Acquaintance,
 }
@@ -67,8 +69,10 @@ impl TryFrom<u32> for Relation {
             3 => Self::GrandChild,
             4 => Self::Parent,
             5 => Self::GrandParent,
-            6 => Self::Relative,
-            7 => Self::Acquaintance,
+            6 => Self::Sibling,
+            7 => Self::Cousin,
+            8 => Self::Relative,
+            9 => Self::Acquaintance,
             _ => return Err(()),
         })
     }
