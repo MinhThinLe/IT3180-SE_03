@@ -227,6 +227,8 @@ const RESIDENT_RELATIONS = [
   { value: 'grandchild', label: 'Cháu' },
   { value: 'parent', label: 'Cha/Mẹ' },
   { value: 'grandparent', label: 'Ông/Bà' },
+  { value: 'sibling', label: 'Anh/chị/em ruột' },
+  { value: 'cousin', label: 'Anh/chị/em họ' },
   { value: 'relative', label: 'Họ hàng' },
   { value: 'acquaintance', label: 'Người quen' },
 ]
