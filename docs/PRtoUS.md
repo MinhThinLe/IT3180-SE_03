@@ -53,20 +53,20 @@ Danh sách gồm **29 user story** được tách theo chức năng có trên [`
 | --- | --- | --- | --- |
 | US-21 | Approved Vehicle Lookup API | Là lập trình viên frontend, tôi muốn API trả danh sách xe đã duyệt theo mã căn hộ để hiển thị đúng phương tiện thuộc hộ đó. | [#120](https://github.com/MinhThinLe/IT3180-SE_03/pull/120), [#159](https://github.com/MinhThinLe/IT3180-SE_03/pull/159) |
 | US-22 | Apartment Vehicle Directory UI | Là Ban quản lý, tôi muốn xem loại xe và biển số của các phương tiện theo căn hộ để tra cứu hồ sơ xe đã đăng ký. | [#158](https://github.com/MinhThinLe/IT3180-SE_03/pull/158), [#160](https://github.com/MinhThinLe/IT3180-SE_03/pull/160) |
-| US-29 | Pending Vehicle Registration Requests | Là Ban quản lý, tôi muốn xem danh sách yêu cầu đăng ký xe chờ duyệt và tên người gửi ở cột **Tạo bởi** để biết ai đã gửi từng yêu cầu trước khi xử lý. | [#117](https://github.com/MinhThinLe/IT3180-SE_03/pull/117), [#158](https://github.com/MinhThinLe/IT3180-SE_03/pull/158) |
+| US-23 | Pending Vehicle Registration Requests | Là Ban quản lý, tôi muốn xem danh sách yêu cầu đăng ký xe chờ duyệt và tên người gửi ở cột **Tạo bởi** để biết ai đã gửi từng yêu cầu trước khi xử lý. | [#117](https://github.com/MinhThinLe/IT3180-SE_03/pull/117), [#158](https://github.com/MinhThinLe/IT3180-SE_03/pull/158) |
 
 ## Nhập khoản thu hàng loạt
 
 | Mã | Tên kỹ thuật | User story | PR |
 | --- | --- | --- | --- |
-| US-23 | CSV Bulk Fee Ingestion API | Là lập trình viên tích hợp, tôi muốn API nhận CSV chứa CCCD và số tiền để tạo hàng loạt khoản thu theo căn hộ. | [#147](https://github.com/MinhThinLe/IT3180-SE_03/pull/147) |
-| US-24 | Bulk Fee Due-Date Input | Là Admin, tôi muốn đặt hạn nộp khi tạo phí hàng loạt để khoản thu theo đúng thời hạn của đợt thu. | [#172](https://github.com/MinhThinLe/IT3180-SE_03/pull/172), [#175](https://github.com/MinhThinLe/IT3180-SE_03/pull/175) |
-| US-25 | Bulk Fee Upload UI | Là Admin, tôi muốn chọn và gửi CSV từ form tạo khoản thu để nhập số tiền khác nhau cho nhiều căn hộ trong một lượt. | [#175](https://github.com/MinhThinLe/IT3180-SE_03/pull/175) |
+| US-24 | CSV Bulk Fee Ingestion API | Là lập trình viên tích hợp, tôi muốn API nhận CSV chứa CCCD và số tiền để tạo hàng loạt khoản thu theo căn hộ. | [#147](https://github.com/MinhThinLe/IT3180-SE_03/pull/147) |
+| US-25 | Bulk Fee Due-Date Input | Là Admin, tôi muốn đặt hạn nộp khi tạo phí hàng loạt để khoản thu theo đúng thời hạn của đợt thu. | [#172](https://github.com/MinhThinLe/IT3180-SE_03/pull/172), [#175](https://github.com/MinhThinLe/IT3180-SE_03/pull/175) |
+| US-26 | Bulk Fee Upload UI | Là Admin, tôi muốn chọn và gửi CSV từ form tạo khoản thu để nhập số tiền khác nhau cho nhiều căn hộ trong một lượt. | [#175](https://github.com/MinhThinLe/IT3180-SE_03/pull/175) |
 
 ## Tính phí định kỳ
 
 | Mã | Tên kỹ thuật | User story | PR |
 | --- | --- | --- | --- |
-| US-26 | Monthly Fee Generation Scheduler | Là Ban quản lý, tôi muốn hệ thống sinh các khoản phí dịch vụ và quản lý định kỳ vào ngày 15, đặt hạn nộp sau 30 ngày và lưu thời điểm chạy để giảm việc tạo phí hằng tháng bằng tay. | [#140](https://github.com/MinhThinLe/IT3180-SE_03/pull/140) |
-| US-27 | Area-Based Service Fee Calculation | Là Ban quản lý, tôi muốn hệ thống tính phí dịch vụ của căn hộ có cư dân bằng diện tích nhân đơn giá của loại căn hộ để thu đúng mức áp dụng cho từng căn. | [#140](https://github.com/MinhThinLe/IT3180-SE_03/pull/140) |
-| US-28 | Area-Based Management Fee Calculation | Là Ban quản lý, tôi muốn hệ thống tính riêng phí quản lý cho căn hộ có cư dân theo mức 7.000 ₫/m² để ghi nhận khoản quản lý riêng trong từng kỳ. | [#140](https://github.com/MinhThinLe/IT3180-SE_03/pull/140) |
+| US-27 | Monthly Fee Generation Scheduler | Là Ban quản lý, tôi muốn hệ thống sinh các khoản phí dịch vụ và quản lý định kỳ vào ngày 15, đặt hạn nộp sau 30 ngày và lưu thời điểm chạy để giảm việc tạo phí hằng tháng bằng tay. | [#140](https://github.com/MinhThinLe/IT3180-SE_03/pull/140) |
+| US-28 | Area-Based Service Fee Calculation | Là Ban quản lý, tôi muốn hệ thống tính phí dịch vụ của căn hộ có cư dân bằng diện tích nhân đơn giá của loại căn hộ để thu đúng mức áp dụng cho từng căn. | [#140](https://github.com/MinhThinLe/IT3180-SE_03/pull/140) |
+| US-29 | Area-Based Management Fee Calculation | Là Ban quản lý, tôi muốn hệ thống tính riêng phí quản lý cho căn hộ có cư dân theo mức 7.000 ₫/m² để ghi nhận khoản quản lý riêng trong từng kỳ. | [#140](https://github.com/MinhThinLe/IT3180-SE_03/pull/140) |
