@@ -86,8 +86,8 @@ Và sau đó, cấu hình dự án với
 - [NodeJS](https://nodejs.org/en) (hoặc là đọc file `frontend/build.mjs` và thực hiện nó thủ công)
 - [Rust toolchain](https://rustup.rs/) (chúa phù hộ nếu bạn dùng Windows, I love installing an ENTIRE FUCKING IDE for a LINKER, how could you tell?)
 
-Bước 1: Build frontend với `npm run build` ở thư mục `frontend`.
-Bước 2: Thay `frontend_path` trong tệp cấu hình thành đường dẫn đến `frontend/dist`.
+Bước 1: Build frontend với `npm run build` ở thư mục `frontend`.\
+Bước 2: Thay `frontend_path` trong tệp cấu hình thành đường dẫn đến `frontend/dist`.\
 Bước 3: Chạy dự án với `cargo run -- --config-file (tệp cấu hình)` ở thư mục `backend`.
 
 # Công nghệ sử dụng
