@@ -80,7 +80,17 @@ Và sau đó, cấu hình dự án với
 }
 ```
 
-## Công nghệ sử dụng
+## Thủ công
+
+**Chuẩn bị**:
+- [NodeJS](https://nodejs.org/en) (hoặc là đọc file `frontend/build.mjs` và thực hiện nó thủ công)
+- [Rust toolchain](https://rustup.rs/) (chúa phù hộ nếu bạn dùng Windows, I love installing an ENTIRE FUCKING IDE for a LINKER, how could you tell?)
+
+Bước 1: Build frontend với `npm run build` ở thư mục `frontend`.
+Bước 2: Thay `frontend_path` trong tệp cấu hình thành đường dẫn đến `frontend/dist`.
+Bước 3: Chạy dự án với `cargo run -- --config-file (tệp cấu hình)` ở thư mục `backend`.
+
+# Công nghệ sử dụng
 
 - Frontend: HTML, CSS và JavaScript thuần túy.
 - Backend: [Rust](https://rust-lang.org) và [Tokio](https://tokio.rs).
@@ -89,7 +99,7 @@ Và sau đó, cấu hình dự án với
 
 **Fun fact**: Docker image của dự án được xây dựng bằng Nix, đó là lý do mà bạn không hề thấy `Dockerfile` trong bất cứ thư mục con nào của dự án. [Nix là công cụ xây dựng docker image tốt hơn Docker](https://xeiaso.net/talks/2024/nix-docker-build/)
 
-## Tài liệu
+# Tài liệu
 
 - [Frontend](frontend/README.md)
 - [Hướng dẫn build frontend](docs/frontend-setup.md)
