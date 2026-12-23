@@ -15,7 +15,7 @@ TC10–TC11 cần bản giao diện có nút **Xóa cư dân**. Nếu chưa có,
 
 ## Kiểm thử API thủ công
 
-Đã chạy trên bản sao SQLite riêng với backend tại `e808491`. Các ca giao diện bên trên chưa chạy trong đợt này.
+Đã chạy trên bản sao SQLite riêng với backend tại `a96982c`. Các ca giao diện bên trên chưa chạy trong đợt này.
 
 | Mã | Yêu cầu trong Postman | Kết quả mong đợi | Trạng thái | Kết quả thực tế |
 |---|---|---|---|---|
