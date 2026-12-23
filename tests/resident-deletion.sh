@@ -55,7 +55,7 @@ for approved in false true; do
     if [[ $approved == true ]]; then
         request POST /api/vehicle/request/approve "$admin_cookie" 200 "{\"id\":$vehicle_id,\"approve\":true}"
     fi
-    request DELETE /api/resident/delete "$admin_cookie" 409 "$body"
+    request DELETE /api/resident/delete "$admin_cookie" 204 "$body"
     request GET "/api/resident/$resident_id/info" "$admin_cookie" 200
     request GET /api/role "$resident_cookie" 200
     for username in delete_online delete_offline; do
