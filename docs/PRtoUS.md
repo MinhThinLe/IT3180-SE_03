@@ -1,6 +1,6 @@
 # User Stories · Bluemoon
 
-Danh sách gồm **28 user story** được tách theo chức năng có trên [`main` tại `c93e7e5`](https://github.com/MinhThinLe/IT3180-SE_03/tree/c93e7e5). Mỗi story được ghi nhận theo phạm vi mô tả trong bảng.
+Danh sách gồm **29 user story** được tách theo chức năng có trên [`main` tại `c93e7e5`](https://github.com/MinhThinLe/IT3180-SE_03/tree/c93e7e5). Mỗi story được ghi nhận theo phạm vi mô tả trong bảng.
 
 ## Đăng nhập và quản lý phiên
 
@@ -53,6 +53,7 @@ Danh sách gồm **28 user story** được tách theo chức năng có trên [`
 | --- | --- | --- | --- |
 | US-21 | Approved Vehicle Lookup API | Là lập trình viên frontend, tôi muốn API trả danh sách xe đã duyệt theo mã căn hộ để hiển thị đúng phương tiện thuộc hộ đó. | [#120](https://github.com/MinhThinLe/IT3180-SE_03/pull/120), [#159](https://github.com/MinhThinLe/IT3180-SE_03/pull/159) |
 | US-22 | Apartment Vehicle Directory UI | Là Ban quản lý, tôi muốn xem loại xe và biển số của các phương tiện theo căn hộ để tra cứu hồ sơ xe đã đăng ký. | [#158](https://github.com/MinhThinLe/IT3180-SE_03/pull/158), [#160](https://github.com/MinhThinLe/IT3180-SE_03/pull/160) |
+| US-29 | Pending Vehicle Registration Requests | Là Ban quản lý, tôi muốn xem danh sách yêu cầu đăng ký xe chờ duyệt và tên người gửi ở cột **Tạo bởi** để biết ai đã gửi từng yêu cầu trước khi xử lý. | [#117](https://github.com/MinhThinLe/IT3180-SE_03/pull/117), [#158](https://github.com/MinhThinLe/IT3180-SE_03/pull/158) |
 
 ## Nhập khoản thu hàng loạt
 
