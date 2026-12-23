@@ -18,6 +18,8 @@ pub struct VehicleAdditionRequest {
 pub struct VehicleApprovalRequest {
     id: VehicleId,
     approve: bool,
+    #[serde(skip_deserializing)]
+    pub requested_user: Box<str>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -126,17 +128,27 @@ impl Database {
     ///
     /// Will return a `DatabaseError` if any of the underlying SQLite calls fail. Mostly if the
     /// associsated id isn't found in the database.
-    pub async fn approve_vehicle(&self, vehicle: VehicleApprovalRequest) -> Result<()> {
-        const APPROVE_QUERY: &str = "update Vehicles set approved = true where id = ?;";
-        const DELETE_QUERY: &str = " delete from Vehicles                where id = ?;";
+    pub async fn approve_vehicle(&self, request: VehicleApprovalRequest) -> Result<()> {
+        const APPROVE_QUERY: &str = "
+            update Vehicles
+            set
+                approved = true,
+                requested_by = ?
+            where id = ?;";
+        const DELETE_QUERY: &str = "delete from Vehicles where id = ?;";
 
-        let query = if vehicle.approve {
-            APPROVE_QUERY
+        let rows_changed = if request.approve {
+            let user_id = self.get_user(&request.requested_user).await?.id;
+            self.connection
+                .lock()
+                .await
+                .execute(APPROVE_QUERY, [user_id, request.id])?
         } else {
-            DELETE_QUERY
+            self.connection
+                .lock()
+                .await
+                .execute(DELETE_QUERY, [request.id])?
         };
-
-        let rows_changed = self.connection.lock().await.execute(query, [vehicle.id])?;
 
         (rows_changed != 0).ok_or(DatabaseError::NoRowsAltered)?;
 
