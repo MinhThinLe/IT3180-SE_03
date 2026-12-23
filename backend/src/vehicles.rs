@@ -48,8 +48,8 @@ impl Server {
         method::post()
             .and(path(API_ROOT_URL))
             .and(path!("vehicle" / "request" / "approve"))
-            .and(self.clone().inject())
-            .and(self.privilege())
+            .and(self.inject())
+            .and(auth_token())
             .and(warp::body::json::<VehicleApprovalRequest>())
             .and_then(Self::approve_vehicle_handle)
             .recover(handle_rejection)
@@ -99,12 +99,14 @@ impl Server {
 
     async fn approve_vehicle_handle(
         self,
-        privilege: PrivilegeLevel,
-        request: VehicleApprovalRequest,
+        auth_token: AuthenticationToken,
+        mut request: VehicleApprovalRequest,
     ) -> Result<impl Reply, Rejection> {
+        let privilege = self.users.authenticated_as(&auth_token).await?;
         if privilege != PrivilegeLevel::Admin {
             Err(AuthenticationError::UnderAuthenticated)?;
         }
+        request.requested_user = self.users.get_username_of(&auth_token).await?;
 
         self.database.approve_vehicle(request).await?;
 

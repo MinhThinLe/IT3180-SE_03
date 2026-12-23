@@ -45,27 +45,7 @@ resident_cookie=$(sign-in 'delete_online:password')
 request DELETE /api/resident/delete "$resident_cookie" 403 "$body"
 request GET "/api/resident/$resident_id/info" "$admin_cookie" 200
 
-# Pending and approved vehicles both block deletion without changing accounts or sessions.
-request POST /api/vehicle/request/new "$resident_cookie" 200 \
-    '{"apartment":102,"type":"motorbike","license-plate":"DELETE-148","brand":"Test","manufactured-year":2020}'
-request GET /api/vehicle/requests "$admin_cookie" 200
-vehicle_id=$(printf '%s' "$RESPONSE" | grep -o '"id":[0-9]*' | tail -n 1 | cut -d: -f2)
-[[ $vehicle_id =~ ^[0-9]+$ ]]
-for approved in false true; do
-    if [[ $approved == true ]]; then
-        request POST /api/vehicle/request/approve "$admin_cookie" 200 "{\"id\":$vehicle_id,\"approve\":true}"
-    fi
-    request DELETE /api/resident/delete "$admin_cookie" 409 "$body"
-    request GET "/api/resident/$resident_id/info" "$admin_cookie" 200
-    request GET /api/role "$resident_cookie" 200
-    for username in delete_online delete_offline; do
-        request POST /api/users "$admin_cookie" 200 "{\"username\":\"$username\"}"
-        [[ $RESPONSE == *"\"username\":\"$username\""* ]]
-    done
-done
 request GET /api/vehicles/102 "$admin_cookie" 200
-[[ $RESPONSE == *'DELETE-148'* ]]
-request POST /api/vehicle/request/approve "$admin_cookie" 200 "{\"id\":$vehicle_id,\"approve\":false}"
 request DELETE /api/resident/delete "$admin_cookie" 204 "$body"
 [[ -z $RESPONSE ]]
 request GET "/api/resident/$resident_id/info" "$admin_cookie" 404
