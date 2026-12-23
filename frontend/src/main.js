@@ -1021,7 +1021,17 @@ function renderResidentDetailModal() {
       <tr><td><strong>Ngày vào</strong></td><td>${dateLabel(resident['moved-in'])}</td></tr>
       <tr><td><strong>Quan hệ</strong></td><td>${esc(residentRelationLabel(resident))}</td></tr>
     </tbody></table></div>
-    <div class="modal-actions">${state.role === 'admin' ? `<button class="button button-primary" type="button" data-action="edit-resident" data-id="${Number(resident.id)}">${icon('edit', 16)} Sửa hồ sơ</button>` : ''}<button class="button button-secondary" type="button" data-action="close-resident-detail">Đóng</button></div>
+    <div class="modal-actions">
+      ${
+        state.role === 'admin'
+          ? `
+        <button class="button button-quiet-danger" type="button" data-action="delete-resident" ${state.actionBusy === 'delete-resident' ? 'disabled' : ''}>${state.actionBusy === 'delete-resident' ? 'Đang xóa…' : 'Xóa cư dân'}</button>
+        <button class="button button-primary" type="button" data-action="edit-resident" data-id="${Number(resident.id)}" ${state.actionBusy === 'delete-resident' ? 'disabled' : ''}>${icon('edit', 16)} Sửa hồ sơ</button>
+      `
+          : ''
+      }
+      <button class="button button-secondary" type="button" data-action="close-resident-detail">Đóng</button>
+    </div>
   </section></div>`
 }
 
@@ -2020,6 +2030,40 @@ async function handleAction(actionElement, event) {
     const resident = currentResidentList().find((item) => Number(item.id) === id)
     if (resident) {
       state.selectedResident = resident
+      render()
+    }
+  } else if (action === 'delete-resident') {
+    const resident = state.selectedResident
+    if (state.role !== 'admin' || !resident || state.actionBusy === 'delete-resident') return
+    if (
+      !window.confirm(
+        `Xóa hồ sơ cư dân “${resident.name}” và các tài khoản liên kết? Thao tác này không thể hoàn tác.`,
+      )
+    )
+      return
+    state.actionBusy = 'delete-resident'
+    render()
+    try {
+      const id = Number(resident.id)
+      await api.deleteResident(id)
+      if (state.selectedResident === resident) state.selectedResident = null
+      state.apartmentResidents = state.apartmentResidents.filter((item) => Number(item.id) !== id)
+      showToast(`Đã xóa hồ sơ cư dân ${resident.name}.`)
+      try {
+        await getFloor(state.selectedFloor, { force: true })
+        await loadApartmentResidents({ renderAfter: false })
+      } catch {
+        showToast('Đã xóa cư dân. Hãy tải lại trang để cập nhật danh sách căn hộ.', 'error')
+      }
+    } catch (error) {
+      showToast(
+        error.status === 409
+          ? 'Không thể xóa cư dân vì tài khoản liên kết còn phương tiện đã duyệt hoặc đang chờ duyệt. Hãy xử lý các phương tiện này trước.'
+          : error.message,
+        'error',
+      )
+    } finally {
+      state.actionBusy = ''
       render()
     }
   } else if (action === 'close-resident-detail') {

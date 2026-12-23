@@ -98,6 +98,7 @@ export const api = {
   residentInfo: (residentId) => apiRequest(`/resident/${Number(residentId)}/info`),
   createResident: (payload) => apiRequest('/resident/new', { method: 'POST', body: payload }),
   editResident: (payload) => apiRequest('/resident/edit', { method: 'POST', body: payload }),
+  deleteResident: (id) => apiRequest('/resident/delete', { method: 'DELETE', body: { id } }),
   createFee: (payload) => apiRequest('/fee/new', { method: 'POST', body: payload }),
   updateFeeStatus: ({ name, apartmentId, paid }) =>
     apiRequest('/fee/edit', {
